@@ -20,7 +20,8 @@ export function Divergences() {
     <>
       <PageHeader
         title="Divergências"
-        subtitle="Fontes que afirmam coisas diferentes sobre o mesmo fato. Cada uma continua com a sua afirmação; a divergência é informação."
+        subtitle="Fontes que discordam sobre o mesmo fato."
+        info="Cada fonte continua com a sua afirmação; a divergência é informação."
         actions={
           <TextField select size="small" label="Relação" value={type} onChange={(e) => setType(e.target.value)} sx={{ width: 220 }}>
             <MenuItem value="">Todas</MenuItem>

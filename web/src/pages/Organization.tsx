@@ -35,7 +35,11 @@ export function Organization() {
   const query = useGraphQuery<OrgStructure>("org_structure", { depth: 5 });
   return (
     <>
-      <PageHeader title="Organização" subtitle="Grupos, membros e o que cada grupo possui, com quem afirmou cada ligação. Clique num grupo para ver os detalhes." />
+      <PageHeader
+        title="Organização"
+        subtitle="Grupos, membros e o que cada grupo possui."
+        info="Cada ligação mostra quem a afirmou. Clique num grupo para ver os detalhes."
+      />
       <QueryView query={query}>
         {(data) => (
           <>

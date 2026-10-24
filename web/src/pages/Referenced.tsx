@@ -18,7 +18,8 @@ export function Referenced() {
     <>
       <PageHeader
         title="Nós referenciados"
-        subtitle="Apontados por alguma relação, mas sem nenhuma fonte que declare que existem. Num componente ou numa API, costuma indicar um apelido faltando ou uma fonte que ainda não publica."
+        subtitle="Citados em relações, sem fonte que declare que existem."
+        info="Num componente ou numa API, costuma indicar um apelido faltando ou uma fonte que ainda não publica."
         actions={
           <TextField select size="small" label="Tipo" value={type} onChange={(e) => setType(e.target.value)} sx={{ width: 200 }}>
             <MenuItem value="">Todos</MenuItem>

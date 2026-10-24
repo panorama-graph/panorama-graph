@@ -31,7 +31,11 @@ export function WhoUses() {
   const kind = KINDS.find((k) => k.id === kindParam) ?? KINDS[0];
   return (
     <>
-      <PageHeader title="Quem usa" subtitle="Quem consome uma API, publica ou assina um tópico, ou depende de uma biblioteca, e em que versão." />
+      <PageHeader
+        title="Quem usa"
+        subtitle="Quem consome uma API, um tópico ou uma biblioteca."
+        info="Quem consome uma API, publica ou assina um tópico, ou depende de uma biblioteca, e em que versão."
+      />
       <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap", mb: 2 }}>
         <TextField select size="small" label="O quê" value={kind.id} onChange={(e) => set({ tipo: e.target.value, item: "", versao: "", faixa: "", uso: "" })} sx={{ width: 180 }}>
           {KINDS.map((k) => (
