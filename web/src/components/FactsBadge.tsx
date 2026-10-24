@@ -13,7 +13,7 @@ export function StateChip({ state }: { state?: string }) {
 }
 
 /**
- * Quantas fontes afirmam, com o visual do estado: inferido tracejado em âmbar, confirmado em verde, stale
+ * Quantas fontes afirmam, com o visual do estado: inferido tracejado em âmbar, confirmado em verde, stale e rejeitado
  * esmaecido; e um alerta quando as fontes discordam. O clique abre as afirmações.
  */
 export function FactsBadge({
@@ -35,7 +35,7 @@ export function FactsBadge({
   const sources = sourcesOf(all);
   const inferred = all.some((f) => f.state === "inferred");
   const confirmed = all.length > 0 && all.every((f) => f.state === "confirmed");
-  const stale = all.length > 0 && all.every((f) => f.status === "stale");
+  const stale = all.length > 0 && all.every((f) => f.status === "stale" || f.rejected);
   const split = diverges(all);
   const label = size === "count" ? String(sources.length) : sources.length === 1 ? sources[0] : `${sources.length} fontes`;
   return (

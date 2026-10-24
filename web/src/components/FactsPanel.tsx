@@ -94,12 +94,14 @@ function FactsPanel({ req, onClose }: { req: FactsRequest; onClose: () => void }
 
 function FactCard({ fact }: { fact: Fact }) {
   const stale = fact.status === "stale";
+  const out = stale || !!fact.rejected;
   return (
-    <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.5, opacity: stale ? 0.7 : 1, borderStyle: stale ? "dashed" : "solid" }}>
+    <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.5, opacity: out ? 0.7 : 1, borderStyle: out ? "dashed" : "solid" }}>
       <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
         <Typography variant="subtitle2">{fact.source}</Typography>
         <StateChip state={fact.state} />
         {stale && <Chip size="small" label="stale" variant="outlined" />}
+        {fact.rejected && <Chip size="small" label="rejeitado" color="error" variant="outlined" />}
       </Stack>
       <Divider sx={{ my: 1 }} />
       <Table size="small" sx={{ "& td": { border: 0, py: 0.25, px: 0, verticalAlign: "top" } }}>
@@ -110,6 +112,16 @@ function FactCard({ fact }: { fact: Fact }) {
           <Row label="Escopo">{scopeText(fact.scope)}</Row>
           {fact.observedAt && <Row label={stale ? "Visto por último" : "Visto em"}>{formatDate(fact.observedAt)}</Row>}
           {fact.firstObservedAt && <Row label="Visto pela 1ª vez">{formatDate(fact.firstObservedAt)}</Row>}
+          {fact.curation && (
+            <Row label="Confirmado por">
+              {fact.curation.by}, em {formatDate(fact.curation.at)}: {fact.curation.reason}
+            </Row>
+          )}
+          {fact.rejected && (
+            <Row label="Rejeitado por">
+              {fact.rejected.by}, em {formatDate(fact.rejected.at)}: {fact.rejected.reason}
+            </Row>
+          )}
           {Object.entries(fact.props ?? {}).map(([k, v]) => (
             <Row key={k} label={k}>
               {typeof v === "string" ? v : JSON.stringify(v)}
