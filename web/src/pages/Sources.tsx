@@ -7,6 +7,7 @@ import { formatDate, scopeText } from "@/lib/facts";
 import { QueryView } from "@/components/QueryView";
 import { PageHeader, Section } from "@/components/Section";
 import { Evidence } from "@/components/Evidence";
+import { StateChip } from "@/components/FactsBadge";
 
 /**
  * De onde vêm os fatos (sources_status): as fontes e os escopos que cada uma carrega, o último retrato de cada
@@ -80,7 +81,12 @@ export function Sources() {
                   {data.loads.map((l) => (
                     <TableRow key={l.id}>
                       <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDate(l.receivedAt)}</TableCell>
-                      <TableCell>{l.source}</TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                          <span>{l.source}</span>
+                          {l.state === "inferred" && <StateChip state={l.state} />}
+                        </Stack>
+                      </TableCell>
                       <TableCell sx={{ fontSize: 13 }}>{scopeText(l.scope)}</TableCell>
                       <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDate(l.observedAt)}</TableCell>
                       <TableCell>
@@ -131,7 +137,12 @@ function SourceRow({ source }: { source: SourcesStatus["sources"][number] }) {
               <TableBody>
                 {source.scopes.map((sc, i) => (
                   <TableRow key={i}>
-                    <TableCell sx={{ fontSize: 13 }}>{scopeText(sc.scope)}</TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                        <span>{scopeText(sc.scope)}</span>
+                        {sc.state === "inferred" && <StateChip state={sc.state} />}
+                      </Stack>
+                    </TableCell>
                     <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDate(sc.lastObservedAt)}</TableCell>
                     <TableCell>
                       {sc.counts && <Counts counts={sc.counts} />}

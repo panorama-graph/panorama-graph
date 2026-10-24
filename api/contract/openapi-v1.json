@@ -4623,6 +4623,14 @@
                       "lastObservedAt": {
                         "type": "string"
                       },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "observed",
+                          "inferred"
+                        ],
+                        "description": "Estado das afirmações do último retrato: inferred quando veio de um agente de IA"
+                      },
                       "receivedAt": {
                         "type": "string"
                       },
@@ -4690,7 +4698,8 @@
                     },
                     "required": [
                       "scope",
-                      "lastObservedAt"
+                      "lastObservedAt",
+                      "state"
                     ],
                     "additionalProperties": false
                   }
@@ -4731,6 +4740,14 @@
                 },
                 "receivedAt": {
                   "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "observed",
+                    "inferred"
+                  ],
+                  "description": "Estado das afirmações da carga; ausente na aposentadoria"
                 },
                 "counts": {
                   "$ref": "#/components/schemas/LoadCounts"
@@ -5084,6 +5101,15 @@
             "additionalProperties": false,
             "description": "Quem montou o retrato a partir da fonte, e em que versão. Fica no escopo: quem relê a mesma fonte com uma versão mais nova (que extrai mais) sabe que o retrato pode mudar, e o refaz (ex.: o retrato congelado de um commit)"
           },
+          "state": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "inferred"
+            ],
+            "default": "observed",
+            "description": "Estado de todas as afirmações do retrato: `observed` (o padrão), lido de uma fonte determinística; `inferred`, deduzido por um agente de IA, que é contexto até uma pessoa confirmar"
+          },
           "nodes": {
             "type": "array",
             "items": {
@@ -5217,6 +5243,14 @@
           "observedAt": {
             "type": "string"
           },
+          "state": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "inferred"
+            ],
+            "description": "Estado das afirmações da carga"
+          },
           "counts": {
             "type": "object",
             "properties": {
@@ -5292,6 +5326,7 @@
           "source",
           "scope",
           "observedAt",
+          "state",
           "counts"
         ],
         "additionalProperties": false,

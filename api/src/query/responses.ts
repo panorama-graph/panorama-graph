@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { COMPONENT_KINDS, FACT_STATES, FACT_STATUSES, NODE_TYPE_NAMES, RELATION_TYPE_NAMES, type NodeType, type RelationType } from "../model/model";
+import {
+  COMPONENT_KINDS,
+  FACT_STATES,
+  FACT_STATUSES,
+  NODE_TYPE_NAMES,
+  RELATION_TYPE_NAMES,
+  SNAPSHOT_STATES,
+  type NodeType,
+  type RelationType,
+} from "../model/model";
 
 /**
  * Forma das respostas das consultas: o contrato que os consumidores leem (o snapshot `contract/queries-v<N>.json`,
@@ -506,6 +515,9 @@ export const sourcesStatusResult = z.object({
         z.object({
           scope,
           lastObservedAt: z.string(),
+          state: z
+            .enum(SNAPSHOT_STATES)
+            .describe("Estado das afirmações do último retrato: inferred quando veio de um agente de IA"),
           receivedAt: z.string().optional(),
           counts: loadCountsSchema.optional(),
           retired: z.object({ by: z.string(), reason: z.string() }).optional(),
@@ -529,6 +541,7 @@ export const sourcesStatusResult = z.object({
       scope,
       observedAt: z.string(),
       receivedAt: z.string(),
+      state: z.enum(SNAPSHOT_STATES).optional().describe("Estado das afirmações da carga; ausente na aposentadoria"),
       counts: loadCountsSchema,
       retired: z.object({ by: z.string(), reason: z.string(), evidence: z.string() }).optional(),
     }),

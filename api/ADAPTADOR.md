@@ -50,6 +50,7 @@ Os erros têm sempre o formato `{ "error", "code", "status", "details" }`. Uma r
 | `evidenceBase` | Opcional. Prefixo comum das evidências: a evidência de cada fato é a sua `evidence` concatenada a ele, ou só uma das duas |
 | `producer` | Opcional. O programa que montou o retrato e a versão dele. Aparece no `sources_status`; quem relê a mesma fonte com uma versão que extrai mais sabe que o retrato pode mudar |
 | `revision` | Opcional. De que versão de um componente é o retrato (veja [Retrato congelado](#retrato-congelado)) |
+| `state` | Opcional. `observed` (o padrão): o adaptador leu os fatos de uma fonte determinística. `inferred`: um agente de IA os deduziu, e eles são contexto até uma pessoa confirmar. Vale para o retrato inteiro |
 | `nodes[]` | `key`, `type`, `props` e `evidence`. O `type` é obrigatório e precisa ser o do prefixo da chave (`group:` é `Group`) |
 | `relations[]` | `type`, `from`, `to`, `props` e `evidence`. O par de tipos de `from` e `to` precisa ser um dos pares da relação |
 
@@ -57,7 +58,7 @@ Regras que a API aplica, todas com `422` para o retrato inteiro:
 
 - **Evidência em todo fato:** a do item, a do `evidenceBase` ou as duas concatenadas. A evidência diz onde o fato foi visto, para quem consulta conferir: `repo@sha:caminho`, a URL do registro, o objeto no cluster.
 - **Propriedades dentro de `props`**, só as do tipo ([MODELO.md](MODELO.md#nós-relações-e-valores-fixos)), com o tipo e, quando há lista fechada, um dos valores aceitos. Uma propriedade com `null` é ignorada. Os campos de proveniência (`source`, `evidence`, `state`, `status`, `observedAt` e os demais) não podem ser propriedades.
-- **Sem `state`:** tudo o que entra pelo `/ingest` é `observed`.
+- **`state` é do retrato:** todas as afirmações da carga ficam com ele. `confirmed` é recusado (`400`): só uma pessoa confirma. Um adaptador que lê uma fonte determinística omite o campo; uma carga feita por agente de IA manda `inferred`.
 - **Sem repetição:** o mesmo nó duas vezes, ou a mesma relação (mesmo tipo, mesmas pontas e mesmas propriedades de identidade) duas vezes, recusa o retrato.
 - **Relação pode apontar para nó que ninguém declarou.** Ele é criado como referenciado, sem afirmação, até alguma fonte declará-lo. A ordem das cargas entre fontes não importa.
 

@@ -1,4 +1,4 @@
-import { NODE_TYPE_NAMES, RELATION_TYPE_NAMES, relationSpec, type NodeType, type RelationType } from "../../model/model";
+import { NODE_TYPE_NAMES, RELATION_TYPE_NAMES, relationSpec, type NodeType, type RelationType, type SnapshotState } from "../../model/model";
 import { groupEdges, toNodeRef, type Edge, type Fact, type NodeRef } from "../facts";
 import type { GraphReader } from "../reader";
 import { resolveRef } from "../resolveRef";
@@ -8,6 +8,8 @@ import { COVERAGE, coverage, MAX_LIST, parseScope } from "./shared";
 export type ScopeStatus = {
   scope: Record<string, string>;
   lastObservedAt: string;
+  /** `inferred`: o último retrato veio de um agente de IA, e as afirmações dele são contexto até alguém confirmar. */
+  state: SnapshotState;
   receivedAt?: string;
   counts?: Record<string, unknown>;
   retired?: { by: string; reason: string };
@@ -30,6 +32,7 @@ export async function sourcesStatus(r: GraphReader, opts: { source?: string; lim
     const scope: ScopeStatus = {
       scope: parseScope(row.scopeKey),
       lastObservedAt: row.lastObservedAt,
+      state: row.state,
       ...(row.receivedAt ? { receivedAt: row.receivedAt } : {}),
       ...(row.counts ? { counts: JSON.parse(row.counts) } : {}),
       ...(row.retiredBy ? { retired: { by: row.retiredBy, reason: row.reason as string } } : {}),
@@ -57,6 +60,7 @@ export async function sourcesStatus(r: GraphReader, opts: { source?: string; lim
     scope: parseScope(l.scopeKey),
     observedAt: l.observedAt as string,
     receivedAt: l.receivedAt as string,
+    ...(l.state ? { state: l.state as SnapshotState } : {}),
     counts: l.counts ? JSON.parse(l.counts as string) : {},
     ...(l.retiredBy ? { retired: { by: l.retiredBy as string, reason: l.reason as string, evidence: l.evidence as string } } : {}),
   }));

@@ -7,14 +7,16 @@ import {
   isValidPair,
   nodeProps,
   relationSpec,
+  SNAPSHOT_STATES,
   validateProps,
+  type SnapshotState,
   type NodeType,
   type RelationType,
 } from "../model/model";
 
 const propsSchema = z.record(z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()])).optional();
 
-/** Forma do payload. `.strict()` recusa campos extras, inclusive `state`: o /ingest só grava `observed`. */
+/** Forma do payload. `.strict()` recusa campos extras. `state` só aceita `observed` e `inferred`: só uma pessoa confirma. */
 export const ingestBodySchema = z
   .object({
     source: z
@@ -55,6 +57,13 @@ export const ingestBodySchema = z
         "Quem montou o retrato a partir da fonte, e em que versão. Fica no escopo: quem relê a mesma fonte com uma " +
           "versão mais nova (que extrai mais) sabe que o retrato pode mudar, e o refaz (ex.: o retrato congelado de um commit)",
       ),
+    state: z
+      .enum(SNAPSHOT_STATES)
+      .default("observed")
+      .describe(
+        "Estado de todas as afirmações do retrato: `observed` (o padrão), lido de uma fonte determinística; `inferred`, " +
+          "deduzido por um agente de IA, que é contexto até uma pessoa confirmar",
+      ),
     nodes: z
       .array(
         z
@@ -84,6 +93,8 @@ export const ingestBodySchema = z
   .strict();
 
 export type IngestBody = z.infer<typeof ingestBodySchema>;
+/** O corpo como o adaptador o escreve, antes dos valores padrão (`state`, `scope`, `nodes`, `relations`). */
+export type IngestRequest = z.input<typeof ingestBodySchema>;
 
 export type Props = Record<string, string | number | boolean | string[]>;
 
@@ -109,6 +120,7 @@ export type Snapshot = {
   scope: Record<string, string>;
   scopeKey: string;
   observedAt: string;
+  state: SnapshotState;
   revision?: Revision;
   producer?: Producer;
   nodes: NodeFact[];
@@ -221,6 +233,7 @@ export function validateSnapshot(body: IngestBody): Validation {
       scope: body.scope,
       scopeKey: canonicalScope(body.scope),
       observedAt: new Date(body.observedAt).toISOString(),
+      state: body.state,
       ...(body.revision ? { revision: { ...body.revision, frozen } } : {}),
       ...(body.producer ? { producer: body.producer } : {}),
       nodes,

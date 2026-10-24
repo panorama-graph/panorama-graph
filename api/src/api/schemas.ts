@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FACT_STATES, FACT_STATUSES, NODE_TYPE_NAMES, RELATION_TYPE_NAMES, type NodeType, type RelationType } from "../model/model";
+import { FACT_STATES, FACT_STATUSES, NODE_TYPE_NAMES, SNAPSHOT_STATES, RELATION_TYPE_NAMES, type NodeType, type RelationType } from "../model/model";
 
 /**
  * Respostas das rotas do REST que não são consultas: a ingestão, a identidade dos nós, o modelo e o contrato das
@@ -15,6 +15,7 @@ export const ingestResultSchema = z
     source: z.string(),
     scope,
     observedAt: z.string(),
+    state: z.enum(SNAPSHOT_STATES).describe("Estado das afirmações da carga"),
     counts: z.object({ nodes: outcomeCounts, relations: outcomeCounts, referenced: z.number() }),
     dryRun: z.literal(true).optional().describe("A carga foi só conferida (dryRun): nada foi gravado"),
   })

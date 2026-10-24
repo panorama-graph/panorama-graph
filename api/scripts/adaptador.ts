@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { IngestBody } from "../src/ingest/payload";
+import type { IngestRequest } from "../src/ingest/payload";
 import { RELATION_TYPE_NAMES, relationSpec, type RelationType } from "../src/model/model";
 
 export const ADAPTADOR_PATH = join(import.meta.dirname, "..", "ADAPTADOR.md");
@@ -413,7 +413,7 @@ export const RELATION_GUIDE: Record<RelationType, RelationGuide> = {
 };
 
 /** O retrato de exemplo de uma relação, como vai no corpo do POST /v1/ingest. */
-export function exampleSnapshot(type: RelationType): IngestBody {
+export function exampleSnapshot(type: RelationType): IngestRequest {
   const g = RELATION_GUIDE[type];
   return {
     source: g.source,
@@ -426,13 +426,13 @@ export function exampleSnapshot(type: RelationType): IngestBody {
 }
 
 /** JSON com um fato por linha: o retrato fica legível sem esconder nenhum campo. */
-function renderSnapshot(body: IngestBody): string {
+function renderSnapshot(body: IngestRequest): string {
   const fields = Object.entries(body).filter(([k]) => k !== "nodes" && k !== "relations");
   const list = (items: unknown[]) => (items.length === 0 ? "[]" : `[\n${items.map((i) => `    ${JSON.stringify(i)}`).join(",\n")}\n  ]`);
   const lines = [
     ...fields.map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`),
-    `  "nodes": ${list(body.nodes)}`,
-    `  "relations": ${list(body.relations)}`,
+    `  "nodes": ${list(body.nodes ?? [])}`,
+    `  "relations": ${list(body.relations ?? [])}`,
   ];
   return `{\n${lines.join(",\n")}\n}`;
 }

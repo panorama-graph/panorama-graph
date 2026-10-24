@@ -404,6 +404,9 @@ export const PROVENANCE_FIELDS = [
 ] as const;
 
 export const FACT_STATES = ["observed", "inferred", "confirmed"] as const;
+/** Estados que um retrato pode declarar na carga. `confirmed` fica de fora: só uma pessoa confirma. */
+export const SNAPSHOT_STATES = ["observed", "inferred"] as const;
+export type SnapshotState = (typeof SNAPSHOT_STATES)[number];
 export const FACT_STATUSES = ["current", "stale"] as const;
 
 /** Valida propriedades contra a especificação. Devolve mensagens de erro (vazio = ok). */

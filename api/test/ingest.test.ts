@@ -108,6 +108,54 @@ describe("POST /ingest", () => {
     expect((await ingest(gitlab())).json<Result>().counts.relations.unchanged).toBe(3);
   });
 
+  test("retrato inferido: as afirmações, a carga e o escopo ficam inferred, e outra fonte não é tocada", async () => {
+    await ingest(gitlab());
+    const agent = {
+      source: "agente-catalogo",
+      scope: { repo: "product-catalog-api" },
+      state: "inferred",
+      evidenceBase: "acme/credito/product-catalog-api@abc:",
+      nodes: [{ key: "component:product-catalog-api", type: "Component", props: { kind: "service" }, evidence: "pom.xml" }],
+      relations: [{ type: "HOSTED_IN", from: "component:product-catalog-api", to: "repo:gitlab/acme/credito/product-catalog-api" }],
+    };
+    const res = await ingest(agent);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ state: "inferred", counts: { nodes: { created: 1 }, relations: { created: 1 } } });
+
+    const hosted = await relations("HOSTED_IN");
+    expect(hosted.map((r) => [r.source, r.state])).toEqual([
+      ["agente-catalogo", "inferred"],
+      ["gitlab", "observed"],
+    ]);
+    const claims = await db.read(
+      `MATCH (c:Claim)-[:CLAIMS]->(:Node {key: 'component:product-catalog-api'}) RETURN c.source AS source, c.state AS state ORDER BY source`,
+    );
+    expect(claims.records.map((r) => [r.get("source"), r.get("state")])).toEqual([
+      ["agente-catalogo", "inferred"],
+      ["gitlab", "observed"],
+    ]);
+
+    // O agente deixa de afirmar a relação: só a afirmação dele vira stale, a do gitlab continua.
+    const again = await ingest({ ...agent, relations: [] });
+    expect(again.json<Result>().counts.relations.stale).toBe(1);
+    expect((await relations("HOSTED_IN")).map((r) => [r.source, r.status])).toEqual([
+      ["agente-catalogo", "stale"],
+      ["gitlab", "current"],
+    ]);
+
+    // Mudar o estado do retrato conta como mudança.
+    const observed = await ingest({ ...agent, state: "observed", relations: [] });
+    expect(observed.json<Result>().counts.nodes).toMatchObject({ updated: 1, unchanged: 0 });
+
+    const status = await app.inject({ method: "POST", url: "/v1/queries/sources_status", payload: { source: "agente-catalogo" } });
+    const { sources, loads } = status.json<{
+      sources: { scopes: { state: string }[] }[];
+      loads: { state: string }[];
+    }>();
+    expect(sources[0].scopes[0].state).toBe("observed");
+    expect(loads.map((l) => l.state)).toEqual(["observed", "inferred", "inferred"]);
+  });
+
   test("400 para forma inválida, 422 para fora do modelo", async () => {
     expect((await ingest({ source: "Git Lab", nodes: [] })).statusCode).toBe(400);
     expect((await ingest({ ...gitlab(), state: "confirmed" })).statusCode).toBe(400);

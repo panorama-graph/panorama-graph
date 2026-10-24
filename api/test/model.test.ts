@@ -7,6 +7,7 @@ const base = (over: Partial<IngestBody> = {}): IngestBody => ({
   source: "gitlab",
   scope: {},
   observedAt: "2026-09-29T10:00:00Z",
+  state: "observed",
   evidenceBase: "gitlab:",
   nodes: [],
   relations: [],

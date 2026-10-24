@@ -4,7 +4,7 @@ import type { GraphDb } from "../db/neo4j";
 import { ApiError } from "../errors";
 import { refreshNodeStatus } from "../graph/nodeStatus";
 import { resolveKeys } from "../graph/resolve";
-import { RELATION_TYPE_NAMES, relationSpec, type NodeType } from "../model/model";
+import { RELATION_TYPE_NAMES, relationSpec, type NodeType, type SnapshotState } from "../model/model";
 import { canonicalScope, relationIdentity, type NodeFact, type RelationFact, type Snapshot } from "./payload";
 
 export type OutcomeCounts = { created: number; updated: number; unchanged: number; stale: number };
@@ -14,6 +14,7 @@ export type IngestResult = {
   source: string;
   scope: Record<string, string>;
   observedAt: string;
+  state: SnapshotState;
   counts: { nodes: OutcomeCounts; relations: OutcomeCounts; referenced: number };
   /** A carga foi só conferida: as contagens são as de uma carga de verdade, mas nada foi gravado. */
   dryRun?: true;
@@ -95,6 +96,7 @@ export class IngestService {
         source: snapshot.source,
         scopeKey: snapshot.scopeKey,
         observedAt: snapshot.observedAt,
+        state: snapshot.state,
         revision: rev?.frozen ? rev.commit : null,
       };
       const counts = { nodes: zero(), relations: zero(), referenced: 0 };
@@ -127,11 +129,11 @@ export class IngestService {
       // A revisão fica no escopo: de que componente o retrato é versão, de que commit, e se é congelado; e quem o montou.
       await tx.run(
         `MATCH (s:Scope {id: $scopeId})
-         SET s.lastObservedAt = $observedAt, s.lastLoadId = $loadId,
+         SET s.lastObservedAt = $observedAt, s.lastLoadId = $loadId, s.state = $state,
              s.revisionOf = $revisionOf, s.commit = $commit, s.version = $version, s.frozen = $frozen,
              s.producer = $producer, s.producerVersion = $producerVersion
          CREATE (l:Load {id: $loadId, source: $source, scopeKey: $scopeKey, observedAt: $observedAt,
-                         receivedAt: $receivedAt, counts: $counts, commit: $commit,
+                         receivedAt: $receivedAt, counts: $counts, commit: $commit, state: $state,
                          producer: $producer, producerVersion: $producerVersion})-[:OF_SCOPE]->(s)`,
         {
           ...params(ctx),
@@ -147,7 +149,14 @@ export class IngestService {
         },
       );
 
-      const result = { loadId, source: snapshot.source, scope: snapshot.scope, observedAt: snapshot.observedAt, counts };
+      const result = {
+        loadId,
+        source: snapshot.source,
+        scope: snapshot.scope,
+        observedAt: snapshot.observedAt,
+        state: snapshot.state,
+        counts,
+      };
       if (dryRun) throw new DryRun(result);
       return result;
     });
@@ -173,7 +182,8 @@ export class IngestService {
       const result: RetireResult = { scope: req.scope, observedAt: req.observedAt, sources: [] };
       const touched: string[] = [];
       for (const source of sources) {
-        const ctx: Ctx = { tx, loadId: crypto.randomUUID(), source, scopeKey, observedAt: req.observedAt, revision: null };
+        // A aposentadoria não afirma nada: o estado não é gravado.
+        const ctx: Ctx = { tx, loadId: crypto.randomUUID(), source, scopeKey, observedAt: req.observedAt, state: "observed", revision: null };
         await this.lockScope(ctx);
         // Sem nada gravado nesta carga, tudo o que a fonte afirmava no escopo fica com outro loadId e vira stale.
         const staleNodes = await this.staleClaims(ctx);
@@ -259,7 +269,8 @@ export class IngestService {
     const res = await ctx.tx.run(
       `MATCH (c:Claim {source: $source, scopeKey: $scopeKey})-[:CLAIMS]->(n:Node)
        WHERE n.key IN $keys
-       RETURN n.key AS key, c.evidence AS evidence, c.status AS status, properties(n) AS props, c.props AS claimProps`,
+       RETURN n.key AS key, c.evidence AS evidence, c.status AS status, c.state AS state, properties(n) AS props,
+              c.props AS claimProps`,
       { ...params(ctx), keys: nodes.map((n) => n.key) },
     );
     // No retrato congelado, as propriedades do nó ficam na afirmação: o nó guarda as da linha principal.
@@ -273,7 +284,12 @@ export class IngestService {
     const outcomes = nodes.map((n): Outcome => {
       const e = existing.get(n.key);
       if (!e) return "created";
-      if (e.evidence !== n.evidence || e.status === "stale" || propsDiffer(e.props, n.props, Object.keys(n.props))) {
+      if (
+        e.evidence !== n.evidence ||
+        e.status === "stale" ||
+        e.state !== ctx.state ||
+        propsDiffer(e.props, n.props, Object.keys(n.props))
+      ) {
         return "updated";
       }
       return "unchanged";
@@ -287,7 +303,7 @@ export class IngestService {
          FOREACH (_ IN CASE WHEN $revision IS NULL THEN [1] ELSE [] END | SET n += row.props)
          MERGE (n)<-[:CLAIMS]-(c:Claim {source: $source, scopeKey: $scopeKey})
          ON CREATE SET c.id = randomUUID(), c.firstObservedAt = $observedAt
-         SET c.evidence = row.evidence, c.state = coalesce(c.state, 'observed'), c.status = 'current',
+         SET c.evidence = row.evidence, c.state = $state, c.status = 'current',
              c.observedAt = $observedAt, c.loadId = $loadId, c.revision = $revision,
              c.props = CASE WHEN $revision IS NULL THEN null ELSE row.propsJson END`,
         {
@@ -339,7 +355,8 @@ export class IngestService {
           outcomes.push("created");
           continue;
         }
-        const changed = e.evidence !== row.evidence || e.status === "stale" || propsDiffer(e, row.props, Object.keys(spec.props));
+        const changed =
+          e.evidence !== row.evidence || e.status === "stale" || e.state !== ctx.state || propsDiffer(e, row.props, Object.keys(spec.props));
         outcomes.push(changed ? "updated" : "unchanged");
         toUpdate.push({
           from: row.from,
@@ -349,7 +366,7 @@ export class IngestService {
             ...row.props,
             ...provenance(ctx, row.evidence),
             id: e.id,
-            state: e.state ?? "observed",
+            state: ctx.state,
             firstObservedAt: e.firstObservedAt ?? ctx.observedAt,
           },
         });
@@ -365,7 +382,7 @@ export class IngestService {
             rows: toCreate.map((row) => ({
               from: row.from,
               to: row.to,
-              all: { ...row.props, ...provenance(ctx, row.evidence), state: "observed", firstObservedAt: ctx.observedAt },
+              all: { ...row.props, ...provenance(ctx, row.evidence), state: ctx.state, firstObservedAt: ctx.observedAt },
             })),
           },
         );
@@ -412,11 +429,29 @@ export class IngestService {
   }
 }
 
-/** `revision`: o commit, quando a carga é um retrato congelado; null no retrato da linha principal. */
-type Ctx = { tx: ManagedTransaction; loadId: string; source: string; scopeKey: string; observedAt: string; revision: string | null };
+/**
+ * `state`: o estado das afirmações da carga (`observed` ou `inferred`). `revision`: o commit, quando a carga é um
+ * retrato congelado; null no retrato da linha principal.
+ */
+type Ctx = {
+  tx: ManagedTransaction;
+  loadId: string;
+  source: string;
+  scopeKey: string;
+  observedAt: string;
+  state: SnapshotState;
+  revision: string | null;
+};
 
 function params(ctx: Ctx) {
-  return { loadId: ctx.loadId, source: ctx.source, scopeKey: ctx.scopeKey, observedAt: ctx.observedAt, revision: ctx.revision };
+  return {
+    loadId: ctx.loadId,
+    source: ctx.source,
+    scopeKey: ctx.scopeKey,
+    observedAt: ctx.observedAt,
+    state: ctx.state,
+    revision: ctx.revision,
+  };
 }
 
 function scopeId(ctx: Ctx): string {

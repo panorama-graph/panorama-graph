@@ -1,4 +1,4 @@
-import type { NodeType, RelationType } from "../model/model";
+import type { NodeType, RelationType, SnapshotState } from "../model/model";
 import type { RelRow } from "./facts";
 import type { Vis } from "./view";
 
@@ -182,4 +182,6 @@ export type ScopeRow = {
   frozen: boolean;
   producer: string | null;
   producerVersion: string | null;
+  /** Estado das afirmações do último retrato do escopo. */
+  state: SnapshotState;
 };

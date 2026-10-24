@@ -19,7 +19,7 @@ export const sourceReads = (tx: ManagedTransaction): Reads => ({
        RETURN s.source AS source, s.scopeKey AS scopeKey, s.lastObservedAt AS lastObservedAt,
               l.receivedAt AS receivedAt, l.counts AS counts, l.retiredBy AS retiredBy, l.reason AS reason,
               s.revisionOf AS revisionOf, s.commit AS commit, s.version AS version, coalesce(s.frozen, false) AS frozen,
-              s.producer AS producer, s.producerVersion AS producerVersion
+              s.producer AS producer, s.producerVersion AS producerVersion, coalesce(s.state, 'observed') AS state
        ORDER BY source, scopeKey`,
       { source },
     );

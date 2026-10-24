@@ -4609,6 +4609,14 @@
                     "lastObservedAt": {
                       "type": "string"
                     },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "observed",
+                        "inferred"
+                      ],
+                      "description": "Estado das afirmações do último retrato: inferred quando veio de um agente de IA"
+                    },
                     "receivedAt": {
                       "type": "string"
                     },
@@ -4676,7 +4684,8 @@
                   },
                   "required": [
                     "scope",
-                    "lastObservedAt"
+                    "lastObservedAt",
+                    "state"
                   ],
                   "additionalProperties": false
                 }
@@ -4717,6 +4726,14 @@
               },
               "receivedAt": {
                 "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "observed",
+                  "inferred"
+                ],
+                "description": "Estado das afirmações da carga; ausente na aposentadoria"
               },
               "counts": {
                 "$ref": "#/definitions/LoadCounts"

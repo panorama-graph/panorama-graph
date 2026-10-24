@@ -1258,6 +1258,11 @@ export type components = {
                         [key: string]: string;
                     };
                     lastObservedAt: string;
+                    /**
+                     * @description Estado das afirmações do último retrato: inferred quando veio de um agente de IA
+                     * @enum {string}
+                     */
+                    state: "observed" | "inferred";
                     receivedAt?: string;
                     /** @description Contagens de uma carga (numa aposentadoria, só stale) */
                     counts?: components["schemas"]["LoadCounts"];
@@ -1289,6 +1294,11 @@ export type components = {
                 };
                 observedAt: string;
                 receivedAt: string;
+                /**
+                 * @description Estado das afirmações da carga; ausente na aposentadoria
+                 * @enum {string}
+                 */
+                state?: "observed" | "inferred";
                 counts: components["schemas"]["LoadCounts"];
                 retired?: {
                     by: string;
@@ -1385,6 +1395,12 @@ export type components = {
                 /** @description Versão do programa (ex.: 0.2.0) */
                 version: string;
             };
+            /**
+             * @description Estado de todas as afirmações do retrato: `observed` (o padrão), lido de uma fonte determinística; `inferred`, deduzido por um agente de IA, que é contexto até uma pessoa confirmar
+             * @default observed
+             * @enum {string}
+             */
+            state?: "observed" | "inferred";
             /** @default [] */
             nodes?: {
                 key: string;
@@ -1413,6 +1429,11 @@ export type components = {
                 [key: string]: string;
             };
             observedAt: string;
+            /**
+             * @description Estado das afirmações da carga
+             * @enum {string}
+             */
+            state: "observed" | "inferred";
             counts: {
                 nodes: {
                     created: number;
