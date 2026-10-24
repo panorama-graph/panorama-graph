@@ -24,7 +24,7 @@ Console visual do [panorama-graph-api](../api/README.md). Mostra o grafo da arqu
 
 | Tela | Consulta |
 |---|---|
-| Fontes e cargas (`/fontes`) | `sources_status`: cargas recentes, no topo (só as que mudaram algo, com `changedOnly`; "Exibir cargas sem mudança", `?todas=1`, traz as demais), cobertura por tipo de fato e escopos de cada fonte com o último retrato |
+| Fontes e cargas (`/fontes`) | `sources_status`: cargas recentes, no topo (só as que mudaram algo, com `changedOnly`; "Exibir cargas sem mudança", `?todas=1`, traz as demais), cobertura por tipo de fato e escopos de cada fonte com o último retrato; o escopo que deixou de existir se aposenta pelo "Aposentar…" da linha, com o motivo e a evidência, em todas as fontes dele |
 | Carga (`/cargas/:id`) | `load_get`: o que a carga mudou, em grafo e em lista, com o confirmar e o rejeitar dos fatos inferidos (`/v1/curation`) |
 | Divergências (`/divergencias`) | `fact_divergences`: onde as fontes discordam |
 | Nós referenciados (`/referenciados`) | `nodes_find` com `referencedOnly`: nós que nenhuma fonte declarou. Cada um tem o Mesclar, que o junta ao nó que ele deveria ser (`POST /v1/nodes/merge`) |

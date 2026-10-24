@@ -130,7 +130,7 @@ describe("Respostas das demais rotas conforme o OpenAPI", () => {
     await check("MergeResult", await post("/v1/nodes/merge", { from: "component:b", into: "component:a", reason: "teste", actor: "teste" }));
     await check(
       "RetireResult",
-      await post("/v1/scopes/retire", { scope: { component: "a" }, observedAt: "2027-01-02T00:00:00.000Z", retiredBy: "teste", reason: "teste", evidence: "x" }),
+      await post("/v1/scopes/retire", { scope: { component: "a" }, observedAt: "2027-01-02T00:00:00.000Z", reason: "teste", evidence: "x" }),
     );
   });
 });

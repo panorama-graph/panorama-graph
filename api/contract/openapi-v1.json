@@ -6156,9 +6156,8 @@
           },
           "retiredBy": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 200,
-            "description": "Quem aposenta (sistema ou pessoa, ex.: portal-interno)"
+            "description": "Obsoleto e ignorado: quem aposenta é a identidade da requisição"
           },
           "reason": {
             "type": "string",
@@ -6176,7 +6175,6 @@
         "required": [
           "scope",
           "observedAt",
-          "retiredBy",
           "reason",
           "evidence"
         ],
@@ -6193,6 +6191,10 @@
           },
           "observedAt": {
             "type": "string"
+          },
+          "retiredBy": {
+            "type": "string",
+            "description": "Quem aposentou: a identidade da requisição"
           },
           "sources": {
             "type": "array",
@@ -6425,6 +6427,7 @@
         "required": [
           "scope",
           "observedAt",
+          "retiredBy",
           "sources"
         ],
         "additionalProperties": false
@@ -7386,11 +7389,11 @@
     },
     "/v1/scopes/retire": {
       "post": {
-        "summary": "Aposenta um escopo em todas as fontes",
+        "summary": "Aposenta um escopo em todas as fontes, em nome de quem pede",
         "tags": [
           "ingestão"
         ],
-        "description": "Para o que deixou de existir e cujas fontes não vão mais publicar (ex.: componente removido, repositório excluído): cada fonte que carregou no escopo recebe o equivalente a um retrato vazio, e o que ela afirmava vira stale. Grava quem aposentou, o motivo e a evidência. 404: nenhuma fonte carregou o escopo; 409: observedAt anterior à última carga de alguma fonte do escopo.",
+        "description": "Para o que deixou de existir e cujas fontes não vão mais publicar (ex.: componente removido, repositório excluído): cada fonte que carregou no escopo recebe o equivalente a um retrato vazio, e o que ela afirmava vira stale. Grava quem aposentou (a identidade da requisição), o motivo e a evidência. 404: nenhuma fonte carregou o escopo; 409: observedAt anterior à última carga de alguma fonte do escopo.",
         "requestBody": {
           "content": {
             "application/json": {

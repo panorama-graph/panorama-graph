@@ -68,7 +68,7 @@ O modelo (tipos de nó e de relação, pares válidos, formato das chaves) está
 | Endpoint | O que faz |
 |---|---|
 | `POST /v1/ingest` | Carga por retrato de uma `source` e um `scope`. Grava o que a fonte viu e marca como `stale` o que ela deixou de afirmar no mesmo escopo. |
-| `POST /v1/scopes/retire` | Aposenta um escopo em todas as fontes: para o que deixou de existir e cujas fontes não vão mais publicar (ex.: componente removido, com o repositório excluído). Cada fonte que carregou no escopo recebe o equivalente a um retrato vazio, e o que ela afirmava vira `stale`. Grava quem aposentou, o motivo e a evidência. |
+| `POST /v1/scopes/retire` | Aposenta um escopo em todas as fontes: para o que deixou de existir e cujas fontes não vão mais publicar (ex.: componente removido, com o repositório excluído). Cada fonte que carregou no escopo recebe o equivalente a um retrato vazio, e o que ela afirmava vira `stale`. Grava quem aposentou (a identidade da requisição), o motivo e a evidência. Com CORS, para o console. |
 | `POST /v1/nodes/{key}/aliases` | Registra um apelido (chave URL-encoded). Cargas com o apelido caem no nó canônico. Fica registrado quem pediu (a identidade da requisição). |
 | `POST /v1/nodes/merge` | Mescla dois nós do mesmo tipo: move as afirmações, o nó que some vira apelido, e a mescla é registrada em nome de quem pediu (a identidade da requisição; o `actor` do corpo é obsoleto e ignorado). Só uma pessoa mescla: token de serviço dá `403`. |
 | `POST /v1/curation/confirm` | Uma pessoa confirma um fato inferido (`relation` com `type`, `from`, `to` e, se houver, `identity`; ou `node`), com o motivo. Cria uma afirmação `confirmed` da fonte `curadoria`, num escopo só dela: continua mesmo que o agente deixe de afirmar. Fato só observado dá `409` (não há o que confirmar). |
@@ -102,14 +102,14 @@ POST /v1/scopes/retire
 {
   "scope": { "component": "legacy-api" },
   "observedAt": "2026-10-06T15:40:00Z",
-  "retiredBy": "portal-interno",
   "reason": "componente removido pelo portal",
   "evidence": "https://portal.example.com/operations/f3061cc3-..."
 }
 ```
 
 - A resposta traz, por fonte, o `loadId` e quantos nós e relações viraram `stale`. Uma transação só: todas as fontes do escopo ou nenhuma.
-- Cada fonte ganha uma carga (`:Load`) com `retiredBy`, `reason` e `evidence`. O histórico continua consultável com `includeStale`, e uma carga nova de qualquer fonte no escopo volta a valer.
+- Quem aposenta é a identidade da requisição (a pessoa na sessão, pelo console, ou o sistema que mandou o token), e a resposta a devolve em `retiredBy`; o `retiredBy` do corpo é obsoleto e ignorado.
+- Cada fonte ganha uma carga (`:Load`) com `retiredBy` (e `retiredBySubject` e `retiredByKind`), `reason` e `evidence`. O histórico continua consultável com `includeStale`, e uma carga nova de qualquer fonte no escopo volta a valer.
 - `404`: nenhuma fonte carregou o escopo. `409`: `observedAt` anterior à última carga de alguma fonte do escopo.
 
 ### Versões: linha principal e retrato congelado

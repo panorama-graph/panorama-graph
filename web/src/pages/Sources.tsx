@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Chip, Collapse, FormControlLabel, IconButton, Link, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Button, Chip, Collapse, FormControlLabel, IconButton, Link, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useGraphQuery } from "@/lib/queries";
 import { useTo, useUrlParam } from "@/lib/nav";
@@ -11,6 +11,7 @@ import { PageHeader, Section } from "@/components/Section";
 import { Evidence } from "@/components/Evidence";
 import { StateChip } from "@/components/FactsBadge";
 import { LoadCounts as Counts } from "@/components/LoadCounts";
+import { RetireScopeDialog } from "@/components/RetireScope";
 
 /**
  * De onde vêm os fatos (sources_status): as cargas recentes, primeiro; por tipo de fato, quais fontes o publicam; e
@@ -113,7 +114,11 @@ export function Sources() {
                 </TableBody>
               </Table>
             </Section>
-            <Section title="Fontes" count={data.sources.length}>
+            <Section
+              title="Fontes"
+              count={data.sources.length}
+              info="Abra uma fonte para ver os escopos que ela carrega. O escopo que deixou de existir, e cujas fontes não vão mais publicar, se aposenta em todas elas de uma vez."
+            >
               <Table size="small">
                 <TableHead>
                   <TableRow>
@@ -125,7 +130,7 @@ export function Sources() {
                 </TableHead>
                 <TableBody>
                   {data.sources.map((s) => (
-                    <SourceRow key={s.source} source={s} />
+                    <SourceRow key={s.source} source={s} sourcesOf={(scope) => sourcesOf(data, scope)} />
                   ))}
                 </TableBody>
               </Table>
@@ -137,8 +142,17 @@ export function Sources() {
   );
 }
 
-function SourceRow({ source }: { source: SourcesStatus["sources"][number] }) {
+/** As fontes que carregaram no escopo: a aposentadoria vale para todas. */
+function sourcesOf(data: SourcesStatus, scope: Record<string, string>): string[] {
+  const text = scopeText(scope);
+  return data.sources.filter((s) => s.scopes.some((sc) => scopeText(sc.scope) === text)).map((s) => s.source);
+}
+
+type Scope = SourcesStatus["sources"][number]["scopes"][number];
+
+function SourceRow({ source, sourcesOf }: { source: SourcesStatus["sources"][number]; sourcesOf: (scope: Record<string, string>) => string[] }) {
   const [open, setOpen] = useState(false);
+  const [retiring, setRetiring] = useState<Scope | null>(null);
   return (
     <Fragment>
       <TableRow hover onClick={() => setOpen(!open)} sx={{ cursor: "pointer" }}>
@@ -160,6 +174,7 @@ function SourceRow({ source }: { source: SourcesStatus["sources"][number] }) {
                   <TableCell>Escopo</TableCell>
                   <TableCell>Retrato de</TableCell>
                   <TableCell>Último resultado</TableCell>
+                  <TableCell />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -176,6 +191,13 @@ function SourceRow({ source }: { source: SourcesStatus["sources"][number] }) {
                       {sc.counts && <Counts counts={sc.counts} />}
                       {sc.retired && <Chip size="small" variant="outlined" label={`aposentado por ${sc.retired.by}`} title={sc.retired.reason} sx={{ ml: 1 }} />}
                     </TableCell>
+                    <TableCell align="right">
+                      {!sc.retired && (
+                        <Button size="small" color="warning" onClick={() => setRetiring(sc)}>
+                          Aposentar…
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -183,6 +205,7 @@ function SourceRow({ source }: { source: SourcesStatus["sources"][number] }) {
           </Collapse>
         </TableCell>
       </TableRow>
+      {retiring && <RetireScopeDialog scope={retiring.scope} sources={sourcesOf(retiring.scope)} onClose={() => setRetiring(null)} />}
     </Fragment>
   );
 }

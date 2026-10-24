@@ -1,4 +1,5 @@
 import type { ManagedTransaction } from "neo4j-driver";
+import { who, type Identity } from "../auth/identity";
 import { ensureConstraints } from "../db/constraints";
 import type { GraphDb } from "../db/neo4j";
 import { ApiError } from "../errors";
@@ -24,11 +25,10 @@ export type IngestResult = {
   dryRun?: true;
 };
 
-/** Aposentadoria de um escopo: o que deixou de existir, por quem, por quê e onde isso está registrado. */
+/** Aposentadoria de um escopo: o que deixou de existir, por quê e onde isso está registrado. Quem aposenta vem à parte. */
 export type RetireRequest = {
   scope: Record<string, string>;
   observedAt: string;
-  retiredBy: string;
   reason: string;
   evidence: string;
 };
@@ -36,6 +36,7 @@ export type RetireRequest = {
 export type RetireResult = {
   scope: Record<string, string>;
   observedAt: string;
+  retiredBy: string;
   sources: {
     source: string;
     loadId: string;
@@ -176,9 +177,10 @@ export class IngestService {
    * fontes afirmavam no escopo vira stale, e a vigência dos nós é recalculada. Serve para o que deixou de existir e
    * cujas fontes não vão mais publicar (ex.: um componente removido, com o repositório excluído). Uma transação só:
    * ou todas as fontes do escopo são aposentadas, ou nenhuma. Cada fonte ganha um `:Load` com quem aposentou, o
-   * motivo e a evidência. Uma carga posterior de qualquer fonte no escopo volta a valer normalmente.
+   * motivo e a evidência. Uma carga posterior de qualquer fonte no escopo volta a valer normalmente. Quem aposenta é
+   * a identidade da requisição: uma pessoa pelo console ou um sistema com token.
    */
-  async retire(req: RetireRequest): Promise<RetireResult> {
+  async retire(req: RetireRequest, identity: Identity): Promise<RetireResult> {
     await ensureConstraints(this.db);
     const scopeKey = canonicalScope(req.scope);
     const receivedAt = new Date().toISOString();
@@ -188,7 +190,7 @@ export class IngestService {
       const sources = found.records.map((r) => r.get("source") as string);
       if (sources.length === 0) throw new ApiError(404, `Nenhuma fonte carregou o escopo ${scopeKey}`);
 
-      const result: RetireResult = { scope: req.scope, observedAt: req.observedAt, sources: [] };
+      const result: RetireResult = { scope: req.scope, observedAt: req.observedAt, retiredBy: who(identity), sources: [] };
       const touched: string[] = [];
       for (const source of sources) {
         // A aposentadoria não afirma nada: o estado não é gravado.
@@ -213,14 +215,17 @@ export class IngestService {
            SET s.lastObservedAt = $observedAt, s.lastLoadId = $loadId
            CREATE (l:Load {id: $loadId, source: $source, scopeKey: $scopeKey, observedAt: $observedAt,
                            receivedAt: $receivedAt, counts: $counts, changes: $changes, retiredBy: $retiredBy,
-                           reason: $reason, evidence: $evidence})-[:OF_SCOPE]->(s)`,
+                           retiredBySubject: $retiredBySubject, retiredByKind: $retiredByKind, reason: $reason,
+                           evidence: $evidence})-[:OF_SCOPE]->(s)`,
           {
             ...params(ctx),
             scopeId: scopeId(ctx),
             receivedAt,
             counts: JSON.stringify(counts),
             changes: JSON.stringify(ctx.changes),
-            retiredBy: req.retiredBy,
+            retiredBy: result.retiredBy,
+            retiredBySubject: identity.subject,
+            retiredByKind: identity.kind,
             reason: req.reason,
             evidence: req.evidence,
           },

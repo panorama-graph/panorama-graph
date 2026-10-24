@@ -107,7 +107,10 @@ export class PanoramaGraphClient {
     return this.request("POST", options.dryRun ? "/ingest?dryRun=true" : "/ingest", snapshot);
   }
 
-  /** Aposenta um escopo em todas as fontes. Nenhuma fonte ter carregado nele é `not_found`. */
+  /**
+   * Aposenta um escopo em todas as fontes, em nome da identidade da requisição (o `retiredBy` do corpo é ignorado).
+   * Nenhuma fonte ter carregado nele é `not_found`.
+   */
   retireScope(req: ScopeRetirement): Promise<RetireResult> {
     return this.request("POST", "/scopes/retire", req);
   }

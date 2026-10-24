@@ -11,7 +11,7 @@ import type { QueryService } from "../query/QueryService";
 import { QUERY_CONTRACT_VERSION } from "../query/contract";
 import { authRoutes } from "./auth";
 import { curationRoutes } from "./curation";
-import { ingestRoutes } from "./ingest";
+import { ingestRoutes, scopeRoutes } from "./ingest";
 import { nodeRoutes } from "./nodes";
 import { queryRoutes } from "./queries";
 import { schemaRoutes } from "./schema";
@@ -69,7 +69,7 @@ export function restApi({ ingest, nodes, curation, queries, db, auth, logger }: 
     });
     await app.register(authRoutes(auth, logger));
     await app.register(schemaRoutes());
-    await app.register(withAccess("write", ingestRoutes(ingest), nodeRoutes(nodes), curationRoutes(curation)));
+    await app.register(withAccess("write", ingestRoutes(ingest), scopeRoutes(ingest), nodeRoutes(nodes), curationRoutes(curation)));
     await app.register(queryRoutes(queries, db));
   };
 }

@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { allowCors } from "../auth/guard";
+import { ANONYMOUS } from "../auth/identity";
 import { ApiError } from "../errors";
 import type { IngestService } from "../ingest/IngestService";
 import { ingestBodySchema, validateSnapshot } from "../ingest/payload";
@@ -12,7 +14,7 @@ export const retireBodySchema = z
       .refine((s) => Object.keys(s).length > 0, "escopo vazio")
       .describe("Escopo a aposentar, igual ao das cargas (ex.: { component: example/catalog/product-api })"),
     observedAt: z.string().datetime({ offset: true }).describe("Quando o que o escopo descreve deixou de existir (ISO 8601)"),
-    retiredBy: z.string().min(1).max(200).describe("Quem aposenta (sistema ou pessoa, ex.: portal-interno)"),
+    retiredBy: z.string().max(200).optional().describe("Obsoleto e ignorado: quem aposenta é a identidade da requisição"),
     reason: z.string().min(1).max(1000).describe("Por que o escopo deixou de existir"),
     evidence: z.string().min(1).max(2000).describe("Onde isso está registrado (ex.: o registro da remoção no portal)"),
   })
@@ -51,22 +53,30 @@ export function ingestRoutes(ingest: IngestService) {
         return ingest.ingest(v.snapshot, { dryRun: req.query.dryRun === "true" });
       },
     );
+  };
+}
+
+/** Aposentadoria de escopo, em nome de quem pede (a identidade da requisição). Com CORS, porque a pessoa aposenta pelo console. */
+export function scopeRoutes(ingest: IngestService) {
+  return async (fastify: FastifyInstance) => {
+    const app = fastify.withTypeProvider<ZodTypeProvider>();
+    allowCors(fastify, "/scopes/*");
 
     app.post(
       "/scopes/retire",
       {
         schema: {
           tags: ["ingestão"],
-          summary: "Aposenta um escopo em todas as fontes",
+          summary: "Aposenta um escopo em todas as fontes, em nome de quem pede",
           description:
             "Para o que deixou de existir e cujas fontes não vão mais publicar (ex.: componente removido, repositório " +
             "excluído): cada fonte que carregou no escopo recebe o equivalente a um retrato vazio, e o que ela afirmava " +
-            "vira stale. Grava quem aposentou, o motivo e a evidência. 404: nenhuma fonte carregou o escopo; 409: " +
-            "observedAt anterior à última carga de alguma fonte do escopo.",
+            "vira stale. Grava quem aposentou (a identidade da requisição), o motivo e a evidência. 404: nenhuma fonte " +
+            "carregou o escopo; 409: observedAt anterior à última carga de alguma fonte do escopo.",
           body: retireBodySchema,
         },
       },
-      async (req) => ingest.retire(req.body),
+      async (req) => ingest.retire(req.body, req.identity ?? ANONYMOUS),
     );
   };
 }

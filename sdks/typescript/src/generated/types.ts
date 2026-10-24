@@ -1693,8 +1693,8 @@ export type components = {
              * @description Quando o que o escopo descreve deixou de existir (ISO 8601)
              */
             observedAt: string;
-            /** @description Quem aposenta (sistema ou pessoa, ex.: portal-interno) */
-            retiredBy: string;
+            /** @description Obsoleto e ignorado: quem aposenta é a identidade da requisição */
+            retiredBy?: string;
             /** @description Por que o escopo deixou de existir */
             reason: string;
             /** @description Onde isso está registrado (ex.: o registro da remoção no portal) */
@@ -1705,6 +1705,8 @@ export type components = {
                 [key: string]: string;
             };
             observedAt: string;
+            /** @description Quem aposentou: a identidade da requisição */
+            retiredBy: string;
             sources: {
                 source: string;
                 loadId: string;

@@ -28,6 +28,7 @@ export const ingestResultSchema = z
 export const retireResultSchema = z.object({
   scope,
   observedAt: z.string(),
+  retiredBy: z.string().describe("Quem aposentou: a identidade da requisição"),
   sources: z.array(
     z.object({
       source: z.string(),

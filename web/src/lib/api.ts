@@ -7,6 +7,7 @@ import {
   type CurationRequest,
   type MergeResult,
   type QueryName,
+  type RetireResult,
 } from "@panorama-graph/sdk";
 
 /**
@@ -82,6 +83,18 @@ export async function mergeNodes(from: string, into: string, reason: string): Pr
 export async function addAlias(key: string, alias: string, reason: string): Promise<AliasResult> {
   try {
     return await client.addAlias(key, alias, reason);
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/**
+ * Aposenta o escopo em todas as fontes que carregaram nele, em nome de quem está na sessão: o que elas afirmavam vira
+ * stale. Deixou de existir agora: o `observedAt` é o momento do pedido.
+ */
+export async function retireScope(scope: Record<string, string>, reason: string, evidence: string): Promise<RetireResult> {
+  try {
+    return await client.retireScope({ scope, observedAt: new Date().toISOString(), reason, evidence });
   } catch (e) {
     throw graphError(e);
   }

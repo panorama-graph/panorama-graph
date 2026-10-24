@@ -321,7 +321,6 @@ describe("POST /scopes/retire", () => {
       payload: {
         scope,
         observedAt: nextTime(),
-        retiredBy: "idp",
         reason: "componente removido",
         evidence: "http://idp/operations/1",
         ...over,
@@ -340,6 +339,7 @@ describe("POST /scopes/retire", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
       scope,
+      retiredBy: "Anônimo",
       sources: [
         { source: "build-manifest", counts: { nodes: { stale: 2 }, relations: { stale: 1 } } },
         { source: "sbom", counts: { nodes: { stale: 0 }, relations: { stale: 1 } } },
@@ -380,6 +380,47 @@ describe("POST /scopes/retire", () => {
     expect(await status("component:x-api")).toBe("current");
     expect((await retire({ scope: {} })).statusCode).toBe(400);
     expect((await retire({ reason: undefined })).statusCode).toBe(400);
+  });
+
+  test("quem aposenta é a identidade da requisição: o retiredBy do corpo é ignorado, e um sistema com token aposenta", async () => {
+    await ingest(manifest(scope, "x-api"));
+    expect((await retire({ retiredBy: "outra pessoa" })).json()).toMatchObject({ retiredBy: "Anônimo" });
+
+    const withToken = await buildApp({ db, logger: silentLogger, auth: { ingestToken: "segredo" } });
+    try {
+      const headers = { authorization: "Bearer segredo" };
+      await withToken.inject({ method: "POST", url: "/v1/ingest", headers, payload: { observedAt: nextTime(), ...manifest(other, "y-api") } });
+      const res = await withToken.inject({
+        method: "POST",
+        url: "/v1/scopes/retire",
+        headers,
+        payload: { scope: other, observedAt: nextTime(), reason: "repositório excluído", evidence: "ticket 7" },
+      });
+      expect(res.statusCode).toBe(200);
+    } finally {
+      await withToken.close();
+    }
+    const { records } = await db.read(
+      `MATCH (l:Load) WHERE l.retiredBy IS NOT NULL RETURN l.scopeKey AS scope, l.retiredBy AS by, l.retiredByKind AS kind ORDER BY scope`,
+    );
+    expect(records.map((r) => r.toObject())).toEqual([
+      { scope: JSON.stringify(scope), by: "Anônimo", kind: "anonymous" },
+      { scope: JSON.stringify(other), by: "Token de ingestão", kind: "service" },
+    ]);
+  });
+
+  test("a aposentadoria tem CORS: a pessoa aposenta pelo console; a carga não", async () => {
+    const ORIGIN = "http://localhost:5173";
+    const cors = await buildApp({ db, logger: silentLogger, corsOrigins: [ORIGIN] });
+    try {
+      const preflight = (url: string) => cors.inject({ method: "OPTIONS", url, headers: { origin: ORIGIN, "access-control-request-method": "POST" } });
+      const res = await preflight("/v1/scopes/retire");
+      expect(res.statusCode).toBe(204);
+      expect(res.headers["access-control-allow-origin"]).toBe(ORIGIN);
+      expect((await preflight("/v1/ingest")).headers["access-control-allow-origin"]).toBeUndefined();
+    } finally {
+      await cors.close();
+    }
   });
 });
 

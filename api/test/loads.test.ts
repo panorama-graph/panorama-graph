@@ -128,14 +128,13 @@ describe("o que cada carga mudou", () => {
     const res = await post("/scopes/retire", {
       scope: { component: "orders-api" },
       observedAt: nextTime(),
-      retiredBy: "portal",
       reason: "removido",
       evidence: "ticket 42",
     });
     const { sources } = res.json<{ sources: { loadId: string; changes: Change[] }[] }>();
     expect(summary(sources[0].changes)).toEqual([`stale ${COMP} -PUBLISHES-> ${TOPIC}`, `stale ${TOPIC}`]);
     const got = await loadGet(sources[0].loadId);
-    expect(got.load).toMatchObject({ retired: { by: "portal" } });
+    expect(got.load).toMatchObject({ retired: { by: "Anônimo" } });
     expect(got.load.state).toBeUndefined();
     expect(got.changes.every((c) => c.change === "stale" && c.state === "inferred")).toBe(true);
   });
