@@ -21,7 +21,6 @@ O que o grafo já faz e o que vem pela frente. Por que ele existe, e o que não 
 | SDKs em Java e Python | Em `sdks/java` e `sdks/python`, gerados do mesmo contrato e com as mesmas receitas de chave do SDK em TypeScript |
 | Adaptadores de leitura central | `gitlab`, `directory`, `service-catalog`, `k8s-infra`, `k8s-routes` e `service-config`, e um importador do Backstage, cujo vocabulário o modelo já segue |
 | Curadoria | Confirmação de fatos inferidos, união de nós e aposentadoria de escopo pelo console |
-| Estrutura interna dos componentes | Módulos e pacotes (`Module`, `CONTAINS`), por análise estática ou SCIP |
 | Releases | CHANGELOG, imagens publicadas e CI do produto (lint, testes contra o Neo4j de teste) |
 | Operação | Backup e restauração dentro dos limites do Neo4j Community, métricas de cargas e consultas, e limites de uso |
 | Autorização | Papéis pelos grupos do provedor (quem lê, quem escreve, quem cura) e token por adaptador, que só escreve com a própria `source` e nos próprios escopos. A autenticação já existe: SSO por OIDC, tokens de serviço e o modo anônimo |
