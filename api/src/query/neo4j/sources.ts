@@ -52,7 +52,7 @@ export const sourceReads = (tx: ManagedTransaction): Reads => ({
 
   async repeatedRelationRows(type, identityProps, key) {
     const res = await tx.run(
-      `MATCH (a:Node)-[r:${type} {status: 'current'}]->(b:Node) WHERE r.revision IS NULL AND ${touches}
+      `MATCH (a:Node)-[r:${type} {status: 'current'}]->(b:Node) WHERE r.revision IS NULL AND r.rejectedBy IS NULL AND ${touches}
        WITH a, b, [p IN $identity | r[p]] AS ident, collect(properties(r)) AS rels
        WHERE size(rels) > 1
        RETURN ${nodeRef("a")} AS from, ${nodeRef("b")} AS node, rels ORDER BY a.key, b.key`,
@@ -63,7 +63,7 @@ export const sourceReads = (tx: ManagedTransaction): Reads => ({
 
   async multiTargetRows(type, fromTypes, key) {
     const res = await tx.run(
-      `MATCH (a:Node)-[r:${type} {status: 'current'}]->(b:Node) WHERE r.revision IS NULL AND a.type IN $fromTypes AND ${touches}
+      `MATCH (a:Node)-[r:${type} {status: 'current'}]->(b:Node) WHERE r.revision IS NULL AND r.rejectedBy IS NULL AND a.type IN $fromTypes AND ${touches}
        WITH a, collect(DISTINCT b.key) AS targets, collect({node: ${nodeRef("b")}, rel: properties(r)}) AS rows
        WHERE size(targets) > 1
        RETURN ${nodeRef("a")} AS from, rows ORDER BY a.key`,

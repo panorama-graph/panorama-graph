@@ -10,6 +10,7 @@ O modelo é o mesmo que a API serve em `GET /v1/schema`, e as tabelas abaixo sã
 - **Relação:** um fato entre dois nós (`component:... OWNED_BY group:...`). Só existem os tipos de relação da tabela, e cada um só entre os pares de tipos de nó listados.
 - **Afirmação:** cada nó e cada relação é afirmado por uma **fonte** (`source`, o sistema que viu o fato) num **escopo** (`scope`, o recorte que ela leu), com uma evidência e a data. Duas fontes que afirmam a mesma relação geram duas afirmações, lado a lado; quando discordam, as duas aparecem.
 - **Retrato:** a fonte manda tudo o que viu num escopo de uma vez. O que ela afirmava antes no mesmo escopo e não afirma mais vira `stale`, e continua consultável como histórico.
+- **Curadoria:** uma pessoa confirma um fato inferido (uma afirmação `confirmed` da fonte `curadoria`, que nenhuma carga substitui) ou o rejeita (as afirmações inferidas dele saem do retrato, inclusive as que o agente trouxer de novo). As duas decisões se revogam.
 
 Um valor que duas fontes podem afirmar diferente (o dono, a versão do framework, a stack) é relação, e não propriedade do nó, para que a divergência apareça em vez de uma fonte sobrescrever a outra. As propriedades do nó ficam com o nome, a descrição e o subtipo (`kind`).
 

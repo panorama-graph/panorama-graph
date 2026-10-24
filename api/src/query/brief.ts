@@ -10,6 +10,8 @@ export type BriefFact = {
   props?: Record<string, unknown>;
   status?: string;
   state?: string;
+  curation?: Fact["curation"];
+  rejected?: Fact["rejected"];
 };
 
 export function briefFact(f: Fact): BriefFact {
@@ -17,6 +19,8 @@ export function briefFact(f: Fact): BriefFact {
   if (f.props) b.props = f.props;
   if (f.status !== "current") b.status = f.status;
   if (f.state && f.state !== "observed") b.state = f.state;
+  if (f.curation) b.curation = f.curation;
+  if (f.rejected) b.rejected = f.rejected;
   return b;
 }
 

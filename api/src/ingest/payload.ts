@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { checkKey } from "../model/keys";
 import {
+  CURATION_SOURCE,
   PROVENANCE_FIELDS,
   isNodeType,
   isRelationType,
@@ -164,6 +165,9 @@ export function validateSnapshot(body: IngestBody): Validation {
   const seenNodes = new Set<string>();
   const seenRelations = new Set<string>();
 
+  if (body.source === CURATION_SOURCE) {
+    errors.push(`source: "${CURATION_SOURCE}" é a fonte das decisões das pessoas, e nenhuma carga a usa`);
+  }
   const frozen = "commit" in body.scope;
   if (body.revision) {
     const k = checkKey(body.revision.component);

@@ -2,6 +2,7 @@ import type { ManagedTransaction } from "neo4j-driver";
 import { ensureConstraints } from "../db/constraints";
 import type { GraphDb } from "../db/neo4j";
 import { ApiError } from "../errors";
+import { applyRejections } from "../graph/CurationService";
 import { refreshNodeStatus } from "../graph/nodeStatus";
 import { resolveKeys } from "../graph/resolve";
 import { RELATION_TYPE_NAMES, relationSpec, type NodeType, type SnapshotState } from "../model/model";
@@ -115,6 +116,8 @@ export class IngestService {
       for (const o of await this.upsertNodes(ctx, nodes)) counts.nodes[o]++;
       counts.referenced = await this.createReferenced(ctx, referenced);
       for (const o of await this.upsertRelations(ctx, relations)) counts.relations[o]++;
+      // O que uma pessoa rejeitou não volta ao retrato só porque o agente o afirmou de novo.
+      if (ctx.state === "inferred") await applyRejections(tx, loadId);
       const staleNodes = await this.staleClaims(ctx);
       const staleEnds = await this.staleRelations(ctx);
       counts.nodes.stale = staleNodes.length;

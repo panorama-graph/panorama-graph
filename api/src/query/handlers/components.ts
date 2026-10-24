@@ -182,7 +182,7 @@ async function deploymentsOf(r: GraphReader, component: string, deployed: Edge[]
     .map((e): Deployment => {
       const commit = e.identity?.commit as string;
       const props = Object.assign({}, ...e.facts.map((f) => f.props ?? {})) as Record<string, string>;
-      const current = e.facts.some((f) => f.status === "current");
+      const current = e.facts.some((f) => f.status === "current" && !f.rejected);
       return {
         environment: e.node,
         version: props.version,

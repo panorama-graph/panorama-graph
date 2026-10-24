@@ -46,6 +46,20 @@ export type components = {
             observedAt?: string;
             /** @description Só em full: o primeiro retrato que afirmou */
             firstObservedAt?: string;
+            /** @description Na afirmação da curadoria (state confirmed): a pessoa que confirmou */
+            curation?: {
+                id: string;
+                by: string;
+                reason: string;
+                at: string;
+            };
+            /** @description Na afirmação inferida que uma pessoa rejeitou; só vem com includeStale, porque a rejeitada sai do retrato */
+            rejected?: {
+                id: string;
+                by: string;
+                reason: string;
+                at: string;
+            };
         };
         /** @description Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta */
         NodeRef: {
@@ -293,7 +307,7 @@ export type components = {
             depth?: number;
             /** @description Ambiente (ex.: env:prd): só os recursos e as instâncias dele, e os componentes na versão implantada: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: summary
@@ -476,7 +490,7 @@ export type components = {
             component: string;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -590,7 +604,7 @@ export type components = {
             kind?: "service" | "bff" | "frontend" | "job" | "library" | "infra";
             /** @description Tecnologia (ex.: spring-boot, postgresql): chave, apelido, nome ou último segmento da chave */
             technology?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: summary
@@ -641,7 +655,7 @@ export type components = {
             endpoint?: string;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -675,7 +689,7 @@ export type components = {
             endpoint?: string;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: summary
@@ -761,7 +775,7 @@ export type components = {
             kind?: "service" | "bff" | "frontend" | "job" | "library" | "infra";
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -967,7 +981,7 @@ export type components = {
             allVersions?: boolean;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -996,7 +1010,7 @@ export type components = {
             dataset: string;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -1017,7 +1031,7 @@ export type components = {
             group?: string;
             /** @description Níveis de subgrupos (padrão 2) */
             depth?: number;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -1040,7 +1054,7 @@ export type components = {
             text?: string;
             /** @description Máximo de pessoas (padrão 200) */
             limit?: number;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -1084,7 +1098,7 @@ export type components = {
             direct?: boolean;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -1139,7 +1153,7 @@ export type components = {
             unused?: boolean;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: summary
@@ -1167,7 +1181,7 @@ export type components = {
             path?: string;
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -1198,7 +1212,7 @@ export type components = {
             referencedOnly?: boolean;
             /** @description Máximo de nós (padrão 50) */
             limit?: number;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
         };
         NodesFindResult: {
@@ -1221,7 +1235,7 @@ export type components = {
         NodeGetArgs: {
             /** @description Nó: chave, apelido, nome ou último segmento da chave */
             node: string;
-            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez */
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
             includeStale?: boolean;
             /**
              * @description summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full
@@ -1522,6 +1536,59 @@ export type components = {
             };
             aliases: string[];
         };
+        /** @description Uma decisão sobre um fato inferido: a relação ou o nó, e o motivo */
+        CurationRequest: {
+            /** @description A relação lógica sobre a qual se decide */
+            relation?: {
+                /** @enum {string} */
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                /** @description Chave (ou apelido) do nó de origem */
+                from: string;
+                /** @description Chave (ou apelido) do nó de destino */
+                to: string;
+                /** @description Propriedades de identidade da relação, quando o tipo tem (ex.: DEPLOYED_IN: commit) */
+                identity?: {
+                    [key: string]: string | number | boolean;
+                };
+            };
+            /** @description Ou: o nó cuja existência se decide */
+            node?: string;
+            /** @description Por que a pessoa decidiu assim */
+            reason: string;
+        };
+        CurationRevocation: {
+            /** @description Por que a decisão deixa de valer */
+            reason: string;
+        };
+        /** @description Uma decisão da curadoria sobre um fato inferido, com as chaves canônicas */
+        Curation: {
+            id: string;
+            /** @enum {string} */
+            kind: "confirm" | "reject";
+            target: {
+                relation?: {
+                    /** @enum {string} */
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    from: string;
+                    to: string;
+                    identity?: {
+                        [key: string]: string | number | boolean;
+                    };
+                };
+                node?: string;
+            };
+            /** @description Quem decidiu */
+            by: string;
+            reason: string;
+            at: string;
+            /** @description Quantas afirmações inferidas a decisão tocou */
+            facts: number;
+            revoked?: {
+                by: string;
+                reason: string;
+                at: string;
+            };
+        };
         /** @description O modelo: tipos de nó e de relação, pares válidos, chaves e proveniência */
         ModelDescription: {
             modelVersion: number;
@@ -1691,6 +1758,9 @@ export type AliasRequest = components["schemas"]["AliasRequest"];
 export type AliasResult = components["schemas"]["AliasResult"];
 export type MergeRequest = components["schemas"]["MergeRequest"];
 export type MergeResult = components["schemas"]["MergeResult"];
+export type CurationRequest = components["schemas"]["CurationRequest"];
+export type CurationRevocation = components["schemas"]["CurationRevocation"];
+export type Curation = components["schemas"]["Curation"];
 export type ModelDescription = components["schemas"]["ModelDescription"];
 export type PropSpec = components["schemas"]["PropSpec"];
 export type QueryContractDocument = components["schemas"]["QueryContractDocument"];

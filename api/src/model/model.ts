@@ -401,7 +401,16 @@ export const PROVENANCE_FIELDS = [
   "observedAt",
   "loadId",
   "revision",
+  "curation",
+  "rejectedBy",
+  "rejection",
 ] as const;
+
+/**
+ * Fonte das decisões de uma pessoa sobre fatos inferidos (confirmar). Nenhuma carga pode usá-la: as afirmações dela
+ * só nascem e saem pela curadoria.
+ */
+export const CURATION_SOURCE = "curadoria";
 
 export const FACT_STATES = ["observed", "inferred", "confirmed"] as const;
 /** Estados que um retrato pode declarar na carga. `confirmed` fica de fora: só uma pessoa confirma. */

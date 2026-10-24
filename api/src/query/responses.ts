@@ -22,6 +22,10 @@ const relationType = z.enum(RELATION_TYPE_NAMES as [RelationType, ...RelationTyp
 const record = z.record(z.unknown());
 const scope = z.record(z.string()).describe("Escopo do retrato (ex.: { component: example/catalog/product-api })");
 
+const curationRefSchema = z
+  .object({ id: z.string(), by: z.string(), reason: z.string(), at: z.string() })
+  .describe("Uma decisão da curadoria: o id, quem decidiu, por quê e quando");
+
 export const factSchema = z
   .object({
     source: z.string().describe("Fonte que afirmou"),
@@ -32,6 +36,10 @@ export const factSchema = z
     scope: scope.optional().describe("Só em full"),
     observedAt: z.string().optional().describe("Só em full: o último retrato que afirmou"),
     firstObservedAt: z.string().optional().describe("Só em full: o primeiro retrato que afirmou"),
+    curation: curationRefSchema.optional().describe("Na afirmação da curadoria (state confirmed): a pessoa que confirmou"),
+    rejected: curationRefSchema
+      .optional()
+      .describe("Na afirmação inferida que uma pessoa rejeitou; só vem com includeStale, porque a rejeitada sai do retrato"),
   })
   .describe("Uma afirmação: quem afirmou, onde viu e, em full, o escopo e quando. Com detail summary, só o que serve para citar");
 

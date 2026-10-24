@@ -10,6 +10,7 @@ import { GRAPH_QUERY_LIMITS, runReadOnly } from "./graphQuery";
 export const PROVENANCE_NOTE =
   "Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), " +
   "status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. " +
+  "Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). " +
   "A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.";
 
 const NODE_NOTE =
@@ -38,7 +39,10 @@ const environment = ref("Ambiente (ex.: env:prd): o retrato das versões implant
 const includeStale = z
   .boolean()
   .optional()
-  .describe("Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez");
+  .describe(
+    "Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas " +
+      "que uma pessoa rejeitou, com `rejected` (quem e por quê)",
+  );
 
 type Detail = "summary" | "full";
 
@@ -446,7 +450,7 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
         "Nós do modelo têm o label :Node e o do tipo (ex.: :Node:Component), a propriedade `key` e `status` " +
         "(current ou stale, derivado das afirmações). Relações têm a proveniência nas propriedades (source, " +
         "scopeKey, state, status, evidence, observedAt). Para o retrato atual, filtre n.status = 'current' nos nós e " +
-        "r.status = 'current' nas relações, e devolva source e evidence para poder citar. As DEPENDS_ON para :Library " +
+        "r.status = 'current' AND r.rejectedBy IS NULL nas relações (o mesmo nas :Claim; rejectedBy é a rejeição de uma pessoa), e devolva source e evidence para poder citar. As DEPENDS_ON para :Library " +
         "são a maioria das relações: exclua (WHERE NOT b:Library) ou agregue (count) quando não for sobre bibliotecas. " +
         `Limites: ${GRAPH_QUERY_LIMITS.timeoutMs} ms, ${GRAPH_QUERY_LIMITS.maxRows} linhas e ` +
         `${GRAPH_QUERY_LIMITS.maxChars} caracteres de resultado; ao cortar, vem truncated, truncatedBy e note. LOAD CSV é recusado.`,

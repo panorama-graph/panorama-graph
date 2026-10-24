@@ -4,11 +4,13 @@ import { z } from "zod";
 import type { Access, Auth } from "../auth/guard";
 import type { GraphDb } from "../db/neo4j";
 import { errorBodySchema } from "../errors";
+import type { CurationService } from "../graph/CurationService";
 import type { NodeService } from "../graph/NodeService";
 import type { IngestService } from "../ingest/IngestService";
 import type { QueryService } from "../query/QueryService";
 import { QUERY_CONTRACT_VERSION } from "../query/contract";
 import { authRoutes } from "./auth";
+import { curationRoutes } from "./curation";
 import { ingestRoutes } from "./ingest";
 import { nodeRoutes } from "./nodes";
 import { queryRoutes } from "./queries";
@@ -47,6 +49,7 @@ const successSchema = z.unknown().describe("Sucesso");
 export type RestDeps = {
   ingest: IngestService;
   nodes: NodeService;
+  curation: CurationService;
   queries: QueryService;
   db: GraphDb;
   auth: Auth;
@@ -54,7 +57,7 @@ export type RestDeps = {
 };
 
 /** As rotas do REST, sem prefixo: o app as registra em `/v1`. */
-export function restApi({ ingest, nodes, queries, db, auth, logger }: RestDeps): FastifyPluginAsync {
+export function restApi({ ingest, nodes, curation, queries, db, auth, logger }: RestDeps): FastifyPluginAsync {
   return async (app: FastifyInstance) => {
     // Toda rota documenta o formato único dos erros. O corpo do sucesso fica sem esquema no Fastify (a resposta não é
     // validada nem filtrada em produção); o tipo dele entra no documento OpenAPI por `openApiTransformObject`.
@@ -66,7 +69,7 @@ export function restApi({ ingest, nodes, queries, db, auth, logger }: RestDeps):
     });
     await app.register(authRoutes(auth, logger));
     await app.register(schemaRoutes());
-    await app.register(withAccess("write", ingestRoutes(ingest), nodeRoutes(nodes)));
+    await app.register(withAccess("write", ingestRoutes(ingest), nodeRoutes(nodes), curationRoutes(curation)));
     await app.register(queryRoutes(queries, db));
   };
 }

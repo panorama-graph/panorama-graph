@@ -8,12 +8,12 @@ export function visParams(v: Vis) {
 const scopeId = (v: string) => `(${v}.source + '|' + ${v}.scopeKey)`;
 
 /**
- * Filtro de uma afirmação (relação ou Claim) no retrato da consulta: vigente (ou stale, sob pedido) e do retrato
- * certo. Da linha principal, desde que o recorte não a troque por um retrato congelado; congelada, só a do commit
+ * Filtro de uma afirmação (relação ou Claim) no retrato da consulta: vigente e não rejeitada por uma pessoa (ou as
+ * duas, sob pedido, com `includeStale`) e do retrato certo. Da linha principal, desde que o recorte não a troque por um retrato congelado; congelada, só a do commit
  * implantado no ambiente do recorte. A mesma regra, em JavaScript, é o `visible` de `view.ts`.
  */
 export const live = (v: string) =>
-  `((${v}.status = 'current' OR $includeStale) AND ` +
+  `(((${v}.status = 'current' AND ${v}.rejectedBy IS NULL) OR $includeStale) AND ` +
   `CASE WHEN ${v}.revision IS NULL THEN NOT ${scopeId(v)} IN $hidden ELSE ${scopeId(v)} IN $shown END)`;
 
 /**

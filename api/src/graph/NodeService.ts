@@ -4,6 +4,7 @@ import type { GraphDb } from "../db/neo4j";
 import { ApiError } from "../errors";
 import { checkKey } from "../model/keys";
 import { RELATION_TYPE_NAMES, relationSpec, type RelationType } from "../model/model";
+import { moveCurations } from "./CurationService";
 import { refreshNodeStatus } from "./nodeStatus";
 import { resolveKeys } from "./resolve";
 
@@ -86,6 +87,7 @@ export class NodeService {
         }
       }
       const claims = await this.moveClaims(tx, from, into);
+      await moveCurations(tx, from, into);
 
       const res = await tx.run(
         `MATCH (f:Node {key: $from}), (i:Node {key: $into})

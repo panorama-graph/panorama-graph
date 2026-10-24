@@ -12,6 +12,7 @@ import { healthRoutes } from "./api/health";
 import { openApiTransformObject } from "./api/openapi";
 import { API_PREFIX, openApiInfo, restApi } from "./api/rest";
 import { IngestService } from "./ingest/IngestService";
+import { CurationService } from "./graph/CurationService";
 import { NodeService } from "./graph/NodeService";
 import { QueryService } from "./query/QueryService";
 import { mcpRoutes } from "./mcp/route";
@@ -80,7 +81,8 @@ export async function buildApp({ db, logger, docs = false, corsOrigins = [], aut
 
   await app.register(healthRoutes(db));
   const queries = new QueryService(db);
-  await app.register(restApi({ ingest: new IngestService(db), nodes: new NodeService(db), queries, db, auth, logger }), {
+  const services = { ingest: new IngestService(db), nodes: new NodeService(db), curation: new CurationService(db) };
+  await app.register(restApi({ ...services, queries, db, auth, logger }), {
     prefix: API_PREFIX,
   });
   await app.register(mcpRoutes(queries, db, logger));

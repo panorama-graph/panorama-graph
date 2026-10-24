@@ -8,9 +8,11 @@ import type { QueryService } from "../query/QueryService";
 import { argsName, queryDefinitions, resultName, toJsonSchemas } from "../query/contract";
 import { queryTools } from "../query/tools";
 import { retireBodySchema } from "./ingest";
+import { curationBodySchema, revokeBodySchema } from "./curation";
 import { aliasBodySchema, mergeBodySchema } from "./nodes";
 import {
   aliasResultSchema,
+  curationResultSchema,
   ingestResultSchema,
   mergeResultSchema,
   modelDescriptionSchema,
@@ -29,6 +31,9 @@ const REST_SCHEMAS = {
   AliasResult: aliasResultSchema,
   MergeRequest: mergeBodySchema,
   MergeResult: mergeResultSchema,
+  CurationRequest: curationBodySchema,
+  CurationRevocation: revokeBodySchema,
+  Curation: curationResultSchema,
   ModelDescription: modelDescriptionSchema,
   PropSpec: propSpecSchema,
   QueryContractDocument: queryContractDocumentSchema,
@@ -44,6 +49,9 @@ const REST_OPERATIONS: Operation[] = [
   { method: "post", path: "/v1/scopes/retire", request: "ScopeRetirement", response: "RetireResult" },
   { method: "post", path: "/v1/nodes/{key}/aliases", request: "AliasRequest", response: "AliasResult" },
   { method: "post", path: "/v1/nodes/merge", request: "MergeRequest", response: "MergeResult" },
+  { method: "post", path: "/v1/curation/confirm", request: "CurationRequest", response: "Curation" },
+  { method: "post", path: "/v1/curation/reject", request: "CurationRequest", response: "Curation" },
+  { method: "post", path: "/v1/curation/{id}/revoke", request: "CurationRevocation", response: "Curation" },
   { method: "get", path: "/v1/queries", response: "QueryContractDocument" },
   { method: "get", path: "/v1/auth/me", response: "AuthSession" },
 ];

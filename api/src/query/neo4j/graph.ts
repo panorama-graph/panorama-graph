@@ -87,7 +87,7 @@ export const graphReads = (tx: ManagedTransaction): Reads => ({
 
   async deploymentsIn(environment) {
     const res = await tx.run(
-      `MATCH (c:Component)-[d:DEPLOYED_IN]->(:Node {key: $env}) WHERE d.status = 'current'
+      `MATCH (c:Component)-[d:DEPLOYED_IN]->(:Node {key: $env}) WHERE d.status = 'current' AND d.rejectedBy IS NULL
        RETURN c.key AS component, d.version AS version, d.commit AS commit ORDER BY component, version`,
       { env: environment },
     );
@@ -116,7 +116,7 @@ export const graphReads = (tx: ManagedTransaction): Reads => ({
 
   async claimSources(types) {
     const res = await tx.run(
-      `MATCH (c:Claim {status: 'current'})-[:CLAIMS]->(n:Node) WHERE n.type IN $types AND c.revision IS NULL
+      `MATCH (c:Claim {status: 'current'})-[:CLAIMS]->(n:Node) WHERE n.type IN $types AND c.revision IS NULL AND c.rejectedBy IS NULL
        RETURN c.source AS source, collect(DISTINCT c.scopeKey) AS scopes, max(c.observedAt) AS last`,
       { types },
     );
@@ -125,7 +125,7 @@ export const graphReads = (tx: ManagedTransaction): Reads => ({
 
   async relationSources(type) {
     const res = await tx.run(
-      `MATCH ()-[r:${type} {status: 'current'}]->() WHERE r.revision IS NULL
+      `MATCH ()-[r:${type} {status: 'current'}]->() WHERE r.revision IS NULL AND r.rejectedBy IS NULL
        RETURN r.source AS source, collect(DISTINCT r.scopeKey) AS scopes, max(r.observedAt) AS last`,
     );
     return res.records.map((r) => ({ source: r.get("source"), scopes: r.get("scopes"), last: r.get("last") }));

@@ -710,6 +710,56 @@
         "firstObservedAt": {
           "type": "string",
           "description": "Só em full: o primeiro retrato que afirmou"
+        },
+        "curation": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "by",
+            "reason",
+            "at"
+          ],
+          "additionalProperties": false,
+          "description": "Na afirmação da curadoria (state confirmed): a pessoa que confirmou"
+        },
+        "rejected": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "by",
+            "reason",
+            "at"
+          ],
+          "additionalProperties": false,
+          "description": "Na afirmação inferida que uma pessoa rejeitou; só vem com includeStale, porque a rejeitada sai do retrato"
         }
       },
       "required": [

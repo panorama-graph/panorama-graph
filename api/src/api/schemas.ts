@@ -33,6 +33,29 @@ export const retireResultSchema = z.object({
   ),
 });
 
+export const curationResultSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(["confirm", "reject"]),
+    target: z.object({
+      relation: z
+        .object({
+          type: z.enum(RELATION_TYPE_NAMES as [RelationType, ...RelationType[]]),
+          from: z.string(),
+          to: z.string(),
+          identity: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
+        })
+        .optional(),
+      node: z.string().optional(),
+    }),
+    by: z.string().describe("Quem decidiu"),
+    reason: z.string(),
+    at: z.string(),
+    facts: z.number().describe("Quantas afirmações inferidas a decisão tocou"),
+    revoked: z.object({ by: z.string(), reason: z.string(), at: z.string() }).optional(),
+  })
+  .describe("Uma decisão da curadoria sobre um fato inferido, com as chaves canônicas");
+
 export const aliasResultSchema = z.object({ key: z.string(), alias: z.string(), created: z.boolean() });
 
 const moved = z.object({ moved: z.number(), deduplicated: z.number() });

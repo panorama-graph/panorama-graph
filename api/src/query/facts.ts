@@ -11,7 +11,14 @@ export type Fact = {
   firstObservedAt: string;
   /** Propriedades da relação que a fonte afirmou (ex.: `version`). Ficam por afirmação, para a divergência aparecer. */
   props?: Record<string, unknown>;
+  /** Na afirmação da curadoria: a decisão de uma pessoa que confirmou o fato. */
+  curation?: CurationRef;
+  /** Na afirmação inferida que uma pessoa rejeitou (só aparece com `includeStale`). */
+  rejected?: CurationRef;
 };
+
+/** Uma decisão da curadoria, como aparece numa afirmação: qual, quem, por quê e quando. */
+export type CurationRef = { id: string; by: string; reason: string; at: string };
 
 /** Ponta de uma relação: o suficiente para identificar o nó e seguir com outra ferramenta. */
 export type NodeRef = { key: string; type: string; name?: string; kind?: string; version?: string };
@@ -50,6 +57,8 @@ export function toFact(raw: Record<string, unknown>, propNames: readonly string[
   };
   const props = Object.fromEntries(propNames.filter((p) => raw[p] != null).map((p) => [p, raw[p]]));
   if (Object.keys(props).length > 0) fact.props = props;
+  if (raw.curation) fact.curation = JSON.parse(raw.curation as string) as CurationRef;
+  if (raw.rejection) fact.rejected = JSON.parse(raw.rejection as string) as CurationRef;
   return fact;
 }
 

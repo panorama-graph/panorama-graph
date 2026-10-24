@@ -14,6 +14,8 @@ export function constraintStatements(): string[] {
     "CREATE CONSTRAINT load_id IF NOT EXISTS FOR (l:Load) REQUIRE l.id IS UNIQUE",
     "CREATE CONSTRAINT scope_id IF NOT EXISTS FOR (s:Scope) REQUIRE s.id IS UNIQUE",
     "CREATE CONSTRAINT merge_id IF NOT EXISTS FOR (m:Merge) REQUIRE m.id IS UNIQUE",
+    "CREATE CONSTRAINT curation_id IF NOT EXISTS FOR (c:Curation) REQUIRE c.id IS UNIQUE",
+    "CREATE INDEX curation_active IF NOT EXISTS FOR (c:Curation) ON (c.kind, c.active)",
     "CREATE INDEX claim_scope IF NOT EXISTS FOR (c:Claim) ON (c.source, c.scopeKey)",
     "CREATE INDEX node_status IF NOT EXISTS FOR (n:Node) ON (n.status)",
   ];
