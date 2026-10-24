@@ -410,6 +410,19 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
       execute: ({ node, includeStale }) => queries.nodeGet(node, { includeStale }),
     },
     {
+      name: "node_scopes",
+      description:
+        "O que mantém um nó no retrato atual: os escopos que ainda o afirmam (o próprio nó ou relações dele, para " +
+        "qualquer lado), com as fontes de cada um e o que mais o escopo afirma (por tipo, e quantos são do mesmo tipo " +
+        "do nó). Responde \"por que X ainda aparece?\" e, quando X deixou de existir, quais escopos aposentar: os que " +
+        "não afirmam outro nó do mesmo tipo e cujas fontes não vão mais publicar. Escopo que afirma outros nós do mesmo " +
+        "tipo (um catálogo, quem chama X) não se aposenta por X: o nó sai dele no próximo retrato da fonte.",
+      inputSchema: { node: ref("Nó") },
+      output: R.nodeScopesResult,
+      defaultDetail: "full",
+      execute: ({ node }) => queries.nodeScopes(node),
+    },
+    {
       name: "sources_status",
       description:
         "De onde vêm os fatos: por fonte, os escopos carregados, com a data e as contagens do último retrato " +

@@ -587,6 +587,31 @@ export const factChangeSchema = z
   })
   .describe("O que uma carga mudou numa afirmação, comparado ao retrato anterior da mesma fonte e escopo");
 
+export const nodeScopesResult = z.object({
+  node: nodeRefSchema.extend({ status: z.enum(FACT_STATUSES) }),
+  scopes: z
+    .array(
+      z.object({
+        scope,
+        sources: z
+          .array(
+            z.object({
+              source: z.string(),
+              lastObservedAt: z.string().describe("O último retrato da fonte no escopo"),
+              node: z.boolean().describe("A fonte afirma o próprio nó neste escopo"),
+              relations: z.number().describe("Quantas relações current do nó a fonte afirma neste escopo"),
+            }),
+          )
+          .describe("Todas as fontes que carregaram no escopo: a aposentadoria vale para todas"),
+        others: z
+          .array(z.object({ type: nodeType, count: z.number(), sample: z.array(nodeRefSchema) }))
+          .describe("O que mais o escopo afirma hoje (nós declarados e pontas de relação), por tipo, com alguns de cada"),
+        sameType: z.number().describe("Quantos outros nós do mesmo tipo o escopo afirma: acima de zero, o escopo não é só deste nó"),
+      }),
+    )
+    .describe("Os escopos da linha principal que ainda afirmam o nó, primeiro os que não afirmam outro nó do mesmo tipo"),
+});
+
 export const loadGetResult = z.object({
   load: z.object({
     id: z.string(),

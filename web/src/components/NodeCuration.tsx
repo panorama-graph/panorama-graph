@@ -8,6 +8,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControlLabel,
   Menu,
   MenuItem,
@@ -21,31 +22,35 @@ import { addAlias, mergeNodes } from "@/lib/api";
 import { displayName, NODE_TYPES, nodePath, typeLabel } from "@/lib/nodes";
 import { useTo } from "@/lib/nav";
 import { NodePicker } from "./NodePicker";
+import { RetireNodeDialog } from "./RetireScope";
 
 /** O nó cuja identidade se corrige: a chave, o tipo e o nome para mostrar. */
 export type IdentityNode = { key: string; type: string; name?: string | null; referenced?: boolean };
 
 /**
- * Corrige a identidade do nó, em nome de quem está na sessão: mescla com outro nó do mesmo tipo (um deles vira apelido do
- * outro) ou registra outra chave para ele. Aparece no cabeçalho de todo nó.
+ * Corrige o nó, em nome de quem está na sessão: mescla com outro nó do mesmo tipo (um deles vira apelido do outro),
+ * registra outra chave para ele ou, quando ele deixou de existir, aposenta os escopos que ainda o afirmam. Aparece no
+ * cabeçalho de todo nó.
  */
-export function IdentityMenu({ node }: { node: IdentityNode }) {
+export function CurationMenu({ node }: { node: IdentityNode }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [open, setOpen] = useState<"merge" | "alias" | null>(null);
+  const [open, setOpen] = useState<"merge" | "alias" | "retire" | null>(null);
   const navigate = useNavigate();
   const to = useTo();
-  const choose = (what: "merge" | "alias") => {
+  const choose = (what: "merge" | "alias" | "retire") => {
     setAnchor(null);
     setOpen(what);
   };
   return (
     <>
       <Button size="small" variant="outlined" endIcon={<ChevronDown size={14} />} onClick={(e) => setAnchor(e.currentTarget)}>
-        Identidade
+        Curadoria
       </Button>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
         <MenuItem onClick={() => choose("merge")}>Mesclar com outro nó…</MenuItem>
         <MenuItem onClick={() => choose("alias")}>Registrar apelido…</MenuItem>
+        <Divider />
+        <MenuItem onClick={() => choose("retire")}>Deixou de existir…</MenuItem>
       </Menu>
       {open === "merge" && (
         <MergeDialog
@@ -58,6 +63,7 @@ export function IdentityMenu({ node }: { node: IdentityNode }) {
         />
       )}
       {open === "alias" && <AliasDialog node={node} onClose={() => setOpen(null)} />}
+      {open === "retire" && <RetireNodeDialog node={node} onClose={() => setOpen(null)} />}
     </>
   );
 }

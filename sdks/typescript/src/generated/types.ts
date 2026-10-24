@@ -1305,6 +1305,50 @@ export type components = {
                 edges: components["schemas"]["Edge"][];
             }[];
         };
+        NodeScopesArgs: {
+            /** @description Nó: chave, apelido, nome ou último segmento da chave */
+            node: string;
+        };
+        NodeScopesResult: {
+            /** @description Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta */
+            node: {
+                key: string;
+                /** @enum {string} */
+                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                name?: string;
+                kind?: string;
+                /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
+                version?: string;
+                /** @enum {string} */
+                status: "current" | "stale";
+            };
+            /** @description Os escopos da linha principal que ainda afirmam o nó, primeiro os que não afirmam outro nó do mesmo tipo */
+            scopes: {
+                /** @description Só em full */
+                scope: {
+                    [key: string]: string;
+                };
+                /** @description Todas as fontes que carregaram no escopo: a aposentadoria vale para todas */
+                sources: {
+                    source: string;
+                    /** @description O último retrato da fonte no escopo */
+                    lastObservedAt: string;
+                    /** @description A fonte afirma o próprio nó neste escopo */
+                    node: boolean;
+                    /** @description Quantas relações current do nó a fonte afirma neste escopo */
+                    relations: number;
+                }[];
+                /** @description O que mais o escopo afirma hoje (nós declarados e pontas de relação), por tipo, com alguns de cada */
+                others: {
+                    /** @enum {string} */
+                    type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                    count: number;
+                    sample: components["schemas"]["NodeRef"][];
+                }[];
+                /** @description Quantos outros nós do mesmo tipo o escopo afirma: acima de zero, o escopo não é só deste nó */
+                sameType: number;
+            }[];
+        };
         SourcesStatusArgs: {
             /** @description Só esta fonte */
             source?: string;
@@ -2011,6 +2055,8 @@ export type NodesFindArgs = components["schemas"]["NodesFindArgs"];
 export type NodesFindResult = components["schemas"]["NodesFindResult"];
 export type NodeGetArgs = components["schemas"]["NodeGetArgs"];
 export type NodeGetResult = components["schemas"]["NodeGetResult"];
+export type NodeScopesArgs = components["schemas"]["NodeScopesArgs"];
+export type NodeScopesResult = components["schemas"]["NodeScopesResult"];
 export type SourcesStatusArgs = components["schemas"]["SourcesStatusArgs"];
 export type SourcesStatusResult = components["schemas"]["SourcesStatusResult"];
 export type LoadGetArgs = components["schemas"]["LoadGetArgs"];
@@ -2060,6 +2106,7 @@ export const QUERY_NAMES = [
   "route_get",
   "nodes_find",
   "node_get",
+  "node_scopes",
   "sources_status",
   "load_get",
   "fact_divergences",
@@ -2086,6 +2133,7 @@ export type QueryArgs = {
   route_get: RouteGetArgs;
   nodes_find: NodesFindArgs;
   node_get: NodeGetArgs;
+  node_scopes: NodeScopesArgs;
   sources_status: SourcesStatusArgs;
   load_get: LoadGetArgs;
   fact_divergences: FactDivergencesArgs;
@@ -2110,6 +2158,7 @@ export type QueryResults = {
   route_get: RouteGetResult;
   nodes_find: NodesFindResult;
   node_get: NodeGetResult;
+  node_scopes: NodeScopesResult;
   sources_status: SourcesStatusResult;
   load_get: LoadGetResult;
   fact_divergences: FactDivergencesResult;

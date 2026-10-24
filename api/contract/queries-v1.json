@@ -500,6 +500,20 @@
       }
     },
     {
+      "name": "node_scopes",
+      "since": 1,
+      "stability": "stable",
+      "args": {
+        "node": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output": {
+        "$ref": "#/definitions/NodeScopesResult"
+      }
+    },
+    {
       "name": "nodes_find",
       "since": 1,
       "stability": "stable",
@@ -4810,6 +4824,172 @@
       "required": [
         "node",
         "relations"
+      ],
+      "additionalProperties": false
+    },
+    "NodeScopesResult": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "Domain",
+                "System",
+                "Component",
+                "Repository",
+                "Api",
+                "Endpoint",
+                "Topic",
+                "Contract",
+                "Resource",
+                "Group",
+                "OrgLevel",
+                "Person",
+                "Technology",
+                "Library",
+                "Dataset",
+                "Environment"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string",
+              "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "current",
+                "stale"
+              ]
+            }
+          },
+          "required": [
+            "key",
+            "type",
+            "status"
+          ],
+          "additionalProperties": false,
+          "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Só em full"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "lastObservedAt": {
+                      "type": "string",
+                      "description": "O último retrato da fonte no escopo"
+                    },
+                    "node": {
+                      "type": "boolean",
+                      "description": "A fonte afirma o próprio nó neste escopo"
+                    },
+                    "relations": {
+                      "type": "number",
+                      "description": "Quantas relações current do nó a fonte afirma neste escopo"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "lastObservedAt",
+                    "node",
+                    "relations"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Todas as fontes que carregaram no escopo: a aposentadoria vale para todas"
+              },
+              "others": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "Domain",
+                        "System",
+                        "Component",
+                        "Repository",
+                        "Api",
+                        "Endpoint",
+                        "Topic",
+                        "Contract",
+                        "Resource",
+                        "Group",
+                        "OrgLevel",
+                        "Person",
+                        "Technology",
+                        "Library",
+                        "Dataset",
+                        "Environment"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "sample": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/NodeRef"
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "count",
+                    "sample"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "O que mais o escopo afirma hoje (nós declarados e pontas de relação), por tipo, com alguns de cada"
+              },
+              "sameType": {
+                "type": "number",
+                "description": "Quantos outros nós do mesmo tipo o escopo afirma: acima de zero, o escopo não é só deste nó"
+              }
+            },
+            "required": [
+              "scope",
+              "sources",
+              "others",
+              "sameType"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Os escopos da linha principal que ainda afirmam o nó, primeiro os que não afirmam outro nó do mesmo tipo"
+        }
+      },
+      "required": [
+        "node",
+        "scopes"
       ],
       "additionalProperties": false
     },

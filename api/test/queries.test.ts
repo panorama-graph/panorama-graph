@@ -71,6 +71,7 @@ describe("Consultas por REST", () => {
       ["nodes_find", { text: "catalog" }],
       ["node_get", { node: K.sysCatalog }],
       ["sources_status", {}],
+      ["node_scopes", { node: K.pca }],
       ["fact_divergences", { node: K.pca }],
     ] as const) {
       const res = await query(tool, args, { origin: ORIGIN });

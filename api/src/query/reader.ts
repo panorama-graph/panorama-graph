@@ -130,6 +130,18 @@ export interface GraphReader {
   loadRow(id: string): Promise<Record<string, unknown> | null>;
   /** A carga do mesmo escopo e fonte imediatamente anterior a `before` (pela data de recebimento). */
   previousLoadRow(source: string, scopeKey: string, before: string): Promise<{ id: string; observedAt: string; receivedAt: string } | null>;
+  /**
+   * Os escopos da linha principal que ainda afirmam o nó, por fonte: se afirmam o próprio nó e quantas relações
+   * current dele (para qualquer lado), sem as rejeitadas. É o que mantém o nó no retrato atual.
+   */
+  nodeScopeRows(key: string): Promise<{ scopeKey: string; source: string; node: boolean; relations: number }[]>;
+  /** As fontes que carregaram em cada escopo, com o último retrato. */
+  scopeSourceRows(scopeKeys: string[]): Promise<{ scopeKey: string; source: string; lastObservedAt: string }[]>;
+  /**
+   * O que mais cada escopo afirma hoje, além do nó `except`: os nós declarados e as pontas das relações current,
+   * contados por tipo, com até `sample` de cada tipo.
+   */
+  scopeContentRows(scopeKeys: string[], except: string, sample: number): Promise<{ scopeKey: string; type: string; count: number; nodes: RawNode[] }[]>;
   /** Os nós com estas chaves (os que existem), com a vigência. */
   nodeStatusRows(keys: string[]): Promise<{ node: RawNode; status: string }[]>;
   /** As decisões vigentes da curadoria sobre fatos que tocam estes nós. */

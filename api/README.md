@@ -152,6 +152,7 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | `nodes_find` | Nós de qualquer tipo pelo texto no nome, na chave ou num apelido (busca por texto, não por significado). Com `referencedOnly`, só os nós que nenhuma fonte declarou |
 | `node_get` | Qualquer nó com as afirmações de existência e todas as relações, agrupadas por tipo e direção (até 100 por grupo, com o total) |
 | `sources_status` | De onde vêm os fatos: por fonte, os escopos com o último retrato (contagens, aposentadoria e, quando o produtor informa, quem o montou e em que versão: `producer`), as cargas recentes (com `changedOnly`, só as que mudaram algo) e quais fontes publicam cada tipo de fato |
+| `node_scopes` | O que mantém um nó no retrato atual: os escopos que ainda o afirmam, com as fontes de cada um e o que mais o escopo afirma (e quantos nós do mesmo tipo). Quando o nó deixou de existir, diz quais escopos aposentar |
 | `load_get` | O que uma carga mudou, comparado ao retrato anterior do mesmo escopo: o que entrou, mudou (com o valor de antes) e virou stale, cada fato com a decisão vigente da curadoria, quando há. O id vem na resposta da ingestão e nas cargas de `sources_status` |
 | `fact_divergences` | Onde as fontes discordam: a mesma relação com valores diferentes (`props`) ou relação de alvo único (dono, sistema, repositório) com mais de um alvo (`targets`) |
 | `graph_query` | Cypher só de leitura, para explorar o que nenhuma outra cobre. A forma interna do grafo (labels, propriedades, `:Claim`) não é contrato: um sistema que consulta o grafo usa as outras ferramentas, e o que nenhuma responde vira ferramenta nova |
@@ -184,6 +185,7 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | O que se liga ao sistema, recurso ou pessoa X? De que domínio é o sistema S? | `node_get` |
 | Que fontes já carregaram, e quando? O que nenhuma fonte cobre? | `sources_status` |
 | O que a carga X trouxe, mudou ou tirou? | `load_get` |
+| Por que X ainda aparece? O que aposentar se X foi removido? | `node_scopes` |
 | Onde as fontes discordam? | `fact_divergences` |
 
 Resposta vazia com `coverage` ou `gaps` quer dizer que nenhuma fonte publica aquele tipo de fato (ex.: nenhum frontend publicado ainda). Diga "sem dados", não "não existe".

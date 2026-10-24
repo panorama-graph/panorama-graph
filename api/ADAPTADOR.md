@@ -10,7 +10,7 @@ O contrato é o REST da API: o `POST /v1/ingest` recebe os retratos, e o `GET /v
 2. **Leia a fonte e monte um retrato por fonte e escopo**, com tudo o que a fonte afirma naquele escopo. O retrato é completo, e não um delta: o que ficar de fora vira `stale`.
 3. **Envie** cada retrato em `POST /v1/ingest`, com `content-type: application/json`, até 20 MB por retrato. Para conferir antes, `POST /v1/ingest?dryRun=true` devolve as mesmas recusas, as mesmas contagens e a mesma lista de mudanças (`changes`), sem gravar nada: as mudanças `stale` dizem o que a carga de verdade tiraria do retrato atual.
 4. **Trate a resposta** pela tabela abaixo, pelo `code` do erro, e não pela mensagem.
-5. **Encerre o que deixou de existir.** O que a fonte não vê mais sai do retrato seguinte. Um escopo inteiro que acabou (todos os componentes de um time desativado, um namespace removido) recebe um retrato vazio, com `nodes` e `relations` vazios. Um componente removido, cujas fontes pararam de publicar, é aposentado em todas as fontes de uma vez com `POST /v1/scopes/retire` (veja o [README da API](README.md#ingestão)).
+5. **Encerre o que deixou de existir.** O que a fonte não vê mais sai do retrato seguinte. Um escopo inteiro que acabou (todos os componentes de um time desativado, um namespace removido) recebe um retrato vazio, com `nodes` e `relations` vazios. Um componente removido, cujas fontes pararam de publicar, é aposentado em todas as fontes de uma vez com `POST /v1/scopes/retire` (veja o [README da API](README.md#ingestão)), ou por uma pessoa, no console, pelo "Deixou de existir…" da página do nó.
 
 | Resposta | `code` | O que fazer |
 |---|---|---|
@@ -125,7 +125,7 @@ Fontes diferentes só falam do mesmo nó se usarem a mesma chave. O formato é `
 | Nome do serviço exposto (versão na infraestrutura) | `^(.+)-v(\d+)$` | `product-api-v2` → serviço `product-api`, `v2` |
 | Fim do nome do tópico | `[-.]v(\d+)$` | `product-created.v1` → `v1` |
 
-Quando duas chaves para a mesma coisa já existem, não recarregue: registre um apelido (`POST /v1/nodes/{key}/aliases`) ou peça a uma pessoa que mescle os dois nós, pelo menu Identidade da página do nó no console ou por `POST /v1/nodes/merge` com a sessão dela (um token de serviço não mescla).
+Quando duas chaves para a mesma coisa já existem, não recarregue: registre um apelido (`POST /v1/nodes/{key}/aliases`) ou peça a uma pessoa que mescle os dois nós, pelo menu Curadoria da página do nó no console ou por `POST /v1/nodes/merge` com a sessão dela (um token de serviço não mescla).
 
 ## Relações, uma a uma
 

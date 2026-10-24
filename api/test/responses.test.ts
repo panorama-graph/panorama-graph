@@ -67,6 +67,7 @@ const CASES: Record<string, Args[] | (() => Promise<Args[]>)> = {
   route_get: [{ host: "api.dev.acmebank.example" }, { host: "api.dev.acmebank.example", path: "/catalog/simulation/x", detail: "summary" }],
   nodes_find: [{ text: "product" }, { types: ["Library"], referencedOnly: true }, { text: "product-catalog", includeStale: true }],
   node_get: [{ node: K.sysCatalog }, { node: K.ingress, detail: "summary" }, { node: K.pcaOld, includeStale: true }],
+  node_scopes: [{ node: K.pca }, { node: K.pcaOld }],
   sources_status: [{}, { source: "gitlab", limit: 2 }, { changedOnly: true }],
   load_get: loadIds,
   fact_divergences: [{}, { detail: "summary" }, { relationType: "OWNED_BY" }],

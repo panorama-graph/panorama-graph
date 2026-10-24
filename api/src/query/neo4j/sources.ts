@@ -9,6 +9,9 @@ type Reads = Pick<
   | "loadRow"
   | "previousLoadRow"
   | "nodeStatusRows"
+  | "nodeScopeRows"
+  | "scopeSourceRows"
+  | "scopeContentRows"
   | "activeCurationRows"
   | "nodeCountRows"
   | "loadedSourceRows"
@@ -59,6 +62,51 @@ export const sourceReads = (tx: ManagedTransaction): Reads => ({
       { source, scopeKey, before },
     );
     return res.records.length > 0 ? (res.records[0].toObject() as { id: string; observedAt: string; receivedAt: string }) : null;
+  },
+
+  async nodeScopeRows(key) {
+    const res = await tx.run(
+      `MATCH (n:Node {key: $key})
+       CALL (n) {
+         MATCH (c:Claim {status: 'current'})-[:CLAIMS]->(n) WHERE c.revision IS NULL AND c.rejectedBy IS NULL
+         RETURN c.scopeKey AS scopeKey, c.source AS source, 1 AS node, 0 AS rel
+         UNION ALL
+         MATCH (n)-[r]-(:Node) WHERE r.status = 'current' AND r.revision IS NULL AND r.rejectedBy IS NULL
+         RETURN r.scopeKey AS scopeKey, r.source AS source, 0 AS node, 1 AS rel
+       }
+       RETURN scopeKey, source, sum(node) > 0 AS node, sum(rel) AS relations ORDER BY scopeKey, source`,
+      { key },
+    );
+    return res.records.map((r) => r.toObject() as { scopeKey: string; source: string; node: boolean; relations: number });
+  },
+
+  async scopeSourceRows(scopeKeys) {
+    const res = await tx.run(
+      `MATCH (s:Scope) WHERE s.scopeKey IN $scopeKeys AND s.lastObservedAt IS NOT NULL
+       RETURN s.scopeKey AS scopeKey, s.source AS source, s.lastObservedAt AS lastObservedAt ORDER BY scopeKey, source`,
+      { scopeKeys },
+    );
+    return res.records.map((r) => r.toObject() as { scopeKey: string; source: string; lastObservedAt: string });
+  },
+
+  async scopeContentRows(scopeKeys, except, sample) {
+    const res = await tx.run(
+      `UNWIND $scopeKeys AS sk
+       CALL (sk) {
+         MATCH (c:Claim {scopeKey: sk, status: 'current'})-[:CLAIMS]->(m:Node) WHERE c.revision IS NULL
+         RETURN m
+         UNION
+         MATCH (a:Node)-[r]->(b:Node) WHERE r.scopeKey = sk AND r.status = 'current' AND r.revision IS NULL
+         UNWIND [a, b] AS m
+         RETURN m
+       }
+       WITH sk, m WHERE m.key <> $except
+       WITH sk, m.type AS type, collect(DISTINCT m) AS ms
+       RETURN sk AS scopeKey, type, size(ms) AS count, [x IN ms[0..${sample}] | ${nodeRef("x")}] AS nodes
+       ORDER BY scopeKey, count DESC, type`,
+      { scopeKeys, except },
+    );
+    return res.records.map((r) => r.toObject() as { scopeKey: string; type: string; count: number; nodes: Record<string, unknown>[] });
   },
 
   async nodeStatusRows(keys) {

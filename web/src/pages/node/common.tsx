@@ -8,7 +8,7 @@ import { PageHeader, Section } from "@/components/Section";
 import { FactsBadge } from "@/components/FactsBadge";
 import { EdgeList } from "@/components/EdgeList";
 import { QueryView } from "@/components/QueryView";
-import { IdentityMenu } from "@/components/NodeIdentity";
+import { CurationMenu } from "@/components/NodeCuration";
 
 export const nameOf = (n: NodeView) => displayName({ key: n.key, name: n.props.name as string | undefined });
 
@@ -38,7 +38,7 @@ export function NodeHeader({ node, extra, kindLabel }: { node: NodeView; extra?:
       actions={
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           {extra}
-          <IdentityMenu node={{ key: node.key, type: node.type, name: nameOf(node), referenced: node.referenced }} />
+          <CurationMenu node={{ key: node.key, type: node.type, name: nameOf(node), referenced: node.referenced }} />
           {node.status === "stale" && <Chip size="small" label="fora do retrato atual" variant="outlined" />}
           {node.referenced ? (
             <Chip size="small" label="só referenciado" variant="outlined" title="Nenhuma fonte declarou este nó: ele existe só como ponta de relação" />

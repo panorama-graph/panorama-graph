@@ -69,6 +69,7 @@ describe("MCP por Streamable HTTP", () => {
       "library_usage",
       "load_get",
       "node_get",
+      "node_scopes",
       "nodes_find",
       "org_structure",
       "people_list",

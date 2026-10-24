@@ -409,6 +409,51 @@ describe("POST /scopes/retire", () => {
     ]);
   });
 
+  test("node_scopes diz quais escopos mantêm o nó, e quais são só dele", async () => {
+    await ingest(manifest(scope, "x-api"));
+    await ingest(sbom(scope));
+    await ingest(manifest(other, "y-api"));
+    // O catálogo afirma os dois componentes num escopo só.
+    await ingest({
+      source: "service-catalog",
+      scope: { catalog: "acme" },
+      evidenceBase: "catalog:",
+      nodes: ["x-api", "y-api"].map((c) => ({ key: `component:${c}`, type: "Component", props: { kind: "service" }, evidence: c })),
+    });
+    type Res = {
+      node: { key: string; status: string };
+      scopes: { scope: Record<string, string>; sources: { source: string; node: boolean; relations: number }[]; others: { type: string; count: number }[]; sameType: number }[];
+    };
+    const get = async () => (await app.inject({ method: "POST", url: "/v1/queries/node_scopes", payload: { node: "component:x-api" } })).json<Res>();
+
+    const res = await get();
+    expect(res.node).toMatchObject({ key: "component:x-api", status: "current" });
+    expect(res.scopes).toEqual([
+      {
+        scope,
+        sources: [
+          { source: "build-manifest", lastObservedAt: expect.any(String), node: true, relations: 1 },
+          { source: "sbom", lastObservedAt: expect.any(String), node: false, relations: 1 },
+        ],
+        others: [
+          { type: "Library", count: 1, sample: [expect.objectContaining({ key: "lib:maven/x:y" })] },
+          { type: "Repository", count: 1, sample: [expect.objectContaining({ key: "repo:gitlab/acme/sandbox/x-api" })] },
+        ],
+        sameType: 0,
+      },
+      {
+        scope: { catalog: "acme" },
+        sources: [{ source: "service-catalog", lastObservedAt: expect.any(String), node: true, relations: 0 }],
+        others: [{ type: "Component", count: 1, sample: [expect.objectContaining({ key: "component:y-api" })] }],
+        sameType: 1,
+      },
+    ]);
+
+    // Aposentado o escopo dele, só o catálogo o mantém.
+    await retire();
+    expect((await get()).scopes.map((s) => s.scope)).toEqual([{ catalog: "acme" }]);
+  });
+
   test("a aposentadoria tem CORS: a pessoa aposenta pelo console; a carga não", async () => {
     const ORIGIN = "http://localhost:5173";
     const cors = await buildApp({ db, logger: silentLogger, corsOrigins: [ORIGIN] });

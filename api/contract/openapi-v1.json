@@ -4796,6 +4796,186 @@
         ],
         "additionalProperties": false
       },
+      "NodeScopesArgs": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nó: chave, apelido, nome ou último segmento da chave"
+          }
+        },
+        "required": [
+          "node"
+        ],
+        "additionalProperties": false
+      },
+      "NodeScopesResult": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Domain",
+                  "System",
+                  "Component",
+                  "Repository",
+                  "Api",
+                  "Endpoint",
+                  "Topic",
+                  "Contract",
+                  "Resource",
+                  "Group",
+                  "OrgLevel",
+                  "Person",
+                  "Technology",
+                  "Library",
+                  "Dataset",
+                  "Environment"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string",
+                "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "stale"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "type",
+              "status"
+            ],
+            "additionalProperties": false,
+            "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Só em full"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string"
+                      },
+                      "lastObservedAt": {
+                        "type": "string",
+                        "description": "O último retrato da fonte no escopo"
+                      },
+                      "node": {
+                        "type": "boolean",
+                        "description": "A fonte afirma o próprio nó neste escopo"
+                      },
+                      "relations": {
+                        "type": "number",
+                        "description": "Quantas relações current do nó a fonte afirma neste escopo"
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "lastObservedAt",
+                      "node",
+                      "relations"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Todas as fontes que carregaram no escopo: a aposentadoria vale para todas"
+                },
+                "others": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "Domain",
+                          "System",
+                          "Component",
+                          "Repository",
+                          "Api",
+                          "Endpoint",
+                          "Topic",
+                          "Contract",
+                          "Resource",
+                          "Group",
+                          "OrgLevel",
+                          "Person",
+                          "Technology",
+                          "Library",
+                          "Dataset",
+                          "Environment"
+                        ]
+                      },
+                      "count": {
+                        "type": "number"
+                      },
+                      "sample": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/NodeRef"
+                        }
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "count",
+                      "sample"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "O que mais o escopo afirma hoje (nós declarados e pontas de relação), por tipo, com alguns de cada"
+                },
+                "sameType": {
+                  "type": "number",
+                  "description": "Quantos outros nós do mesmo tipo o escopo afirma: acima de zero, o escopo não é só deste nó"
+                }
+              },
+              "required": [
+                "scope",
+                "sources",
+                "others",
+                "sameType"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Os escopos da linha principal que ainda afirmam o nó, primeiro os que não afirmam outro nó do mesmo tipo"
+          }
+        },
+        "required": [
+          "node",
+          "scopes"
+        ],
+        "additionalProperties": false
+      },
       "SourcesStatusArgs": {
         "type": "object",
         "properties": {
@@ -8536,6 +8716,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NodeGetResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queries/node_scopes": {
+      "post": {
+        "summary": "Mesma consulta da ferramenta MCP node_scopes",
+        "tags": [
+          "consulta"
+        ],
+        "description": "O que mantém um nó no retrato atual: os escopos que ainda o afirmam (o próprio nó ou relações dele, para qualquer lado), com as fontes de cada um e o que mais o escopo afirma (por tipo, e quantos são do mesmo tipo do nó). Responde \"por que X ainda aparece?\" e, quando X deixou de existir, quais escopos aposentar: os que não afirmam outro nó do mesmo tipo e cujas fontes não vão mais publicar. Escopo que afirma outros nós do mesmo tipo (um catálogo, quem chama X) não se aposenta por X: o nó sai dele no próximo retrato da fonte.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeScopesArgs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeScopesResult"
                 }
               }
             }

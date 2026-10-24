@@ -6,7 +6,7 @@ import { NODE_TYPES } from "@/lib/nodes";
 import { useUrlParam } from "@/lib/nav";
 import { QueryView } from "@/components/QueryView";
 import { PageHeader, Section } from "@/components/Section";
-import { MergeDialog } from "@/components/NodeIdentity";
+import { MergeDialog } from "@/components/NodeCuration";
 import { NodeTable } from "./Search";
 
 /**

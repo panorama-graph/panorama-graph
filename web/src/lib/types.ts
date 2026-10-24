@@ -17,6 +17,7 @@ import type {
   LibraryUsageResult,
   LoadGetResult,
   NodeGetResult,
+  NodeScopesResult,
   NodesFindResult,
   OrgStructureResult,
   SourcesStatusResult,
@@ -77,6 +78,9 @@ export type NodesFind = NodesFindResult;
 export type FoundNode = NodesFind["nodes"][number];
 
 export type NodeGet = NodeGetResult;
+/** Os escopos que ainda afirmam um nó, com as fontes e o que mais cada um afirma. */
+export type NodeScopes = NodeScopesResult;
+export type NodeScope = NodeScopes["scopes"][number];
 export type RelationGroup = NodeGet["relations"][number];
 
 export type SourcesStatus = SourcesStatusResult;
