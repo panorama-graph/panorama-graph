@@ -557,6 +557,71 @@ export const sourcesStatusResult = z.object({
   coverage: z.array(coverageSchema.extend({ kind: z.string() })),
 });
 
+const identity = z.record(z.union([z.string(), z.number(), z.boolean()]));
+
+export const factChangeSchema = z
+  .object({
+    change: z
+      .enum(["created", "updated", "stale"])
+      .describe(
+        "created: a fonte passou a afirmar; updated: continua afirmando com outra evidência, propriedades ou estado (ou voltou " +
+          "a afirmar o que tinha virado stale); stale: deixou de afirmar",
+      ),
+    node: z.object({ key: z.string(), type: nodeType }).optional().describe("A afirmação de existência de um nó"),
+    relation: z
+      .object({ type: relationType, from: z.string(), to: z.string(), identity: identity.optional() })
+      .optional()
+      .describe("A afirmação de uma relação, com as propriedades de identidade quando o tipo tem"),
+    state: z.enum(FACT_STATES).describe("Estado da afirmação: o da carga; no stale, o que ela tinha"),
+    evidence: z.string(),
+    props: record.optional(),
+    before: z
+      .object({
+        evidence: z.string().optional(),
+        state: z.enum(FACT_STATES).optional(),
+        status: z.literal("stale").optional().describe("A afirmação tinha saído do retrato e voltou"),
+        props: record.optional().describe("O valor de antes de cada propriedade que mudou (null: não tinha)"),
+      })
+      .optional()
+      .describe("No updated: o valor de antes de cada coisa que mudou"),
+  })
+  .describe("O que uma carga mudou numa afirmação, comparado ao retrato anterior da mesma fonte e escopo");
+
+export const loadGetResult = z.object({
+  load: z.object({
+    id: z.string(),
+    source: z.string(),
+    scope,
+    observedAt: z.string(),
+    receivedAt: z.string(),
+    state: z.enum(SNAPSHOT_STATES).optional().describe("Estado das afirmações da carga; ausente na aposentadoria"),
+    counts: loadCountsSchema,
+    commit: z.string().optional().describe("O commit do retrato, quando a carga informa a revisão"),
+    producer: z.object({ name: z.string(), version: z.string() }).optional(),
+    retired: z.object({ by: z.string(), reason: z.string(), evidence: z.string() }).optional(),
+  }),
+  previous: z
+    .object({ id: z.string(), observedAt: z.string(), receivedAt: z.string() })
+    .optional()
+    .describe("A carga anterior do mesmo escopo, com que esta foi comparada; ausente na primeira"),
+  recorded: z
+    .boolean()
+    .describe("false: a carga é anterior ao registro do que cada carga mudou, e só as contagens existem"),
+  total: z.number().describe("Quantas mudanças a carga registrou"),
+  truncated: z.boolean().optional(),
+  nodes: z
+    .array(nodeRefSchema.extend({ status: z.enum(FACT_STATUSES) }))
+    .describe("Os nós citados nas mudanças devolvidas, com a vigência de hoje (ausente: o nó não existe mais)"),
+  changes: z.array(
+    factChangeSchema.extend({
+      decision: z
+        .object({ id: z.string(), kind: z.enum(["confirm", "reject"]), by: z.string(), reason: z.string(), at: z.string() })
+        .optional()
+        .describe("A decisão vigente da curadoria sobre o fato, quando há"),
+    }),
+  ),
+});
+
 export const factDivergencesResult = z.object({
   ...counted,
   divergences: z.array(
@@ -633,6 +698,7 @@ export const SHARED_SCHEMAS = {
   EndpointRef: endpointRefSchema,
   OrgNode: orgNodeSchema,
   LoadCounts: loadCountsSchema,
+  FactChange: factChangeSchema,
   LibraryUse: libraryUseSchema,
   InterfaceVersion: interfaceVersionSchema,
   TopicEdge: topicEdgeSchema,

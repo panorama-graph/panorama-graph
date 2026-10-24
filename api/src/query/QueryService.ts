@@ -11,6 +11,7 @@ import { orgStructure, peopleList } from "./handlers/org";
 import { architectureOverview } from "./handlers/overview";
 import { routeGet } from "./handlers/routes";
 import type { StaleOpt } from "./handlers/shared";
+import { loadGet } from "./handlers/loads";
 import { factDivergences, sourcesStatus } from "./handlers/sources";
 import { topicGet } from "./handlers/topics";
 import { neo4jReader } from "./neo4j";
@@ -96,8 +97,12 @@ export class QueryService {
     return this.read((r) => nodeGet(r, ref, opts));
   }
 
-  sourcesStatus(opts: { source?: string; limit?: number } = {}) {
+  sourcesStatus(opts: { source?: string; limit?: number; changedOnly?: boolean } = {}) {
     return this.read((r) => sourcesStatus(r, opts));
+  }
+
+  loadGet(id: string, opts: { limit?: number } = {}) {
+    return this.read((r) => loadGet(r, id, opts));
   }
 
   factDivergences(opts: { relationType?: RelationType; node?: string; limit?: number } = {}) {

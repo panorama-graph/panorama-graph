@@ -456,6 +456,24 @@
       }
     },
     {
+      "name": "load_get",
+      "since": 1,
+      "stability": "stable",
+      "args": {
+        "limit": {
+          "type": "number",
+          "required": false
+        },
+        "load": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output": {
+        "$ref": "#/definitions/LoadGetResult"
+      }
+    },
+    {
       "name": "node_get",
       "since": 1,
       "stability": "stable",
@@ -614,6 +632,10 @@
       "since": 1,
       "stability": "stable",
       "args": {
+        "changedOnly": {
+          "type": "boolean",
+          "required": false
+        },
         "limit": {
           "type": "number",
           "required": false
@@ -1414,6 +1436,167 @@
       },
       "additionalProperties": false,
       "description": "Contagens de uma carga (numa aposentadoria, só stale)"
+    },
+    "FactChange": {
+      "type": "object",
+      "properties": {
+        "change": {
+          "type": "string",
+          "enum": [
+            "created",
+            "updated",
+            "stale"
+          ],
+          "description": "created: a fonte passou a afirmar; updated: continua afirmando com outra evidência, propriedades ou estado (ou voltou a afirmar o que tinha virado stale); stale: deixou de afirmar"
+        },
+        "node": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "Domain",
+                "System",
+                "Component",
+                "Repository",
+                "Api",
+                "Endpoint",
+                "Topic",
+                "Contract",
+                "Resource",
+                "Group",
+                "OrgLevel",
+                "Person",
+                "Technology",
+                "Library",
+                "Dataset",
+                "Environment"
+              ]
+            }
+          },
+          "required": [
+            "key",
+            "type"
+          ],
+          "additionalProperties": false,
+          "description": "A afirmação de existência de um nó"
+        },
+        "relation": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "PART_OF",
+                "OWNED_BY",
+                "MEMBER_OF",
+                "AT_LEVEL",
+                "HOSTED_IN",
+                "PROVIDES",
+                "HAS_ENDPOINT",
+                "CONSUMES",
+                "CALLS",
+                "PUBLISHES",
+                "SUBSCRIBES",
+                "VERSION_OF",
+                "SPECIFIED_BY",
+                "USES_RESOURCE",
+                "HOSTED_ON",
+                "INSTANCE_OF",
+                "IN_ENVIRONMENT",
+                "DEPLOYED_IN",
+                "RUNS",
+                "ROUTES",
+                "REACHES_VIA",
+                "BUILT_WITH",
+                "DEPENDS_ON",
+                "PRODUCES",
+                "OWNS_DATA",
+                "READS",
+                "WRITES"
+              ]
+            },
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            },
+            "identity": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          },
+          "required": [
+            "type",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "description": "A afirmação de uma relação, com as propriedades de identidade quando o tipo tem"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "inferred",
+            "confirmed"
+          ],
+          "description": "Estado da afirmação: o da carga; no stale, o que ela tinha"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "Propriedades da relação segundo esta fonte (ex.: version)"
+        },
+        "before": {
+          "type": "object",
+          "properties": {
+            "evidence": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "observed",
+                "inferred",
+                "confirmed"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "stale",
+              "description": "A afirmação tinha saído do retrato e voltou"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": {},
+              "description": "O valor de antes de cada propriedade que mudou (null: não tinha)"
+            }
+          },
+          "additionalProperties": false,
+          "description": "No updated: o valor de antes de cada coisa que mudou"
+        }
+      },
+      "required": [
+        "change",
+        "state",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "description": "O que uma carga mudou numa afirmação, comparado ao retrato anterior da mesma fonte e escopo"
     },
     "LibraryUse": {
       "type": "object",
@@ -4855,6 +5038,389 @@
         "sources",
         "loads",
         "coverage"
+      ],
+      "additionalProperties": false
+    },
+    "LoadGetResult": {
+      "type": "object",
+      "properties": {
+        "load": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Só em full"
+            },
+            "observedAt": {
+              "type": "string"
+            },
+            "receivedAt": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "observed",
+                "inferred"
+              ],
+              "description": "Estado das afirmações da carga; ausente na aposentadoria"
+            },
+            "counts": {
+              "$ref": "#/definitions/LoadCounts"
+            },
+            "commit": {
+              "type": "string",
+              "description": "O commit do retrato, quando a carga informa a revisão"
+            },
+            "producer": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "version"
+              ],
+              "additionalProperties": false
+            },
+            "retired": {
+              "type": "object",
+              "properties": {
+                "by": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "evidence": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "by",
+                "reason",
+                "evidence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "source",
+            "scope",
+            "observedAt",
+            "receivedAt",
+            "counts"
+          ],
+          "additionalProperties": false
+        },
+        "previous": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "observedAt": {
+              "type": "string"
+            },
+            "receivedAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "observedAt",
+            "receivedAt"
+          ],
+          "additionalProperties": false,
+          "description": "A carga anterior do mesmo escopo, com que esta foi comparada; ausente na primeira"
+        },
+        "recorded": {
+          "type": "boolean",
+          "description": "false: a carga é anterior ao registro do que cada carga mudou, e só as contagens existem"
+        },
+        "total": {
+          "type": "number",
+          "description": "Quantas mudanças a carga registrou"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Domain",
+                  "System",
+                  "Component",
+                  "Repository",
+                  "Api",
+                  "Endpoint",
+                  "Topic",
+                  "Contract",
+                  "Resource",
+                  "Group",
+                  "OrgLevel",
+                  "Person",
+                  "Technology",
+                  "Library",
+                  "Dataset",
+                  "Environment"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string",
+                "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "stale"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "type",
+              "status"
+            ],
+            "additionalProperties": false,
+            "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+          },
+          "description": "Os nós citados nas mudanças devolvidas, com a vigência de hoje (ausente: o nó não existe mais)"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": "string",
+                "enum": [
+                  "created",
+                  "updated",
+                  "stale"
+                ],
+                "description": "created: a fonte passou a afirmar; updated: continua afirmando com outra evidência, propriedades ou estado (ou voltou a afirmar o que tinha virado stale); stale: deixou de afirmar"
+              },
+              "node": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "Domain",
+                      "System",
+                      "Component",
+                      "Repository",
+                      "Api",
+                      "Endpoint",
+                      "Topic",
+                      "Contract",
+                      "Resource",
+                      "Group",
+                      "OrgLevel",
+                      "Person",
+                      "Technology",
+                      "Library",
+                      "Dataset",
+                      "Environment"
+                    ]
+                  }
+                },
+                "required": [
+                  "key",
+                  "type"
+                ],
+                "additionalProperties": false,
+                "description": "A afirmação de existência de um nó"
+              },
+              "relation": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "PART_OF",
+                      "OWNED_BY",
+                      "MEMBER_OF",
+                      "AT_LEVEL",
+                      "HOSTED_IN",
+                      "PROVIDES",
+                      "HAS_ENDPOINT",
+                      "CONSUMES",
+                      "CALLS",
+                      "PUBLISHES",
+                      "SUBSCRIBES",
+                      "VERSION_OF",
+                      "SPECIFIED_BY",
+                      "USES_RESOURCE",
+                      "HOSTED_ON",
+                      "INSTANCE_OF",
+                      "IN_ENVIRONMENT",
+                      "DEPLOYED_IN",
+                      "RUNS",
+                      "ROUTES",
+                      "REACHES_VIA",
+                      "BUILT_WITH",
+                      "DEPENDS_ON",
+                      "PRODUCES",
+                      "OWNS_DATA",
+                      "READS",
+                      "WRITES"
+                    ]
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "identity": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false,
+                "description": "A afirmação de uma relação, com as propriedades de identidade quando o tipo tem"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "observed",
+                  "inferred",
+                  "confirmed"
+                ],
+                "description": "Estado da afirmação: o da carga; no stale, o que ela tinha"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "props": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Propriedades da relação segundo esta fonte (ex.: version)"
+              },
+              "before": {
+                "type": "object",
+                "properties": {
+                  "evidence": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "observed",
+                      "inferred",
+                      "confirmed"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "stale",
+                    "description": "A afirmação tinha saído do retrato e voltou"
+                  },
+                  "props": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "O valor de antes de cada propriedade que mudou (null: não tinha)"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "No updated: o valor de antes de cada coisa que mudou"
+              },
+              "decision": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "confirm",
+                      "reject"
+                    ]
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "by",
+                  "reason",
+                  "at"
+                ],
+                "additionalProperties": false,
+                "description": "A decisão vigente da curadoria sobre o fato, quando há"
+              }
+            },
+            "required": [
+              "change",
+              "state",
+              "evidence"
+            ],
+            "additionalProperties": false,
+            "description": "O que uma carga mudou numa afirmação, comparado ao retrato anterior da mesma fonte e escopo"
+          }
+        }
+      },
+      "required": [
+        "load",
+        "recorded",
+        "total",
+        "nodes",
+        "changes"
       ],
       "additionalProperties": false
     },

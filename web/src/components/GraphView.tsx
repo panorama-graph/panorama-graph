@@ -16,7 +16,7 @@ import ReactFlow, {
   type NodeProps,
 } from "reactflow";
 import { Box, Stack, Typography, alpha, useTheme } from "@mui/material";
-import { GRAPH_NODE_SIZE, edgeEndpoints, layout, type EndpointItem, type GraphEdge, type GraphGroup, type GraphNode, type PositionedGroup, type StackItem, LIBRARY } from "@/lib/graphLayout";
+import { GRAPH_NODE_SIZE, edgeEndpoints, layout, type ChangeMark, type EndpointItem, type GraphEdge, type GraphGroup, type GraphNode, type PositionedGroup, type StackItem, LIBRARY } from "@/lib/graphLayout";
 import { CARD_ROLES, TECHS } from "@/lib/tech";
 import { displayName, nodePath } from "@/lib/nodes";
 import { diverges, sourcesOf } from "@/lib/facts";
@@ -36,6 +36,13 @@ const KIND_COLORS: Record<string, string> = {
 /** Tópicos e recursos: cores próprias, fora da paleta dos componentes. */
 const TOPIC_COLOR = "#0891b2";
 const RESOURCE_COLORS: Record<string, string> = { database: "#be123c", bucket: "#be123c", cache: "#c2410c", broker: "#4d7c0f" };
+
+/** Cores do que uma carga fez: entrou em verde, mudou em azul, saiu em cinza tracejado. */
+export const MARK_STYLES: Record<ChangeMark, { color: string; label: string }> = {
+  created: { color: "#16a34a", label: "entrou" },
+  updated: { color: "#2563eb", label: "mudou" },
+  stale: { color: "#94a3b8", label: "saiu" },
+};
 
 const VIA_NAMES: Record<string, string> = { CONSUMES: "Consome a API", CALLS: "Chama o endpoint", SUBSCRIBES: "Assina o tópico" };
 
@@ -219,6 +226,14 @@ function ComponentNode({ data }: NodeProps<NodeData>) {
         {data.level !== undefined && data.level !== 0 ? ` · nível ${data.level}` : ""}
       </Typography>
       <Handle type="source" position={Position.Right} style={{ visibility: "hidden" }} />
+      {data.mark && (
+        <Box
+          component="span"
+          sx={{ position: "absolute", top: -10, right: 8, px: 0.75, height: 20, display: "flex", alignItems: "center", fontSize: 11, fontWeight: 600, color: "#fff", bgcolor: MARK_STYLES[data.mark].color, borderRadius: 1 }}
+        >
+          {MARK_STYLES[data.mark].label}
+        </Box>
+      )}
       {data.expanded && data.stack && <StackPanel owner={data.name} stack={data.stack} />}
     </Box>
   );
@@ -428,8 +443,10 @@ export function GraphView({
       type: "link",
       // Um endpoint só já está no rótulo; o botão aparece com mais de um.
       data: { edge: e, endpoints: ((x) => (x.length > 1 ? x : []))(edgeEndpoints(e)), expanded: openEdges.has(e.id), onToggle: toggleEdge, onOpen: openEdge },
-      markerEnd: { type: MarkerType.ArrowClosed },
-      style: { strokeWidth: 1.5, stroke: split ? "#d97706" : "#64748b" },
+      markerEnd: { type: MarkerType.ArrowClosed, ...(e.mark ? { color: MARK_STYLES[e.mark].color } : {}) },
+      style: e.mark
+        ? { strokeWidth: 2, stroke: MARK_STYLES[e.mark].color, ...(e.mark === "stale" ? { strokeDasharray: "6 4" } : {}) }
+        : { strokeWidth: 1.5, stroke: split ? "#d97706" : "#64748b" },
     };
   });
 

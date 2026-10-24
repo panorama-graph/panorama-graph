@@ -121,8 +121,19 @@ export interface GraphReader {
 
   /** Os escopos carregados (de uma fonte ou de todas), com a última carga de cada um, em ordem de fonte e escopo. */
   scopeRows(source: string | null): Promise<ScopeRow[]>;
-  /** As cargas mais recentes (de uma fonte ou de todas), até `limit`. */
-  loadRows(source: string | null, limit: number): Promise<Record<string, unknown>[]>;
+  /**
+   * As cargas mais recentes (de uma fonte ou de todas), até `limit`, sem a lista de mudanças. `changedOnly`: só as
+   * que criaram, alteraram ou tiraram do retrato algum fato.
+   */
+  loadRows(source: string | null, limit: number, changedOnly: boolean): Promise<Record<string, unknown>[]>;
+  /** Uma carga, com as propriedades como o banco guarda (`counts` e `changes` em JSON); null se não existe. */
+  loadRow(id: string): Promise<Record<string, unknown> | null>;
+  /** A carga do mesmo escopo e fonte imediatamente anterior a `before` (pela data de recebimento). */
+  previousLoadRow(source: string, scopeKey: string, before: string): Promise<{ id: string; observedAt: string; receivedAt: string } | null>;
+  /** Os nós com estas chaves (os que existem), com a vigência. */
+  nodeStatusRows(keys: string[]): Promise<{ node: RawNode; status: string }[]>;
+  /** As decisões vigentes da curadoria sobre fatos que tocam estes nós. */
+  activeCurationRows(keys: string[]): Promise<CurationRow[]>;
   /** Quantos nós há de cada tipo e status, em ordem de tipo. */
   nodeCountRows(): Promise<{ type: string; status: string; n: number }[]>;
   /** As fontes da linha principal: quantos escopos e o retrato mais recente, em ordem de fonte. */
@@ -166,6 +177,17 @@ export type DependencyRow = {
   endpoint: { method: string | null; path: string | null } | null;
   dependent: { type: RelationType; rel: RawRel };
   provider: { type: RelationType; rel: RawRel };
+};
+
+/** Uma decisão da curadoria: sobre a existência de um nó ou sobre uma relação, com a identidade dela. */
+export type CurationRow = {
+  id: string;
+  kind: "confirm" | "reject";
+  by: string;
+  reason: string;
+  at: string;
+  node: string | null;
+  relation: { type: string; from: string; to: string; identity: Record<string, unknown> } | null;
 };
 
 export type ScopeRow = {

@@ -3,6 +3,8 @@ import {
   API_PREFIX,
   type AliasResult,
   type AuthSession,
+  type Curation,
+  type CurationRequest,
   type ErrorBody,
   type IngestResult,
   type MergeRequest,
@@ -55,7 +57,7 @@ export type ClientOptions = {
 /** Argumentos de uma consulta: opcionais quando nenhum é obrigatório. */
 type ArgsOf<N extends QueryName> = object extends QueryArgs[N] ? [args?: QueryArgs[N]] : [args: QueryArgs[N]];
 
-/** Cliente do REST do panorama-graph (`/v1`): consultas, modelo, carga e identidade dos nós. */
+/** Cliente do REST do panorama-graph (`/v1`): consultas, modelo, carga, identidade dos nós e curadoria. */
 export class PanoramaGraphClient {
   private readonly base: string;
   private readonly fetchImpl: FetchLike;
@@ -133,6 +135,24 @@ export class PanoramaGraphClient {
   /** Une dois nós do mesmo tipo: `from` vira apelido de `into`. */
   merge(req: MergeRequest): Promise<MergeResult> {
     return this.request("POST", "/nodes/merge", req);
+  }
+
+  /**
+   * Confirma um fato inferido (a relação ou a existência do nó), com o motivo. Só uma pessoa decide: com token de
+   * serviço, a API responde `forbidden`. Fato já decidido é `conflict`; fato sem afirmação inferida, `not_found`.
+   */
+  confirm(req: CurationRequest): Promise<Curation> {
+    return this.request("POST", "/curation/confirm", req);
+  }
+
+  /** Rejeita um fato inferido: as afirmações inferidas dele saem do retrato, inclusive as de cargas futuras. */
+  reject(req: CurationRequest): Promise<Curation> {
+    return this.request("POST", "/curation/reject", req);
+  }
+
+  /** Revoga uma confirmação ou uma rejeição. */
+  revoke(id: string, reason: string): Promise<Curation> {
+    return this.request("POST", `/curation/${encodeURIComponent(id)}/revoke`, { reason });
   }
 
   private async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {

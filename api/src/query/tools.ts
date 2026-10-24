@@ -419,10 +419,30 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
       inputSchema: {
         source: z.string().min(1).optional().describe("Só esta fonte"),
         limit: z.number().int().min(1).max(500).optional().describe("Máximo de cargas recentes (padrão 50)"),
+        changedOnly: z
+          .boolean()
+          .optional()
+          .describe("Só as cargas recentes que mudaram algo: criaram, alteraram ou tiraram do retrato algum fato (padrão: todas)"),
       },
       output: R.sourcesStatusResult,
       defaultDetail: "full",
       execute: (args) => queries.sourcesStatus(args),
+    },
+    {
+      name: "load_get",
+      description:
+        "O que uma carga mudou, comparado ao retrato anterior da mesma fonte e escopo: as afirmações que entraram " +
+        "(created), mudaram de evidência, propriedades ou estado (updated, com `before`: o valor de antes) e viraram " +
+        "stale. O que ficou igual não entra. Cada mudança traz a decisão vigente da curadoria sobre o fato, quando há, " +
+        "e `nodes` traz os nós citados. O id da carga vem na resposta da ingestão e nas cargas de sources_status. " +
+        "Carga anterior ao registro das mudanças vem com recorded: false, só com as contagens.",
+      inputSchema: {
+        load: z.string().min(1).describe("Id da carga (loadId)"),
+        limit: z.number().int().min(1).max(500).optional().describe("Máximo de mudanças (padrão 500)"),
+      },
+      output: R.loadGetResult,
+      defaultDetail: "full",
+      execute: ({ load, limit }) => queries.loadGet(load, { limit }),
     },
     {
       name: "fact_divergences",

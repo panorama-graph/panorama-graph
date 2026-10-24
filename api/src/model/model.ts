@@ -413,6 +413,7 @@ export const PROVENANCE_FIELDS = [
 export const CURATION_SOURCE = "curadoria";
 
 export const FACT_STATES = ["observed", "inferred", "confirmed"] as const;
+export type FactState = (typeof FACT_STATES)[number];
 /** Estados que um retrato pode declarar na carga. `confirmed` fica de fora: só uma pessoa confirma. */
 export const SNAPSHOT_STATES = ["observed", "inferred"] as const;
 export type SnapshotState = (typeof SNAPSHOT_STATES)[number];

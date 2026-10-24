@@ -28,7 +28,16 @@ afterAll(async () => {
  * Cada resposta, nas duas formas das afirmações e nos recortes de cada ferramenta, contra o esquema publicado no
  * contrato. O esquema não aceita campo a mais: uma resposta com campo que o contrato não descreve falha aqui.
  */
-const CASES: Record<string, Record<string, unknown>[]> = {
+type Args = Record<string, unknown>;
+
+/** Id de uma carga da fixture: a mais recente, e a mais recente da fonte. */
+async function loadIds(): Promise<Args[]> {
+  const res = await app.inject({ method: "POST", url: "/v1/queries/sources_status", payload: { limit: 1 } });
+  const [load] = res.json<{ loads: { id: string }[] }>().loads;
+  return [{ load: load.id }, { load: load.id, limit: 1 }];
+}
+
+const CASES: Record<string, Args[] | (() => Promise<Args[]>)> = {
   architecture_overview: [{}, { detail: "full" }, { domain: K.domain }, { team: K.dept }, { component: K.pca, depth: 2, includeStale: true }],
   component_get: [
     { component: K.pca },
@@ -58,7 +67,8 @@ const CASES: Record<string, Record<string, unknown>[]> = {
   route_get: [{ host: "api.dev.acmebank.example" }, { host: "api.dev.acmebank.example", path: "/catalog/simulation/x", detail: "summary" }],
   nodes_find: [{ text: "product" }, { types: ["Library"], referencedOnly: true }, { text: "product-catalog", includeStale: true }],
   node_get: [{ node: K.sysCatalog }, { node: K.ingress, detail: "summary" }, { node: K.pcaOld, includeStale: true }],
-  sources_status: [{}, { source: "gitlab", limit: 2 }],
+  sources_status: [{}, { source: "gitlab", limit: 2 }, { changedOnly: true }],
+  load_get: loadIds,
   fact_divergences: [{}, { detail: "summary" }, { relationType: "OWNED_BY" }],
   graph_query: [{ cypher: "MATCH (n:Node) RETURN n.key AS key LIMIT 3" }],
 };
@@ -77,7 +87,7 @@ describe("Respostas das consultas conforme o contrato", () => {
 
   for (const [tool, cases] of Object.entries(CASES)) {
     test(tool, async () => {
-      for (const args of cases) {
+      for (const args of typeof cases === "function" ? await cases() : cases) {
         const res = await app.inject({ method: "POST", url: `/v1/queries/${tool}`, payload: args });
         expect({ args, status: res.statusCode }).toEqual({ args, status: 200 });
         const validate = validators.get(tool)!;

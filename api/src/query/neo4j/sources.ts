@@ -4,7 +4,16 @@ import { nodeRef } from "./cypher";
 
 type Reads = Pick<
   GraphReader,
-  "scopeRows" | "loadRows" | "nodeCountRows" | "loadedSourceRows" | "repeatedRelationRows" | "multiTargetRows"
+  | "scopeRows"
+  | "loadRows"
+  | "loadRow"
+  | "previousLoadRow"
+  | "nodeStatusRows"
+  | "activeCurationRows"
+  | "nodeCountRows"
+  | "loadedSourceRows"
+  | "repeatedRelationRows"
+  | "multiTargetRows"
 >;
 
 /** A relação toca o nó `$key`, quando há. */
@@ -26,13 +35,61 @@ export const sourceReads = (tx: ManagedTransaction): Reads => ({
     return res.records.map((r) => r.toObject() as ScopeRow);
   },
 
-  async loadRows(source, limit) {
+  async loadRows(source, limit, changedOnly) {
+    // As contagens ficam em JSON na carga (inclusive nas anteriores ao registro das mudanças): mudou quem tem alguma
+    // contagem de created, updated ou stale acima de zero.
     const res = await tx.run(
-      `MATCH (l:Load) WHERE $source IS NULL OR l.source = $source
-       RETURN properties(l) AS l ORDER BY l.receivedAt DESC, l.observedAt DESC LIMIT ${limit}`,
-      { source },
+      `MATCH (l:Load) WHERE ($source IS NULL OR l.source = $source)
+         AND (NOT $changedOnly OR l.counts =~ '.*"(created|updated|stale)":[1-9].*')
+       RETURN l {.*, changes: null} AS l ORDER BY l.receivedAt DESC, l.observedAt DESC LIMIT ${limit}`,
+      { source, changedOnly },
     );
     return res.records.map((r) => r.get("l") as Record<string, unknown>);
+  },
+
+  async loadRow(id) {
+    const res = await tx.run(`MATCH (l:Load {id: $id}) RETURN properties(l) AS l`, { id });
+    return res.records.length > 0 ? (res.records[0].get("l") as Record<string, unknown>) : null;
+  },
+
+  async previousLoadRow(source, scopeKey, before) {
+    const res = await tx.run(
+      `MATCH (l:Load {source: $source, scopeKey: $scopeKey}) WHERE l.receivedAt < $before
+       RETURN l.id AS id, l.observedAt AS observedAt, l.receivedAt AS receivedAt ORDER BY l.receivedAt DESC LIMIT 1`,
+      { source, scopeKey, before },
+    );
+    return res.records.length > 0 ? (res.records[0].toObject() as { id: string; observedAt: string; receivedAt: string }) : null;
+  },
+
+  async nodeStatusRows(keys) {
+    const res = await tx.run(
+      `UNWIND $keys AS k MATCH (n:Node {key: k}) RETURN ${nodeRef("n")} AS node, coalesce(n.status, 'current') AS status`,
+      { keys },
+    );
+    return res.records.map((r) => ({ node: r.get("node"), status: r.get("status") }));
+  },
+
+  async activeCurationRows(keys) {
+    const res = await tx.run(
+      `MATCH (c:Curation {active: true}) WHERE c.node IN $keys OR c.from IN $keys OR c.to IN $keys RETURN properties(c) AS c`,
+      { keys },
+    );
+    return res.records.map((r) => {
+      const c = r.get("c") as Record<string, unknown>;
+      // As propriedades de identidade da relação ficam na decisão como `id_<propriedade>`.
+      const identity = Object.fromEntries(
+        Object.entries(c).filter(([k, v]) => k.startsWith("id_") && v != null).map(([k, v]) => [k.slice(3), v]),
+      );
+      return {
+        id: c.id as string,
+        kind: c.kind as "confirm" | "reject",
+        by: c.by as string,
+        reason: c.reason as string,
+        at: c.at as string,
+        node: (c.node as string | undefined) ?? null,
+        relation: c.relType ? { type: c.relType as string, from: c.from as string, to: c.to as string, identity } : null,
+      };
+    });
   },
 
   async nodeCountRows() {

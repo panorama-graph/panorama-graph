@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { factChangeSchema } from "../query/responses";
 import { FACT_STATES, FACT_STATUSES, NODE_TYPE_NAMES, SNAPSHOT_STATES, RELATION_TYPE_NAMES, type NodeType, type RelationType } from "../model/model";
 
 /**
@@ -17,6 +18,9 @@ export const ingestResultSchema = z
     observedAt: z.string(),
     state: z.enum(SNAPSHOT_STATES).describe("Estado das afirmações da carga"),
     counts: z.object({ nodes: outcomeCounts, relations: outcomeCounts, referenced: z.number() }),
+    changes: z
+      .array(factChangeSchema)
+      .describe("O que entrou, mudou e virou stale (no dryRun, o que entraria, mudaria e viraria); o que ficou igual não entra"),
     dryRun: z.literal(true).optional().describe("A carga foi só conferida (dryRun): nada foi gravado"),
   })
   .describe("Resultado de uma carga: o que foi criado, alterado, ficou igual e virou stale");
@@ -29,6 +33,7 @@ export const retireResultSchema = z.object({
       source: z.string(),
       loadId: z.string(),
       counts: z.object({ nodes: z.object({ stale: z.number() }), relations: z.object({ stale: z.number() }) }),
+      changes: z.array(factChangeSchema).describe("O que virou stale"),
     }),
   ),
 });

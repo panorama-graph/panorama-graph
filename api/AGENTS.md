@@ -53,7 +53,7 @@ Este arquivo diz **como trabalhar** na API. As regras do repositório inteiro es
 - **Nós do modelo** usam os labels `:Node:<Tipo>` e têm `key` única. As propriedades seguem a regra "a última carga vence".
 - **Afirmação de existência de um nó:** `(:Claim {source, scopeKey, evidence, state, status, firstObservedAt, observedAt, loadId})-[:CLAIMS]->(:Node)`. Há uma por source e escopo. Um nó sem claim é referenciado: alguma relação apontou para ele, mas nenhuma fonte o declarou.
 - **Afirmação de relação:** uma relação Neo4j por source e escopo, com a proveniência nas propriedades. Duas fontes geram relações paralelas. A identidade de uma afirmação é `(de, tipo, para, source, scopeKey, identityProps do tipo)`.
-- **Metadados** ficam em `:Alias`, `:Scope` (trava e último `observedAt` por source e escopo), `:Load` (uma por carga, com as contagens) e `:Merge` (auditoria). Consultas sobre a arquitetura partem de `:Node` e ignoram esses metadados.
+- **Metadados** ficam em `:Alias`, `:Scope` (trava e último `observedAt` por source e escopo), `:Load` (uma por carga, com as contagens e, em `changes`, o que ela mudou) e `:Merge` (auditoria). Consultas sobre a arquitetura partem de `:Node` e ignoram esses metadados.
 
 ## Testes
 

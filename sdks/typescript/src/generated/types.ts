@@ -241,6 +241,55 @@ export type components = {
             };
             referenced?: number;
         };
+        /** @description O que uma carga mudou numa afirmação, comparado ao retrato anterior da mesma fonte e escopo */
+        FactChange: {
+            /**
+             * @description created: a fonte passou a afirmar; updated: continua afirmando com outra evidência, propriedades ou estado (ou voltou a afirmar o que tinha virado stale); stale: deixou de afirmar
+             * @enum {string}
+             */
+            change: "created" | "updated" | "stale";
+            /** @description A afirmação de existência de um nó */
+            node?: {
+                key: string;
+                /** @enum {string} */
+                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+            };
+            /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
+            relation?: {
+                /** @enum {string} */
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                from: string;
+                to: string;
+                identity?: {
+                    [key: string]: string | number | boolean;
+                };
+            };
+            /**
+             * @description Estado da afirmação: o da carga; no stale, o que ela tinha
+             * @enum {string}
+             */
+            state: "observed" | "inferred" | "confirmed";
+            evidence: string;
+            /** @description Propriedades da relação segundo esta fonte (ex.: version) */
+            props?: {
+                [key: string]: unknown;
+            };
+            /** @description No updated: o valor de antes de cada coisa que mudou */
+            before?: {
+                evidence?: string;
+                /** @enum {string} */
+                state?: "observed" | "inferred" | "confirmed";
+                /**
+                 * @description A afirmação tinha saído do retrato e voltou
+                 * @enum {string}
+                 */
+                status?: "stale";
+                /** @description O valor de antes de cada propriedade que mudou (null: não tinha) */
+                props?: {
+                    [key: string]: unknown;
+                };
+            };
+        };
         /** @description Uso de uma biblioteca por um componente (DEPENDS_ON), com o resumo das afirmações */
         LibraryUse: {
             /** @enum {string} */
@@ -1261,6 +1310,8 @@ export type components = {
             source?: string;
             /** @description Máximo de cargas recentes (padrão 50) */
             limit?: number;
+            /** @description Só as cargas recentes que mudaram algo: criaram, alteraram ou tiraram do retrato algum fato (padrão: todas) */
+            changedOnly?: boolean;
         };
         SourcesStatusResult: {
             sources: {
@@ -1325,6 +1376,121 @@ export type components = {
                 sources: components["schemas"]["SourceCoverage"][];
                 note?: string;
                 kind: string;
+            }[];
+        };
+        LoadGetArgs: {
+            /** @description Id da carga (loadId) */
+            load: string;
+            /** @description Máximo de mudanças (padrão 500) */
+            limit?: number;
+        };
+        LoadGetResult: {
+            load: {
+                id: string;
+                source: string;
+                /** @description Só em full */
+                scope: {
+                    [key: string]: string;
+                };
+                observedAt: string;
+                receivedAt: string;
+                /**
+                 * @description Estado das afirmações da carga; ausente na aposentadoria
+                 * @enum {string}
+                 */
+                state?: "observed" | "inferred";
+                counts: components["schemas"]["LoadCounts"];
+                /** @description O commit do retrato, quando a carga informa a revisão */
+                commit?: string;
+                producer?: {
+                    name: string;
+                    version: string;
+                };
+                retired?: {
+                    by: string;
+                    reason: string;
+                    evidence: string;
+                };
+            };
+            /** @description A carga anterior do mesmo escopo, com que esta foi comparada; ausente na primeira */
+            previous?: {
+                id: string;
+                observedAt: string;
+                receivedAt: string;
+            };
+            /** @description false: a carga é anterior ao registro do que cada carga mudou, e só as contagens existem */
+            recorded: boolean;
+            /** @description Quantas mudanças a carga registrou */
+            total: number;
+            truncated?: boolean;
+            /** @description Os nós citados nas mudanças devolvidas, com a vigência de hoje (ausente: o nó não existe mais) */
+            nodes: {
+                key: string;
+                /** @enum {string} */
+                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                name?: string;
+                kind?: string;
+                /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
+                version?: string;
+                /** @enum {string} */
+                status: "current" | "stale";
+            }[];
+            changes: {
+                /**
+                 * @description created: a fonte passou a afirmar; updated: continua afirmando com outra evidência, propriedades ou estado (ou voltou a afirmar o que tinha virado stale); stale: deixou de afirmar
+                 * @enum {string}
+                 */
+                change: "created" | "updated" | "stale";
+                /** @description A afirmação de existência de um nó */
+                node?: {
+                    key: string;
+                    /** @enum {string} */
+                    type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                };
+                /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
+                relation?: {
+                    /** @enum {string} */
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    from: string;
+                    to: string;
+                    identity?: {
+                        [key: string]: string | number | boolean;
+                    };
+                };
+                /**
+                 * @description Estado da afirmação: o da carga; no stale, o que ela tinha
+                 * @enum {string}
+                 */
+                state: "observed" | "inferred" | "confirmed";
+                evidence: string;
+                /** @description Propriedades da relação segundo esta fonte (ex.: version) */
+                props?: {
+                    [key: string]: unknown;
+                };
+                /** @description No updated: o valor de antes de cada coisa que mudou */
+                before?: {
+                    evidence?: string;
+                    /** @enum {string} */
+                    state?: "observed" | "inferred" | "confirmed";
+                    /**
+                     * @description A afirmação tinha saído do retrato e voltou
+                     * @enum {string}
+                     */
+                    status?: "stale";
+                    /** @description O valor de antes de cada propriedade que mudou (null: não tinha) */
+                    props?: {
+                        [key: string]: unknown;
+                    };
+                };
+                /** @description A decisão vigente da curadoria sobre o fato, quando há */
+                decision?: {
+                    id: string;
+                    /** @enum {string} */
+                    kind: "confirm" | "reject";
+                    by: string;
+                    reason: string;
+                    at: string;
+                };
             }[];
         };
         FactDivergencesArgs: {
@@ -1463,6 +1629,54 @@ export type components = {
                 };
                 referenced: number;
             };
+            /** @description O que entrou, mudou e virou stale (no dryRun, o que entraria, mudaria e viraria); o que ficou igual não entra */
+            changes: {
+                /**
+                 * @description created: a fonte passou a afirmar; updated: continua afirmando com outra evidência, propriedades ou estado (ou voltou a afirmar o que tinha virado stale); stale: deixou de afirmar
+                 * @enum {string}
+                 */
+                change: "created" | "updated" | "stale";
+                /** @description A afirmação de existência de um nó */
+                node?: {
+                    key: string;
+                    /** @enum {string} */
+                    type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                };
+                /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
+                relation?: {
+                    /** @enum {string} */
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    from: string;
+                    to: string;
+                    identity?: {
+                        [key: string]: string | number | boolean;
+                    };
+                };
+                /**
+                 * @description Estado da afirmação: o da carga; no stale, o que ela tinha
+                 * @enum {string}
+                 */
+                state: "observed" | "inferred" | "confirmed";
+                evidence: string;
+                props?: {
+                    [key: string]: unknown;
+                };
+                /** @description No updated: o valor de antes de cada coisa que mudou */
+                before?: {
+                    evidence?: string;
+                    /** @enum {string} */
+                    state?: "observed" | "inferred" | "confirmed";
+                    /**
+                     * @description A afirmação tinha saído do retrato e voltou
+                     * @enum {string}
+                     */
+                    status?: "stale";
+                    /** @description O valor de antes de cada propriedade que mudou (null: não tinha) */
+                    props?: {
+                        [key: string]: unknown;
+                    };
+                };
+            }[];
             /**
              * @description A carga foi só conferida (dryRun): nada foi gravado
              * @enum {boolean}
@@ -1502,6 +1716,54 @@ export type components = {
                         stale: number;
                     };
                 };
+                /** @description O que virou stale */
+                changes: {
+                    /**
+                     * @description created: a fonte passou a afirmar; updated: continua afirmando com outra evidência, propriedades ou estado (ou voltou a afirmar o que tinha virado stale); stale: deixou de afirmar
+                     * @enum {string}
+                     */
+                    change: "created" | "updated" | "stale";
+                    /** @description A afirmação de existência de um nó */
+                    node?: {
+                        key: string;
+                        /** @enum {string} */
+                        type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                    };
+                    /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
+                    relation?: {
+                        /** @enum {string} */
+                        type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                        from: string;
+                        to: string;
+                        identity?: {
+                            [key: string]: string | number | boolean;
+                        };
+                    };
+                    /**
+                     * @description Estado da afirmação: o da carga; no stale, o que ela tinha
+                     * @enum {string}
+                     */
+                    state: "observed" | "inferred" | "confirmed";
+                    evidence: string;
+                    props?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description No updated: o valor de antes de cada coisa que mudou */
+                    before?: {
+                        evidence?: string;
+                        /** @enum {string} */
+                        state?: "observed" | "inferred" | "confirmed";
+                        /**
+                         * @description A afirmação tinha saído do retrato e voltou
+                         * @enum {string}
+                         */
+                        status?: "stale";
+                        /** @description O valor de antes de cada propriedade que mudou (null: não tinha) */
+                        props?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                }[];
             }[];
         };
         AliasRequest: {
@@ -1709,6 +1971,7 @@ export type LineRevision = components["schemas"]["LineRevision"];
 export type EndpointRef = components["schemas"]["EndpointRef"];
 export type OrgNode = components["schemas"]["OrgNode"];
 export type LoadCounts = components["schemas"]["LoadCounts"];
+export type FactChange = components["schemas"]["FactChange"];
 export type LibraryUse = components["schemas"]["LibraryUse"];
 export type InterfaceVersion = components["schemas"]["InterfaceVersion"];
 export type TopicEdge = components["schemas"]["TopicEdge"];
@@ -1746,6 +2009,8 @@ export type NodeGetArgs = components["schemas"]["NodeGetArgs"];
 export type NodeGetResult = components["schemas"]["NodeGetResult"];
 export type SourcesStatusArgs = components["schemas"]["SourcesStatusArgs"];
 export type SourcesStatusResult = components["schemas"]["SourcesStatusResult"];
+export type LoadGetArgs = components["schemas"]["LoadGetArgs"];
+export type LoadGetResult = components["schemas"]["LoadGetResult"];
 export type FactDivergencesArgs = components["schemas"]["FactDivergencesArgs"];
 export type FactDivergencesResult = components["schemas"]["FactDivergencesResult"];
 export type GraphQueryArgs = components["schemas"]["GraphQueryArgs"];
@@ -1792,6 +2057,7 @@ export const QUERY_NAMES = [
   "nodes_find",
   "node_get",
   "sources_status",
+  "load_get",
   "fact_divergences",
   "graph_query"
 ] as const;
@@ -1817,6 +2083,7 @@ export type QueryArgs = {
   nodes_find: NodesFindArgs;
   node_get: NodeGetArgs;
   sources_status: SourcesStatusArgs;
+  load_get: LoadGetArgs;
   fact_divergences: FactDivergencesArgs;
   graph_query: GraphQueryArgs;
 };
@@ -1840,6 +2107,7 @@ export type QueryResults = {
   nodes_find: NodesFindResult;
   node_get: NodeGetResult;
   sources_status: SourcesStatusResult;
+  load_get: LoadGetResult;
   fact_divergences: FactDivergencesResult;
   graph_query: GraphQueryResult;
 };

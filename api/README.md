@@ -93,7 +93,8 @@ POST /v1/ingest
 
 - A evidência de cada fato é a sua `evidence` concatenada à `evidenceBase`, ou só uma delas. Fato sem nenhuma recusa a carga.
 - A resposta traz contagens de nós e relações `created`, `updated`, `unchanged` e `stale`, e quantos nós `referenced` foram criados. Um nó referenciado é uma ponta de relação que ainda não existia. Ele fica sem afirmação até uma fonte declará-lo.
-- Com `?dryRun=true`, a carga roda inteira e é desfeita no fim: as mesmas recusas e as mesmas contagens de uma carga de verdade (inclusive o que viraria `stale`), com `dryRun: true` na resposta, e nada gravado. O escopo não avança: a carga de verdade, depois, pode usar o mesmo `observedAt`.
+- Traz também `changes`, a lista do que mudou em relação ao retrato anterior da mesma fonte e escopo: cada afirmação (de nó ou de relação) que entrou (`created`), mudou de evidência, propriedades ou estado (`updated`, com `before`, o valor de antes) ou virou `stale`. O que ficou igual não entra. A lista fica gravada na carga, e `load_get` a devolve depois, pelo `loadId`.
+- Com `?dryRun=true`, a carga roda inteira e é desfeita no fim: as mesmas recusas, as mesmas contagens e a mesma lista de uma carga de verdade (inclusive o que viraria `stale`), com `dryRun: true` na resposta, e nada gravado. O escopo não avança: a carga de verdade, depois, pode usar o mesmo `observedAt`.
 - `400` (`invalid_request`) indica payload malformado, `422` (`invalid_snapshot`) indica fato fora do modelo ou sem evidência, com a lista em `details.errors`, e `409` (`outdated_snapshot`) indica retrato mais antigo que o último do mesmo escopo.
 
 ```json
@@ -150,7 +151,8 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | `route_get` | Por onde passa uma requisição para um host (e caminho): gateway ou ingress, e o componente de destino |
 | `nodes_find` | Nós de qualquer tipo pelo texto no nome, na chave ou num apelido (busca por texto, não por significado). Com `referencedOnly`, só os nós que nenhuma fonte declarou |
 | `node_get` | Qualquer nó com as afirmações de existência e todas as relações, agrupadas por tipo e direção (até 100 por grupo, com o total) |
-| `sources_status` | De onde vêm os fatos: por fonte, os escopos com o último retrato (contagens, aposentadoria e, quando o produtor informa, quem o montou e em que versão: `producer`), as cargas recentes e quais fontes publicam cada tipo de fato |
+| `sources_status` | De onde vêm os fatos: por fonte, os escopos com o último retrato (contagens, aposentadoria e, quando o produtor informa, quem o montou e em que versão: `producer`), as cargas recentes (com `changedOnly`, só as que mudaram algo) e quais fontes publicam cada tipo de fato |
+| `load_get` | O que uma carga mudou, comparado ao retrato anterior do mesmo escopo: o que entrou, mudou (com o valor de antes) e virou stale, cada fato com a decisão vigente da curadoria, quando há. O id vem na resposta da ingestão e nas cargas de `sources_status` |
 | `fact_divergences` | Onde as fontes discordam: a mesma relação com valores diferentes (`props`) ou relação de alvo único (dono, sistema, repositório) com mais de um alvo (`targets`) |
 | `graph_query` | Cypher só de leitura, para explorar o que nenhuma outra cobre. A forma interna do grafo (labels, propriedades, `:Claim`) não é contrato: um sistema que consulta o grafo usa as outras ferramentas, e o que nenhuma responde vira ferramenta nova |
 
@@ -181,6 +183,7 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | Quem são as pessoas, e em que times estão? | `people_list` (com `group` para um time) |
 | O que se liga ao sistema, recurso ou pessoa X? De que domínio é o sistema S? | `node_get` |
 | Que fontes já carregaram, e quando? O que nenhuma fonte cobre? | `sources_status` |
+| O que a carga X trouxe, mudou ou tirou? | `load_get` |
 | Onde as fontes discordam? | `fact_divergences` |
 
 Resposta vazia com `coverage` ou `gaps` quer dizer que nenhuma fonte publica aquele tipo de fato (ex.: nenhum frontend publicado ainda). Diga "sem dados", não "não existe".

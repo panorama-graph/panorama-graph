@@ -54,6 +54,19 @@ describe("cliente REST", () => {
     expect(f.calls.map((c) => c.url)).toEqual(["http://grafo:3200/v1/ingest?dryRun=true", "http://grafo:3200/v1/ingest"]);
   });
 
+  test("curadoria: confirmar, rejeitar e revogar", async () => {
+    const f = fakeFetch(json({ id: "c1" }, 201), json({ id: "c2" }, 201), json({ id: "c1" }));
+    const client = new PanoramaGraphClient({ baseUrl: "http://grafo:3200", fetch: f.impl });
+    await client.confirm({ node: "topic:x", reason: "existe" });
+    await client.reject({ relation: { type: "PUBLISHES", from: "component:a", to: "topic:x" }, reason: "código morto" });
+    await client.revoke("c/1", "mudou");
+    expect(f.calls.map((c) => [c.url, c.body])).toEqual([
+      ["http://grafo:3200/v1/curation/confirm", { node: "topic:x", reason: "existe" }],
+      ["http://grafo:3200/v1/curation/reject", { relation: { type: "PUBLISHES", from: "component:a", to: "topic:x" }, reason: "código morto" }],
+      ["http://grafo:3200/v1/curation/c%2F1/revoke", { reason: "mudou" }],
+    ]);
+  });
+
   test("assertModel recusa API em outro modelo", async () => {
     const f = fakeFetch(json({ modelVersion: MODEL_VERSION }), json({ modelVersion: MODEL_VERSION + 1 }));
     const client = new PanoramaGraphClient({ baseUrl: "http://grafo:3200", fetch: f.impl });

@@ -24,7 +24,7 @@ export type ScopeStatus = {
  * se for o caso); as cargas mais recentes; e, para cada tipo de fato que responde perguntas comuns, quais
  * fontes o publicam hoje.
  */
-export async function sourcesStatus(r: GraphReader, opts: { source?: string; limit?: number } = {}) {
+export async function sourcesStatus(r: GraphReader, opts: { source?: string; limit?: number; changedOnly?: boolean } = {}) {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), MAX_LIST);
   const source = opts.source ?? null;
   const bySource = new Map<string, { source: string; lastObservedAt: string; scopes: ScopeStatus[] }>();
@@ -54,7 +54,7 @@ export async function sourcesStatus(r: GraphReader, opts: { source?: string; lim
     bySource.set(row.source, entry);
   }
 
-  const loads = (await r.loadRows(source, limit)).map((l) => ({
+  const loads = (await r.loadRows(source, limit, opts.changedOnly ?? false)).map((l) => ({
     id: l.id as string,
     source: l.source as string,
     scope: parseScope(l.scopeKey),

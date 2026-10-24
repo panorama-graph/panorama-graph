@@ -15,6 +15,7 @@ import type {
   DatasetGetResult,
   FactDivergencesResult,
   LibraryUsageResult,
+  LoadGetResult,
   NodeGetResult,
   NodesFindResult,
   OrgStructureResult,
@@ -83,3 +84,7 @@ export type ScopeStatus = SourcesStatus["sources"][number]["scopes"][number];
 
 export type FactDivergences = FactDivergencesResult;
 export type Divergence = FactDivergences["divergences"][number];
+
+export type LoadGet = LoadGetResult;
+/** Uma afirmação que a carga criou, mudou ou tirou do retrato, com a decisão vigente da curadoria sobre o fato. */
+export type LoadChange = LoadGet["changes"][number];

@@ -24,7 +24,12 @@ export type GraphNode = {
   level?: number;
   stale?: boolean;
   center?: boolean;
+  /** Na visão de uma carga: o que a carga fez com a afirmação de existência do nó. */
+  mark?: ChangeMark;
 };
+
+/** O que uma carga fez com uma afirmação: entrou, mudou ou saiu do retrato. */
+export type ChangeMark = "created" | "updated" | "stale";
 
 /** Uma via de uma dependência, com as afirmações das duas pontas. */
 export type GraphVia = { type: string; node: string; api?: string; endpoint?: EndpointRef; facts: DependencyFacts };
@@ -36,7 +41,7 @@ export type GraphFacts = { title: string; subtitle?: string; sections: { label?:
  * Aresta no desenho: `from` depende de `to` (ou o usa). A dependência entre componentes vem com as vias; a ligação
  * com tópico ou recurso, com as afirmações prontas para o painel (`facts`).
  */
-export type GraphEdge = { id: string; from: string; to: string; via: GraphVia[]; label: string; facts?: GraphFacts };
+export type GraphEdge = { id: string; from: string; to: string; via: GraphVia[]; label: string; facts?: GraphFacts; mark?: ChangeMark };
 
 /** Uma tecnologia da stack: o papel e o ícone, quando conhecidos; a versão, como as fontes afirmam. */
 export type StackItem = { key: string; name: string; tech?: string; label?: string; role?: TechRole; version?: string; facts: Fact[] };

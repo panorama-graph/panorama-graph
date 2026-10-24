@@ -1,20 +1,26 @@
 import { Fragment, useState } from "react";
-import { Chip, Collapse, IconButton, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Link as RouterLink } from "react-router-dom";
+import { Chip, Collapse, FormControlLabel, IconButton, Link, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useGraphQuery } from "@/lib/queries";
-import type { LoadCounts, SourcesStatus } from "@/lib/types";
+import { useTo, useUrlParam } from "@/lib/nav";
+import type { SourcesStatus } from "@/lib/types";
 import { formatDate, scopeText } from "@/lib/facts";
 import { QueryView } from "@/components/QueryView";
 import { PageHeader, Section } from "@/components/Section";
 import { Evidence } from "@/components/Evidence";
 import { StateChip } from "@/components/FactsBadge";
+import { LoadCounts as Counts } from "@/components/LoadCounts";
 
 /**
  * De onde vêm os fatos (sources_status): as fontes e os escopos que cada uma carrega, o último retrato de cada
  * escopo, as cargas recentes e, por tipo de fato, quais fontes o publicam. Tipo sem fonte quer dizer sem dados.
  */
 export function Sources() {
-  const query = useGraphQuery<SourcesStatus>("sources_status", { limit: 50 });
+  // Por padrão, só as cargas que mudaram algo; "Mostrar todas" (?todas=1) traz também as que repetiram o retrato.
+  const [all, setAll] = useUrlParam("todas");
+  const query = useGraphQuery<SourcesStatus>("sources_status", { limit: 50, ...(all ? {} : { changedOnly: true }) });
+  const to = useTo();
   return (
     <>
       <PageHeader title="Fontes e cargas" subtitle="Cada fonte envia o retrato de um escopo; o que some do retrato deixa de valer (stale), sem apagar o histórico." />
@@ -66,7 +72,21 @@ export function Sources() {
                 </TableBody>
               </Table>
             </Section>
-            <Section title="Cargas recentes" count={data.loads.length}>
+            <Section
+              title={all ? "Cargas recentes" : "Cargas recentes que mudaram algo"}
+              count={data.loads.length}
+              actions={
+                <FormControlLabel
+                  control={<Switch size="small" checked={!!all} onChange={(e) => setAll(e.target.checked ? "1" : "")} />}
+                  label={<Typography variant="body2">Mostrar todas</Typography>}
+                />
+              }
+            >
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                {all
+                  ? "Todas as cargas, inclusive as que repetiram o retrato anterior. Abra uma para ver o que ela mudou."
+                  : "As que repetiram o retrato anterior, sem mudar nada, ficam de fora. Abra uma carga para ver o que ela mudou."}
+              </Typography>
               <Table size="small">
                 <TableHead>
                   <TableRow>
@@ -80,7 +100,11 @@ export function Sources() {
                 <TableBody>
                   {data.loads.map((l) => (
                     <TableRow key={l.id}>
-                      <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDate(l.receivedAt)}</TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
+                        <Link component={RouterLink} to={to(`/fontes/cargas/${encodeURIComponent(l.id)}`)} underline="hover">
+                          {formatDate(l.receivedAt)}
+                        </Link>
+                      </TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                           <span>{l.source}</span>
@@ -156,30 +180,5 @@ function SourceRow({ source }: { source: SourcesStatus["sources"][number] }) {
         </TableCell>
       </TableRow>
     </Fragment>
-  );
-}
-
-const OUTCOMES: [keyof NonNullable<LoadCounts["nodes"]>, string][] = [
-  ["created", "novos"],
-  ["updated", "alterados"],
-  ["unchanged", "iguais"],
-  ["stale", "sumiram"],
-];
-
-/** Contagens de uma carga: nós e relações novos, alterados, iguais e que sumiram. */
-function Counts({ counts }: { counts: LoadCounts }) {
-  const part = (label: string, c?: LoadCounts["nodes"]) => {
-    if (!c) return null;
-    const items = OUTCOMES.filter(([k]) => (c[k] ?? 0) > 0).map(([k, l]) => `${c[k]} ${l}`);
-    return `${label}: ${items.length > 0 ? items.join(", ") : "nada"}`;
-  };
-  const text = [part("nós", counts.nodes), part("relações", counts.relations), counts.referenced ? `${counts.referenced} referenciados` : null]
-    .filter(Boolean)
-    .join(" · ");
-  const lostSomething = (counts.nodes?.stale ?? 0) + (counts.relations?.stale ?? 0) > 0;
-  return (
-    <Typography variant="body2" sx={{ color: lostSomething ? "warning.dark" : "text.primary", fontSize: 13 }}>
-      {text || "—"}
-    </Typography>
   );
 }

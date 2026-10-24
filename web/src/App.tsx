@@ -9,6 +9,7 @@ import { NodePage } from "./pages/node/NodePage";
 import { WhoUses } from "./pages/WhoUses";
 import { Organization } from "./pages/Organization";
 import { Sources } from "./pages/Sources";
+import { Load } from "./pages/Load";
 import { Divergences } from "./pages/Divergences";
 import { Referenced } from "./pages/Referenced";
 import { Search } from "./pages/Search";
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/quem-usa" element={<WhoUses />} />
             <Route path="/organizacao" element={<Organization />} />
             <Route path="/fontes" element={<Sources />} />
+            <Route path="/fontes/cargas/:id" element={<Load />} />
             <Route path="/divergencias" element={<Divergences />} />
             <Route path="/referenciados" element={<Referenced />} />
             <Route path="/busca" element={<Search />} />

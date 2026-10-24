@@ -5,7 +5,8 @@ import { ApiError } from "../errors";
 import { applyRejections } from "../graph/CurationService";
 import { refreshNodeStatus } from "../graph/nodeStatus";
 import { resolveKeys } from "../graph/resolve";
-import { RELATION_TYPE_NAMES, relationSpec, type NodeType, type SnapshotState } from "../model/model";
+import { RELATION_TYPE_NAMES, relationSpec, type FactState, type NodeType, type RelationType, type SnapshotState } from "../model/model";
+import { changedBefore, relationIdentityOf, relationProps, withProps, type FactChange } from "./changes";
 import { canonicalScope, relationIdentity, type NodeFact, type RelationFact, type Snapshot } from "./payload";
 
 export type OutcomeCounts = { created: number; updated: number; unchanged: number; stale: number };
@@ -17,6 +18,8 @@ export type IngestResult = {
   observedAt: string;
   state: SnapshotState;
   counts: { nodes: OutcomeCounts; relations: OutcomeCounts; referenced: number };
+  /** O que entrou, mudou e virou stale, comparado ao retrato anterior do escopo. O que ficou igual não entra. */
+  changes: FactChange[];
   /** A carga foi só conferida: as contagens são as de uma carga de verdade, mas nada foi gravado. */
   dryRun?: true;
 };
@@ -33,7 +36,12 @@ export type RetireRequest = {
 export type RetireResult = {
   scope: Record<string, string>;
   observedAt: string;
-  sources: { source: string; loadId: string; counts: { nodes: { stale: number }; relations: { stale: number } } }[];
+  sources: {
+    source: string;
+    loadId: string;
+    counts: { nodes: { stale: number }; relations: { stale: number } };
+    changes: FactChange[];
+  }[];
 };
 
 type Outcome = "created" | "updated" | "unchanged";
@@ -54,11 +62,6 @@ function groupBy<T, K extends string>(items: T[], key: (t: T) => K): Map<K, T[]>
     m.set(k, [...(m.get(k) ?? []), it]);
   }
   return m;
-}
-
-function propsDiffer(before: Record<string, unknown>, after: Record<string, unknown>, names: Iterable<string>): boolean {
-  for (const n of names) if (JSON.stringify(before[n] ?? null) !== JSON.stringify(after[n] ?? null)) return true;
-  return false;
 }
 
 /**
@@ -99,6 +102,7 @@ export class IngestService {
         observedAt: snapshot.observedAt,
         state: snapshot.state,
         revision: rev?.frozen ? rev.commit : null,
+        changes: [],
       };
       const counts = { nodes: zero(), relations: zero(), referenced: 0 };
 
@@ -136,13 +140,14 @@ export class IngestService {
              s.revisionOf = $revisionOf, s.commit = $commit, s.version = $version, s.frozen = $frozen,
              s.producer = $producer, s.producerVersion = $producerVersion
          CREATE (l:Load {id: $loadId, source: $source, scopeKey: $scopeKey, observedAt: $observedAt,
-                         receivedAt: $receivedAt, counts: $counts, commit: $commit, state: $state,
+                         receivedAt: $receivedAt, counts: $counts, changes: $changes, commit: $commit, state: $state,
                          producer: $producer, producerVersion: $producerVersion})-[:OF_SCOPE]->(s)`,
         {
           ...params(ctx),
           scopeId: scopeId(ctx),
           receivedAt,
           counts: JSON.stringify(counts),
+          changes: JSON.stringify(ctx.changes),
           revisionOf: rev?.component ?? null,
           commit: rev?.commit ?? null,
           version: rev?.version ?? null,
@@ -159,6 +164,7 @@ export class IngestService {
         observedAt: snapshot.observedAt,
         state: snapshot.state,
         counts,
+        changes: ctx.changes,
       };
       if (dryRun) throw new DryRun(result);
       return result;
@@ -186,7 +192,16 @@ export class IngestService {
       const touched: string[] = [];
       for (const source of sources) {
         // A aposentadoria não afirma nada: o estado não é gravado.
-        const ctx: Ctx = { tx, loadId: crypto.randomUUID(), source, scopeKey, observedAt: req.observedAt, state: "observed", revision: null };
+        const ctx: Ctx = {
+          tx,
+          loadId: crypto.randomUUID(),
+          source,
+          scopeKey,
+          observedAt: req.observedAt,
+          state: "observed",
+          revision: null,
+          changes: [],
+        };
         await this.lockScope(ctx);
         // Sem nada gravado nesta carga, tudo o que a fonte afirmava no escopo fica com outro loadId e vira stale.
         const staleNodes = await this.staleClaims(ctx);
@@ -197,19 +212,20 @@ export class IngestService {
           `MATCH (s:Scope {id: $scopeId})
            SET s.lastObservedAt = $observedAt, s.lastLoadId = $loadId
            CREATE (l:Load {id: $loadId, source: $source, scopeKey: $scopeKey, observedAt: $observedAt,
-                           receivedAt: $receivedAt, counts: $counts, retiredBy: $retiredBy, reason: $reason,
-                           evidence: $evidence})-[:OF_SCOPE]->(s)`,
+                           receivedAt: $receivedAt, counts: $counts, changes: $changes, retiredBy: $retiredBy,
+                           reason: $reason, evidence: $evidence})-[:OF_SCOPE]->(s)`,
           {
             ...params(ctx),
             scopeId: scopeId(ctx),
             receivedAt,
             counts: JSON.stringify(counts),
+            changes: JSON.stringify(ctx.changes),
             retiredBy: req.retiredBy,
             reason: req.reason,
             evidence: req.evidence,
           },
         );
-        result.sources.push({ source, loadId: ctx.loadId, counts });
+        result.sources.push({ source, loadId: ctx.loadId, counts, changes: ctx.changes });
       }
       await refreshNodeStatus(tx, touched);
       return result;
@@ -286,16 +302,15 @@ export class IngestService {
     );
     const outcomes = nodes.map((n): Outcome => {
       const e = existing.get(n.key);
-      if (!e) return "created";
-      if (
-        e.evidence !== n.evidence ||
-        e.status === "stale" ||
-        e.state !== ctx.state ||
-        propsDiffer(e.props, n.props, Object.keys(n.props))
-      ) {
-        return "updated";
+      const change = { node: { key: n.key, type: n.type }, state: ctx.state, evidence: n.evidence, ...withProps(n.props) };
+      if (!e) {
+        ctx.changes.push({ change: "created", ...change });
+        return "created";
       }
-      return "unchanged";
+      const before = changedBefore(e as Prev, { ...n, state: ctx.state }, Object.keys(n.props));
+      if (!before) return "unchanged";
+      ctx.changes.push({ change: "updated", ...change, before });
+      return "updated";
     });
 
     for (const [type, rows] of groupBy(nodes, (n) => n.type)) {
@@ -356,11 +371,12 @@ export class IngestService {
         if (!e) {
           toCreate.push(row);
           outcomes.push("created");
+          ctx.changes.push({ change: "created", ...relationChange(ctx, type, row) });
           continue;
         }
-        const changed =
-          e.evidence !== row.evidence || e.status === "stale" || e.state !== ctx.state || propsDiffer(e, row.props, Object.keys(spec.props));
-        outcomes.push(changed ? "updated" : "unchanged");
+        const before = changedBefore({ ...e, props: e } as Prev, { ...row, state: ctx.state }, Object.keys(spec.props));
+        outcomes.push(before ? "updated" : "unchanged");
+        if (before) ctx.changes.push({ change: "updated", ...relationChange(ctx, type, row), before });
         toUpdate.push({
           from: row.from,
           to: row.to,
@@ -408,9 +424,17 @@ export class IngestService {
       `MATCH (c:Claim {source: $source, scopeKey: $scopeKey, status: 'current'})-[:CLAIMS]->(n:Node)
        WHERE c.loadId <> $loadId
        SET c.status = 'stale'
-       RETURN n.key AS key`,
+       RETURN n.key AS key, n.type AS type, c.evidence AS evidence, c.state AS state`,
       params(ctx),
     );
+    for (const r of res.records) {
+      ctx.changes.push({
+        change: "stale",
+        node: { key: r.get("key"), type: r.get("type") },
+        state: r.get("state") ?? "observed",
+        evidence: r.get("evidence"),
+      });
+    }
     return res.records.map((r) => r.get("key") as string);
   }
 
@@ -422,11 +446,22 @@ export class IngestService {
         `MATCH (a:Node)-[r:${type} {source: $source, scopeKey: $scopeKey, status: 'current'}]->(b:Node)
          WHERE r.loadId <> $loadId
          SET r.status = 'stale'
-         RETURN a.key AS a, b.key AS b`,
+         RETURN a.key AS a, b.key AS b, properties(r) AS r`,
         params(ctx),
       );
       out.count += res.records.length;
-      for (const r of res.records) out.keys.push(r.get("a") as string, r.get("b") as string);
+      for (const r of res.records) {
+        const rel = r.get("r") as Record<string, unknown>;
+        const identity = relationIdentityOf(type, rel);
+        ctx.changes.push({
+          change: "stale",
+          relation: { type, from: r.get("a"), to: r.get("b"), ...(identity ? { identity } : {}) },
+          state: (rel.state as FactState | undefined) ?? "observed",
+          evidence: rel.evidence as string,
+          ...withProps(relationProps(type, rel)),
+        });
+        out.keys.push(r.get("a") as string, r.get("b") as string);
+      }
     }
     return out;
   }
@@ -444,7 +479,23 @@ type Ctx = {
   observedAt: string;
   state: SnapshotState;
   revision: string | null;
+  /** O que a carga mudou, na ordem em que foi gravado. */
+  changes: FactChange[];
 };
+
+/** A afirmação como estava antes da carga. */
+type Prev = { evidence: unknown; state: unknown; status: unknown; props: Record<string, unknown> };
+
+/** A mudança numa relação da carga, sem o tipo de mudança. */
+function relationChange(ctx: Ctx, type: RelationType, row: { from: string; to: string; props: Record<string, unknown>; evidence: string }) {
+  const identity = relationIdentityOf(type, row.props);
+  return {
+    relation: { type, from: row.from, to: row.to, ...(identity ? { identity } : {}) },
+    state: ctx.state as FactState,
+    evidence: row.evidence,
+    ...withProps(relationProps(type, row.props)),
+  };
+}
 
 function params(ctx: Ctx) {
   return {

@@ -1,4 +1,4 @@
-import { PanoramaGraphClient, PanoramaGraphError, type AuthSession, type QueryName } from "@panorama-graph/sdk";
+import { PanoramaGraphClient, PanoramaGraphError, type AuthSession, type Curation, type CurationRequest, type QueryName } from "@panorama-graph/sdk";
 
 /**
  * Cliente das consultas do grafo: `POST /v1/queries/<ferramenta>`, as mesmas que os agentes chamam pelo MCP, com os
@@ -32,6 +32,31 @@ export async function runQuery<T>(tool: QueryName, args: Record<string, unknown>
     if (e.code === "unreachable") throw new GraphError(`Não foi possível falar com o grafo em ${GRAPH_API_URL}.`, 0);
     const candidates = Array.isArray(e.details?.candidates) ? (e.details.candidates as { key: string; name?: string }[]) : undefined;
     throw new GraphError(e.message, e.status, candidates);
+  }
+}
+
+/** Converte o erro do SDK no da tela. */
+function graphError(e: unknown): unknown {
+  if (!(e instanceof PanoramaGraphError)) return e;
+  if (e.code === "unreachable") return new GraphError(`Não foi possível falar com o grafo em ${GRAPH_API_URL}.`, 0);
+  return new GraphError(e.message, e.status);
+}
+
+/** Confirma ou rejeita um fato inferido, em nome de quem está na sessão. */
+export async function curate(kind: "confirm" | "reject", req: CurationRequest): Promise<Curation> {
+  try {
+    return await (kind === "confirm" ? client.confirm(req) : client.reject(req));
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/** Revoga uma confirmação ou uma rejeição. */
+export async function revokeCuration(id: string, reason: string): Promise<Curation> {
+  try {
+    return await client.revoke(id, reason);
+  } catch (e) {
+    throw graphError(e);
   }
 }
 

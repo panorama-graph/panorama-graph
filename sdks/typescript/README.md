@@ -62,6 +62,18 @@ const { mode, identity } = await browser.me();
 if (mode === "sso" && !identity) location.href = browser.loginUrl(location.href);
 ```
 
+## Curadoria
+
+Uma pessoa confirma ou rejeita um fato inferido (a relação ou a existência de um nó), com o motivo, e pode revogar a decisão. O que cada carga trouxe vem de `query("load_get", { load: loadId })`, com a decisão vigente sobre cada fato:
+
+```ts
+await browser.confirm({ relation: { type: "PUBLISHES", from: "component:orders-api", to: "topic:order-created" }, reason: "conferi no código" });
+const { id } = await browser.reject({ node: "topic:order-cancelled", reason: "não existe no broker" });
+await browser.revoke(id, "o tópico voltou");
+```
+
+Só uma pessoa decide: com um token de serviço, a API responde `forbidden`.
+
 ## Erros
 
 Todo erro da API vira `PanoramaGraphError`, com `code`, `status` e `details`. Decida pelo `code`, que é estável, e não pela mensagem:
@@ -69,7 +81,9 @@ Todo erro da API vira `PanoramaGraphError`, com `code`, `status` e `details`. De
 | `code` | Quando |
 |---|---|
 | `unauthorized` | Sem sessão ou token, ou token inválido |
-| `not_found` | Nó, escopo ou rota que não existe |
+| `forbidden` | Decisão da curadoria pedida com token de serviço: só uma pessoa decide |
+| `not_found` | Nó, escopo, carga ou rota que não existe |
+| `conflict` | Fato já decidido (revogue a decisão antes) ou observado, que não se confirma nem se rejeita |
 | `ambiguous` | O nome casa com mais de um nó (`details.candidates`) |
 | `outdated_snapshot` | Retrato mais antigo que o último do mesmo escopo: não é gravado |
 | `invalid_snapshot` | Carga fora do modelo ou sem evidência (`details.errors`) |

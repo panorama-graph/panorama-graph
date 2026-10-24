@@ -51,7 +51,7 @@ describe("MCP por Streamable HTTP", () => {
     expect(result.instructions).toContain("source");
   });
 
-  test("tools/list traz as dezoito ferramentas, todas só de leitura", async () => {
+  test("tools/list traz as dezenove ferramentas, todas só de leitura", async () => {
     const res = await rpc("tools/list");
     const { tools } = res.json<{ result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } }>().result;
     expect(tools.map((t) => t.name).sort()).toEqual([
@@ -67,6 +67,7 @@ describe("MCP por Streamable HTTP", () => {
       "fact_divergences",
       "graph_query",
       "library_usage",
+      "load_get",
       "node_get",
       "nodes_find",
       "org_structure",
