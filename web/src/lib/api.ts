@@ -6,6 +6,7 @@ import {
   type Curation,
   type CurationRequest,
   type MergeResult,
+  type NodeRetirementResult,
   type QueryName,
   type RetireResult,
 } from "@panorama-graph/sdk";
@@ -83,6 +84,15 @@ export async function mergeNodes(from: string, into: string, reason: string): Pr
 export async function addAlias(key: string, alias: string, reason: string): Promise<AliasResult> {
   try {
     return await client.addAlias(key, alias, reason);
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/** O nó deixou de existir: ele e as partes escolhidas viram stale, em nome de quem está na sessão. */
+export async function retireNode(key: string, parts: string[], reason: string, evidence: string): Promise<NodeRetirementResult> {
+  try {
+    return await client.retireNode(key, { parts, reason, evidence });
   } catch (e) {
     throw graphError(e);
   }

@@ -40,3 +40,19 @@ export async function nodeScopes(r: GraphReader, ref: string) {
   scopes.sort((a, b) => Number(a.sameType > 0) - Number(b.sameType > 0));
   return { node, scopes };
 }
+
+/**
+ * O que deixa de existir junto com o nó: as partes dele pelas relações de posse (o repositório, as APIs e os endpoints
+ * delas, os tópicos em que ele publica, os datasets cuja estrutura define, os contratos), em profundidade, sem as que
+ * outro dono vivo também afirma.
+ */
+export async function nodeParts(r: GraphReader, ref: string) {
+  const { key } = await resolveRef(r, ref, NODE_TYPE_NAMES);
+  const [found] = await r.nodeStatusRows([key]);
+  if (!found) throw new ApiError(404, `Nó "${ref}" não encontrado`);
+  const parts = await r.nodePartRows(key);
+  return {
+    node: { ...toNodeRef(found.node), status: found.status as "current" | "stale" },
+    parts: parts.map((p) => ({ ...toNodeRef(p.node), via: p.via, of: p.of })),
+  };
+}

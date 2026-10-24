@@ -75,6 +75,16 @@ export const mergeResultSchema = z.object({
   aliases: z.array(z.string()),
 });
 
+export const nodeRetirementResultSchema = z
+  .object({
+    retirementId: z.string(),
+    node: z.string().describe("A chave canônica do nó aposentado"),
+    parts: z.array(z.string()).describe("As partes aposentadas junto"),
+    by: z.string().describe("Quem aposentou: a identidade da requisição"),
+    counts: z.object({ nodes: z.number(), relations: z.number() }).describe("Quantas afirmações viraram stale"),
+  })
+  .describe("Resultado da aposentadoria de um nó");
+
 export const propSpecSchema = z.object({
   type: z.enum(["string", "number", "boolean", "string[]"]),
   enum: z.array(z.string()).optional(),

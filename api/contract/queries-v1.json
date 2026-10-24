@@ -500,6 +500,20 @@
       }
     },
     {
+      "name": "node_parts",
+      "since": 1,
+      "stability": "stable",
+      "args": {
+        "node": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output": {
+        "$ref": "#/definitions/NodePartsResult"
+      }
+    },
+    {
       "name": "node_scopes",
       "since": 1,
       "stability": "stable",
@@ -4990,6 +5004,157 @@
       "required": [
         "node",
         "scopes"
+      ],
+      "additionalProperties": false
+    },
+    "NodePartsResult": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "Domain",
+                "System",
+                "Component",
+                "Repository",
+                "Api",
+                "Endpoint",
+                "Topic",
+                "Contract",
+                "Resource",
+                "Group",
+                "OrgLevel",
+                "Person",
+                "Technology",
+                "Library",
+                "Dataset",
+                "Environment"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string",
+              "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "current",
+                "stale"
+              ]
+            }
+          },
+          "required": [
+            "key",
+            "type",
+            "status"
+          ],
+          "additionalProperties": false,
+          "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Domain",
+                  "System",
+                  "Component",
+                  "Repository",
+                  "Api",
+                  "Endpoint",
+                  "Topic",
+                  "Contract",
+                  "Resource",
+                  "Group",
+                  "OrgLevel",
+                  "Person",
+                  "Technology",
+                  "Library",
+                  "Dataset",
+                  "Environment"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string",
+                "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+              },
+              "via": {
+                "type": "string",
+                "enum": [
+                  "PART_OF",
+                  "OWNED_BY",
+                  "MEMBER_OF",
+                  "AT_LEVEL",
+                  "HOSTED_IN",
+                  "PROVIDES",
+                  "HAS_ENDPOINT",
+                  "CONSUMES",
+                  "CALLS",
+                  "PUBLISHES",
+                  "SUBSCRIBES",
+                  "VERSION_OF",
+                  "SPECIFIED_BY",
+                  "USES_RESOURCE",
+                  "HOSTED_ON",
+                  "INSTANCE_OF",
+                  "IN_ENVIRONMENT",
+                  "DEPLOYED_IN",
+                  "RUNS",
+                  "ROUTES",
+                  "REACHES_VIA",
+                  "BUILT_WITH",
+                  "DEPENDS_ON",
+                  "PRODUCES",
+                  "OWNS_DATA",
+                  "READS",
+                  "WRITES"
+                ],
+                "description": "A relação de posse que faz do nó uma parte"
+              },
+              "of": {
+                "type": "string",
+                "description": "O dono: o nó consultado ou outra parte dele"
+              }
+            },
+            "required": [
+              "key",
+              "type",
+              "via",
+              "of"
+            ],
+            "additionalProperties": false,
+            "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+          },
+          "description": "O que deixa de existir junto com o nó, em profundidade, sem o que outro dono vivo também afirma"
+        }
+      },
+      "required": [
+        "node",
+        "parts"
       ],
       "additionalProperties": false
     },

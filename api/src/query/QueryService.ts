@@ -7,7 +7,7 @@ import { datasetGet } from "./handlers/datasets";
 import { componentDependencies, componentDependenciesOfKind } from "./handlers/dependencies";
 import { componentLibraries, libraryUsage } from "./handlers/libraries";
 import { nodeGet, nodesFind } from "./handlers/nodes";
-import { nodeScopes } from "./handlers/nodeScopes";
+import { nodeParts, nodeScopes } from "./handlers/nodeScopes";
 import { orgStructure, peopleList } from "./handlers/org";
 import { architectureOverview } from "./handlers/overview";
 import { routeGet } from "./handlers/routes";
@@ -96,6 +96,10 @@ export class QueryService {
 
   nodeGet(ref: string, opts: StaleOpt = {}) {
     return this.read((r) => nodeGet(r, ref, opts));
+  }
+
+  nodeParts(ref: string) {
+    return this.read((r) => nodeParts(r, ref));
   }
 
   nodeScopes(ref: string) {

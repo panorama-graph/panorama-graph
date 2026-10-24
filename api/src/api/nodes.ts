@@ -16,9 +16,21 @@ export const mergeBodySchema = z
   })
   .strict();
 
+export const retireNodeBodySchema = z
+  .object({
+    reason: z.string().min(1).max(1000).describe("Por que o nó deixou de existir"),
+    evidence: z.string().min(1).max(2000).describe("Onde isso está registrado (ex.: o ticket da remoção)"),
+    parts: z
+      .array(z.string().min(1))
+      .max(500)
+      .optional()
+      .describe("Partes do nó que deixam de existir junto (chaves de node_parts); as demais continuam"),
+  })
+  .strict();
+
 /**
- * Identidade dos nós: apelidos e mescla. Quem pede é a identidade da requisição, registrada no apelido e na mescla;
- * só uma pessoa mescla nós. Com CORS, porque a pessoa faz isso pelo console.
+ * Identidade dos nós: apelidos, mescla e aposentadoria do nó. Quem pede é a identidade da requisição, registrada no
+ * que ela pediu; só uma pessoa mescla ou aposenta nós. Com CORS, porque a pessoa faz isso pelo console.
  */
 export function nodeRoutes(nodes: NodeService) {
   return async (fastify: FastifyInstance) => {
@@ -51,6 +63,23 @@ export function nodeRoutes(nodes: NodeService) {
         },
       },
       async (req) => nodes.merge(req.body.from, req.body.into, req.body.reason, req.identity ?? ANONYMOUS),
+    );
+
+    app.post(
+      "/nodes/:key/retire",
+      {
+        schema: {
+          tags: ["identidade"],
+          summary: "O nó deixou de existir: o que as fontes afirmam sobre ele, e sobre as partes escolhidas, vira stale",
+          description:
+            "Em nome de quem pede (auditado; só uma pessoa aposenta um nó). Vale para todas as fontes e escopos, sem " +
+            "apagar o histórico, e não é definitivo: a próxima carga de qualquer fonte que ainda afirme o nó o traz de " +
+            "volta. As partes (node_parts) só vão junto se vierem em `parts`. 422: chave que não é parte do nó (details.foreign).",
+          params: z.object({ key: z.string().min(1) }),
+          body: retireNodeBodySchema,
+        },
+      },
+      async (req) => nodes.retire(req.params.key, req.body.reason, req.body.evidence, req.body.parts ?? [], req.identity ?? ANONYMOUS),
     );
   };
 }

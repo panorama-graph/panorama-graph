@@ -68,6 +68,7 @@ const CASES: Record<string, Args[] | (() => Promise<Args[]>)> = {
   nodes_find: [{ text: "product" }, { types: ["Library"], referencedOnly: true }, { text: "product-catalog", includeStale: true }],
   node_get: [{ node: K.sysCatalog }, { node: K.ingress, detail: "summary" }, { node: K.pcaOld, includeStale: true }],
   node_scopes: [{ node: K.pca }, { node: K.pcaOld }],
+  node_parts: [{ node: K.pca }, { node: K.topic }],
   sources_status: [{}, { source: "gitlab", limit: 2 }, { changedOnly: true }],
   load_get: loadIds,
   fact_divergences: [{}, { detail: "summary" }, { relationType: "OWNED_BY" }],

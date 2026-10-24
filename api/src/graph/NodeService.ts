@@ -3,10 +3,12 @@ import { who, type Identity } from "../auth/identity";
 import { ensureConstraints } from "../db/constraints";
 import type { GraphDb } from "../db/neo4j";
 import { ApiError } from "../errors";
+import { relationIdentityOf, relationProps, withProps, type FactChange } from "../ingest/changes";
 import { checkKey } from "../model/keys";
-import { RELATION_TYPE_NAMES, relationSpec, type RelationType } from "../model/model";
+import { RELATION_TYPE_NAMES, relationSpec, type FactState, type NodeType, type RelationType } from "../model/model";
 import { moveCurations } from "./CurationService";
 import { refreshNodeStatus } from "./nodeStatus";
+import { partsOf } from "./parts";
 import { resolveKeys } from "./resolve";
 
 export type AliasResult = { key: string; alias: string; created: boolean };
@@ -19,6 +21,14 @@ export type MergeResult = {
   relations: { moved: number; deduplicated: number };
   claims: { moved: number; deduplicated: number };
   aliases: string[];
+};
+
+export type RetireResult = {
+  retirementId: string;
+  node: string;
+  parts: string[];
+  by: string;
+  counts: { nodes: number; relations: number };
 };
 
 type RelRow = { eid: string; props: Record<string, unknown>; from: string; to: string };
@@ -137,6 +147,80 @@ export class NodeService {
 
       await refreshNodeStatus(tx, [into]);
       return { mergeId, from, into, actor, relations, claims, aliases: [from, ...aliases] };
+    });
+  }
+
+  /**
+   * O nó deixou de existir, segundo uma pessoa: tudo o que as fontes afirmam sobre ele e sobre as partes escolhidas
+   * (`parts`, que precisam ser partes dele: ver `partsOf`) vira stale, em todas as fontes e escopos, sem apagar o
+   * histórico. Fica um `:Retirement` com quem, quando, por quê, a evidência e o que virou stale. Não é definitivo: a
+   * próxima carga de qualquer fonte que ainda os afirme os traz de volta. Só uma pessoa aposenta um nó.
+   */
+  async retire(key: string, reason: string, evidence: string, parts: string[], identity: Identity): Promise<RetireResult> {
+    if (identity.kind === "service") throw new ApiError(403, "Só uma pessoa aposenta um nó: entre com a sua sessão");
+    await ensureConstraints(this.db);
+    const retirementId = crypto.randomUUID();
+
+    return this.db.writeTx(async (tx) => {
+      const node = await this.canonical(tx, key);
+      const known = new Set((await partsOf(tx, node)).map((p) => p.node.key as string));
+      const wanted = [...new Set(await Promise.all(parts.map((p) => this.canonical(tx, p))))];
+      const foreign = wanted.filter((p) => !known.has(p));
+      if (foreign.length > 0) {
+        throw new ApiError(422, `Não são partes de "${node}": ${foreign.join(", ")}`, { foreign });
+      }
+      const keys = [node, ...wanted];
+
+      const changes: FactChange[] = [];
+      const claims = await tx.run(
+        `MATCH (c:Claim {status: 'current'})-[:CLAIMS]->(n:Node) WHERE n.key IN $keys AND c.revision IS NULL
+         SET c.status = 'stale'
+         RETURN n.key AS key, n.type AS type, c.evidence AS evidence, c.state AS state`,
+        { keys },
+      );
+      for (const r of claims.records) {
+        changes.push({
+          change: "stale",
+          node: { key: r.get("key"), type: r.get("type") as NodeType },
+          state: (r.get("state") as FactState | null) ?? "observed",
+          evidence: r.get("evidence"),
+        });
+      }
+      const touched = new Set(keys);
+      let relations = 0;
+      for (const type of RELATION_TYPE_NAMES) {
+        const res = await tx.run(
+          `MATCH (a:Node)-[r:${type} {status: 'current'}]->(b:Node) WHERE (a.key IN $keys OR b.key IN $keys) AND r.revision IS NULL
+           SET r.status = 'stale'
+           RETURN a.key AS a, b.key AS b, properties(r) AS r`,
+          { keys },
+        );
+        relations += res.records.length;
+        for (const r of res.records) {
+          const rel = r.get("r") as Record<string, unknown>;
+          const identity = relationIdentityOf(type, rel);
+          changes.push({
+            change: "stale",
+            relation: { type, from: r.get("a"), to: r.get("b"), ...(identity ? { identity } : {}) },
+            state: (rel.state as FactState | undefined) ?? "observed",
+            evidence: rel.evidence as string,
+            ...withProps(relationProps(type, rel)),
+          });
+          touched.add(r.get("a") as string).add(r.get("b") as string);
+        }
+      }
+
+      const by = byProps(identity);
+      await tx.run(
+        `MATCH (n:Node) WHERE n.key IN $keys
+         WITH collect(n) AS ns
+         CREATE (x:Retirement {id: $id, node: $node, parts: $parts, reason: $reason, evidence: $evidence, at: $at,
+                               by: $by, bySubject: $bySubject, byKind: $byKind, changes: $changes})
+         FOREACH (n IN ns | CREATE (x)-[:RETIRED]->(n))`,
+        { keys, id: retirementId, node, parts: wanted, reason, evidence, at: new Date().toISOString(), ...by, changes: JSON.stringify(changes) },
+      );
+      await refreshNodeStatus(tx, touched);
+      return { retirementId, node, parts: wanted, by: by.by, counts: { nodes: claims.records.length, relations } };
     });
   }
 

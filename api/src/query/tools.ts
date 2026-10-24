@@ -414,13 +414,23 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
       description:
         "O que mantém um nó no retrato atual: os escopos que ainda o afirmam (o próprio nó ou relações dele, para " +
         "qualquer lado), com as fontes de cada um e o que mais o escopo afirma (por tipo, e quantos são do mesmo tipo " +
-        "do nó). Responde \"por que X ainda aparece?\" e, quando X deixou de existir, quais escopos aposentar: os que " +
-        "não afirmam outro nó do mesmo tipo e cujas fontes não vão mais publicar. Escopo que afirma outros nós do mesmo " +
-        "tipo (um catálogo, quem chama X) não se aposenta por X: o nó sai dele no próximo retrato da fonte.",
+        "do nó). Responde \"por que X ainda aparece?\" e \"que fontes trariam X de volta, se carregarem afirmando X?\".",
       inputSchema: { node: ref("Nó") },
       output: R.nodeScopesResult,
       defaultDetail: "full",
       execute: ({ node }) => queries.nodeScopes(node),
+    },
+    {
+      name: "node_parts",
+      description:
+        "O que deixa de existir junto com um nó: as partes dele pelas relações de posse (HOSTED_IN, PROVIDES, " +
+        "HAS_ENDPOINT, PUBLISHES, OWNS_DATA, SPECIFIED_BY), em profundidade (as APIs do componente e os endpoints " +
+        "delas), cada uma com a relação (`via`) e o dono (`of`). Parte que outro dono vivo também afirma (o tópico em " +
+        "que outro componente publica, o repositório de um monorepo) não entra.",
+      inputSchema: { node: ref("Nó") },
+      output: R.nodePartsResult,
+      defaultDetail: "full",
+      execute: ({ node }) => queries.nodeParts(node),
     },
     {
       name: "sources_status",

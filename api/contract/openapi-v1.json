@@ -4976,6 +4976,171 @@
         ],
         "additionalProperties": false
       },
+      "NodePartsArgs": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nó: chave, apelido, nome ou último segmento da chave"
+          }
+        },
+        "required": [
+          "node"
+        ],
+        "additionalProperties": false
+      },
+      "NodePartsResult": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Domain",
+                  "System",
+                  "Component",
+                  "Repository",
+                  "Api",
+                  "Endpoint",
+                  "Topic",
+                  "Contract",
+                  "Resource",
+                  "Group",
+                  "OrgLevel",
+                  "Person",
+                  "Technology",
+                  "Library",
+                  "Dataset",
+                  "Environment"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string",
+                "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "stale"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "type",
+              "status"
+            ],
+            "additionalProperties": false,
+            "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Domain",
+                    "System",
+                    "Component",
+                    "Repository",
+                    "Api",
+                    "Endpoint",
+                    "Topic",
+                    "Contract",
+                    "Resource",
+                    "Group",
+                    "OrgLevel",
+                    "Person",
+                    "Technology",
+                    "Library",
+                    "Dataset",
+                    "Environment"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string",
+                  "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+                },
+                "via": {
+                  "type": "string",
+                  "enum": [
+                    "PART_OF",
+                    "OWNED_BY",
+                    "MEMBER_OF",
+                    "AT_LEVEL",
+                    "HOSTED_IN",
+                    "PROVIDES",
+                    "HAS_ENDPOINT",
+                    "CONSUMES",
+                    "CALLS",
+                    "PUBLISHES",
+                    "SUBSCRIBES",
+                    "VERSION_OF",
+                    "SPECIFIED_BY",
+                    "USES_RESOURCE",
+                    "HOSTED_ON",
+                    "INSTANCE_OF",
+                    "IN_ENVIRONMENT",
+                    "DEPLOYED_IN",
+                    "RUNS",
+                    "ROUTES",
+                    "REACHES_VIA",
+                    "BUILT_WITH",
+                    "DEPENDS_ON",
+                    "PRODUCES",
+                    "OWNS_DATA",
+                    "READS",
+                    "WRITES"
+                  ],
+                  "description": "A relação de posse que faz do nó uma parte"
+                },
+                "of": {
+                  "type": "string",
+                  "description": "O dono: o nó consultado ou outra parte dele"
+                }
+              },
+              "required": [
+                "key",
+                "type",
+                "via",
+                "of"
+              ],
+              "additionalProperties": false,
+              "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+            },
+            "description": "O que deixa de existir junto com o nó, em profundidade, sem o que outro dono vivo também afirma"
+          }
+        },
+        "required": [
+          "node",
+          "parts"
+        ],
+        "additionalProperties": false
+      },
       "SourcesStatusArgs": {
         "type": "object",
         "properties": {
@@ -6743,6 +6908,86 @@
         ],
         "additionalProperties": false
       },
+      "NodeRetirement": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Por que o nó deixou de existir"
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Onde isso está registrado (ex.: o ticket da remoção)"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 500,
+            "description": "Partes do nó que deixam de existir junto (chaves de node_parts); as demais continuam"
+          }
+        },
+        "required": [
+          "reason",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "NodeRetirementResult": {
+        "type": "object",
+        "properties": {
+          "retirementId": {
+            "type": "string"
+          },
+          "node": {
+            "type": "string",
+            "description": "A chave canônica do nó aposentado"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "As partes aposentadas junto"
+          },
+          "by": {
+            "type": "string",
+            "description": "Quem aposentou: a identidade da requisição"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "nodes": {
+                "type": "number"
+              },
+              "relations": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "nodes",
+              "relations"
+            ],
+            "additionalProperties": false,
+            "description": "Quantas afirmações viraram stale"
+          }
+        },
+        "required": [
+          "retirementId",
+          "node",
+          "parts",
+          "by",
+          "counts"
+        ],
+        "additionalProperties": false,
+        "description": "Resultado da aposentadoria de um nó"
+      },
       "CurationRequest": {
         "type": "object",
         "properties": {
@@ -7702,6 +7947,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MergeResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nodes/{key}/retire": {
+      "post": {
+        "summary": "O nó deixou de existir: o que as fontes afirmam sobre ele, e sobre as partes escolhidas, vira stale",
+        "tags": [
+          "identidade"
+        ],
+        "description": "Em nome de quem pede (auditado; só uma pessoa aposenta um nó). Vale para todas as fontes e escopos, sem apagar o histórico, e não é definitivo: a próxima carga de qualquer fonte que ainda afirme o nó o traz de volta. As partes (node_parts) só vão junto se vierem em `parts`. 422: chave que não é parte do nó (details.foreign).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeRetirement"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "key",
+            "required": true
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeRetirementResult"
                 }
               }
             }
@@ -8749,7 +9056,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "O que mantém um nó no retrato atual: os escopos que ainda o afirmam (o próprio nó ou relações dele, para qualquer lado), com as fontes de cada um e o que mais o escopo afirma (por tipo, e quantos são do mesmo tipo do nó). Responde \"por que X ainda aparece?\" e, quando X deixou de existir, quais escopos aposentar: os que não afirmam outro nó do mesmo tipo e cujas fontes não vão mais publicar. Escopo que afirma outros nós do mesmo tipo (um catálogo, quem chama X) não se aposenta por X: o nó sai dele no próximo retrato da fonte.",
+        "description": "O que mantém um nó no retrato atual: os escopos que ainda o afirmam (o próprio nó ou relações dele, para qualquer lado), com as fontes de cada um e o que mais o escopo afirma (por tipo, e quantos são do mesmo tipo do nó). Responde \"por que X ainda aparece?\" e \"que fontes trariam X de volta, se carregarem afirmando X?\".",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8767,6 +9074,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NodeScopesResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queries/node_parts": {
+      "post": {
+        "summary": "Mesma consulta da ferramenta MCP node_parts",
+        "tags": [
+          "consulta"
+        ],
+        "description": "O que deixa de existir junto com um nó: as partes dele pelas relações de posse (HOSTED_IN, PROVIDES, HAS_ENDPOINT, PUBLISHES, OWNS_DATA, SPECIFIED_BY), em profundidade (as APIs do componente e os endpoints delas), cada uma com a relação (`via`) e o dono (`of`). Parte que outro dono vivo também afirma (o tópico em que outro componente publica, o repositório de um monorepo) não entra.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodePartsArgs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodePartsResult"
                 }
               }
             }

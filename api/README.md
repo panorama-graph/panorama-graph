@@ -70,6 +70,7 @@ O modelo (tipos de nó e de relação, pares válidos, formato das chaves) está
 | `POST /v1/ingest` | Carga por retrato de uma `source` e um `scope`. Grava o que a fonte viu e marca como `stale` o que ela deixou de afirmar no mesmo escopo. |
 | `POST /v1/scopes/retire` | Aposenta um escopo em todas as fontes: para o que deixou de existir e cujas fontes não vão mais publicar (ex.: componente removido, com o repositório excluído). Cada fonte que carregou no escopo recebe o equivalente a um retrato vazio, e o que ela afirmava vira `stale`. Grava quem aposentou (a identidade da requisição), o motivo e a evidência. Com CORS, para o console. |
 | `POST /v1/nodes/{key}/aliases` | Registra um apelido (chave URL-encoded). Cargas com o apelido caem no nó canônico. Fica registrado quem pediu (a identidade da requisição). |
+| `POST /v1/nodes/{key}/retire` | O nó deixou de existir: tudo o que as fontes afirmam sobre ele, e sobre as partes escolhidas em `parts` (de `node_parts`), vira `stale`, em todas as fontes e escopos, sem apagar o histórico. Fica um registro (`:Retirement`) com quem, quando, o motivo, a evidência e o que virou stale. Não é definitivo: a próxima carga de qualquer fonte que ainda afirme o nó o traz de volta (na carga, como `updated` com `before.status: stale`). Só uma pessoa aposenta um nó: token de serviço dá `403`; chave em `parts` que não é parte do nó dá `422`. |
 | `POST /v1/nodes/merge` | Mescla dois nós do mesmo tipo: move as afirmações, o nó que some vira apelido, e a mescla é registrada em nome de quem pediu (a identidade da requisição; o `actor` do corpo é obsoleto e ignorado). Só uma pessoa mescla: token de serviço dá `403`. |
 | `POST /v1/curation/confirm` | Uma pessoa confirma um fato inferido (`relation` com `type`, `from`, `to` e, se houver, `identity`; ou `node`), com o motivo. Cria uma afirmação `confirmed` da fonte `curadoria`, num escopo só dela: continua mesmo que o agente deixe de afirmar. Fato só observado dá `409` (não há o que confirmar). |
 | `POST /v1/curation/reject` | Uma pessoa rejeita um fato inferido, com o motivo. As afirmações inferidas dele saem do retrato, inclusive as que uma carga trouxer depois; com `includeStale`, aparecem com `rejected`. Fato observado dá `409`: corrige-se na fonte. |
@@ -152,7 +153,8 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | `nodes_find` | Nós de qualquer tipo pelo texto no nome, na chave ou num apelido (busca por texto, não por significado). Com `referencedOnly`, só os nós que nenhuma fonte declarou |
 | `node_get` | Qualquer nó com as afirmações de existência e todas as relações, agrupadas por tipo e direção (até 100 por grupo, com o total) |
 | `sources_status` | De onde vêm os fatos: por fonte, os escopos com o último retrato (contagens, aposentadoria e, quando o produtor informa, quem o montou e em que versão: `producer`), as cargas recentes (com `changedOnly`, só as que mudaram algo) e quais fontes publicam cada tipo de fato |
-| `node_scopes` | O que mantém um nó no retrato atual: os escopos que ainda o afirmam, com as fontes de cada um e o que mais o escopo afirma (e quantos nós do mesmo tipo). Quando o nó deixou de existir, diz quais escopos aposentar |
+| `node_scopes` | O que mantém um nó no retrato atual: os escopos que ainda o afirmam, com as fontes de cada um e o que mais o escopo afirma (e quantos nós do mesmo tipo). São as fontes que trariam o nó de volta depois de aposentado |
+| `node_parts` | O que deixa de existir junto com um nó: as partes dele pelas relações de posse (repositório, APIs e endpoints, tópicos em que só ele publica, datasets, contratos), em profundidade, sem o que outro dono vivo também afirma |
 | `load_get` | O que uma carga mudou, comparado ao retrato anterior do mesmo escopo: o que entrou, mudou (com o valor de antes) e virou stale, cada fato com a decisão vigente da curadoria, quando há. O id vem na resposta da ingestão e nas cargas de `sources_status` |
 | `fact_divergences` | Onde as fontes discordam: a mesma relação com valores diferentes (`props`) ou relação de alvo único (dono, sistema, repositório) com mais de um alvo (`targets`) |
 | `graph_query` | Cypher só de leitura, para explorar o que nenhuma outra cobre. A forma interna do grafo (labels, propriedades, `:Claim`) não é contrato: um sistema que consulta o grafo usa as outras ferramentas, e o que nenhuma responde vira ferramenta nova |
@@ -185,7 +187,8 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | O que se liga ao sistema, recurso ou pessoa X? De que domínio é o sistema S? | `node_get` |
 | Que fontes já carregaram, e quando? O que nenhuma fonte cobre? | `sources_status` |
 | O que a carga X trouxe, mudou ou tirou? | `load_get` |
-| Por que X ainda aparece? O que aposentar se X foi removido? | `node_scopes` |
+| Por que X ainda aparece? Quem o traria de volta? | `node_scopes` |
+| O que vai junto se X deixar de existir? | `node_parts` |
 | Onde as fontes discordam? | `fact_divergences` |
 
 Resposta vazia com `coverage` ou `gaps` quer dizer que nenhuma fonte publica aquele tipo de fato (ex.: nenhum frontend publicado ainda). Diga "sem dados", não "não existe".

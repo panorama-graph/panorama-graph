@@ -18,6 +18,7 @@ import type {
   LoadGetResult,
   NodeGetResult,
   NodeScopesResult,
+  NodePartsResult,
   NodesFindResult,
   OrgStructureResult,
   SourcesStatusResult,
@@ -81,6 +82,9 @@ export type NodeGet = NodeGetResult;
 /** Os escopos que ainda afirmam um nó, com as fontes e o que mais cada um afirma. */
 export type NodeScopes = NodeScopesResult;
 export type NodeScope = NodeScopes["scopes"][number];
+/** O que deixa de existir junto com um nó: as partes, com a relação de posse e o dono. */
+export type NodeParts = NodePartsResult;
+export type NodePart = NodeParts["parts"][number];
 export type RelationGroup = NodeGet["relations"][number];
 
 export type SourcesStatus = SourcesStatusResult;

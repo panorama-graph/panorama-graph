@@ -10,6 +10,8 @@ import {
   type MergeRequest,
   type MergeResult,
   type ModelDescription,
+  type NodeRetirement,
+  type NodeRetirementResult,
   type QueryArgs,
   type QueryContractDocument,
   type QueryName,
@@ -141,6 +143,15 @@ export class PanoramaGraphClient {
    */
   merge(req: MergeRequest): Promise<MergeResult> {
     return this.request("POST", "/nodes/merge", req);
+  }
+
+  /**
+   * O nó deixou de existir: o que as fontes afirmam sobre ele, e sobre as partes em `parts` (de `node_parts`), vira
+   * stale, em nome de quem faz a requisição. Não é definitivo: a próxima carga que ainda o afirme o traz de volta. Só
+   * uma pessoa aposenta: com token de serviço, a API responde `forbidden`.
+   */
+  retireNode(key: string, req: NodeRetirement): Promise<NodeRetirementResult> {
+    return this.request("POST", `/nodes/${encodeURIComponent(key)}/retire`, req);
   }
 
   /**

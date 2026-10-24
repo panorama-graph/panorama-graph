@@ -1349,6 +1349,41 @@ export type components = {
                 sameType: number;
             }[];
         };
+        NodePartsArgs: {
+            /** @description Nó: chave, apelido, nome ou último segmento da chave */
+            node: string;
+        };
+        NodePartsResult: {
+            /** @description Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta */
+            node: {
+                key: string;
+                /** @enum {string} */
+                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                name?: string;
+                kind?: string;
+                /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
+                version?: string;
+                /** @enum {string} */
+                status: "current" | "stale";
+            };
+            /** @description O que deixa de existir junto com o nó, em profundidade, sem o que outro dono vivo também afirma */
+            parts: {
+                key: string;
+                /** @enum {string} */
+                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                name?: string;
+                kind?: string;
+                /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
+                version?: string;
+                /**
+                 * @description A relação de posse que faz do nó uma parte
+                 * @enum {string}
+                 */
+                via: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                /** @description O dono: o nó consultado ou outra parte dele */
+                of: string;
+            }[];
+        };
         SourcesStatusArgs: {
             /** @description Só esta fonte */
             source?: string;
@@ -1846,6 +1881,29 @@ export type components = {
             };
             aliases: string[];
         };
+        NodeRetirement: {
+            /** @description Por que o nó deixou de existir */
+            reason: string;
+            /** @description Onde isso está registrado (ex.: o ticket da remoção) */
+            evidence: string;
+            /** @description Partes do nó que deixam de existir junto (chaves de node_parts); as demais continuam */
+            parts?: string[];
+        };
+        /** @description Resultado da aposentadoria de um nó */
+        NodeRetirementResult: {
+            retirementId: string;
+            /** @description A chave canônica do nó aposentado */
+            node: string;
+            /** @description As partes aposentadas junto */
+            parts: string[];
+            /** @description Quem aposentou: a identidade da requisição */
+            by: string;
+            /** @description Quantas afirmações viraram stale */
+            counts: {
+                nodes: number;
+                relations: number;
+            };
+        };
         /** @description Uma decisão sobre um fato inferido: a relação ou o nó, e o motivo */
         CurationRequest: {
             /** @description A relação lógica sobre a qual se decide */
@@ -2057,6 +2115,8 @@ export type NodeGetArgs = components["schemas"]["NodeGetArgs"];
 export type NodeGetResult = components["schemas"]["NodeGetResult"];
 export type NodeScopesArgs = components["schemas"]["NodeScopesArgs"];
 export type NodeScopesResult = components["schemas"]["NodeScopesResult"];
+export type NodePartsArgs = components["schemas"]["NodePartsArgs"];
+export type NodePartsResult = components["schemas"]["NodePartsResult"];
 export type SourcesStatusArgs = components["schemas"]["SourcesStatusArgs"];
 export type SourcesStatusResult = components["schemas"]["SourcesStatusResult"];
 export type LoadGetArgs = components["schemas"]["LoadGetArgs"];
@@ -2073,6 +2133,8 @@ export type AliasRequest = components["schemas"]["AliasRequest"];
 export type AliasResult = components["schemas"]["AliasResult"];
 export type MergeRequest = components["schemas"]["MergeRequest"];
 export type MergeResult = components["schemas"]["MergeResult"];
+export type NodeRetirement = components["schemas"]["NodeRetirement"];
+export type NodeRetirementResult = components["schemas"]["NodeRetirementResult"];
 export type CurationRequest = components["schemas"]["CurationRequest"];
 export type CurationRevocation = components["schemas"]["CurationRevocation"];
 export type Curation = components["schemas"]["Curation"];
@@ -2107,6 +2169,7 @@ export const QUERY_NAMES = [
   "nodes_find",
   "node_get",
   "node_scopes",
+  "node_parts",
   "sources_status",
   "load_get",
   "fact_divergences",
@@ -2134,6 +2197,7 @@ export type QueryArgs = {
   nodes_find: NodesFindArgs;
   node_get: NodeGetArgs;
   node_scopes: NodeScopesArgs;
+  node_parts: NodePartsArgs;
   sources_status: SourcesStatusArgs;
   load_get: LoadGetArgs;
   fact_divergences: FactDivergencesArgs;
@@ -2159,6 +2223,7 @@ export type QueryResults = {
   nodes_find: NodesFindResult;
   node_get: NodeGetResult;
   node_scopes: NodeScopesResult;
+  node_parts: NodePartsResult;
   sources_status: SourcesStatusResult;
   load_get: LoadGetResult;
   fact_divergences: FactDivergencesResult;

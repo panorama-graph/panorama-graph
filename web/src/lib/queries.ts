@@ -25,6 +25,7 @@ const TOOL_OPTS: Partial<Record<QueryName, { stale: boolean; detail: boolean }>>
   component_compare: { stale: false, detail: false },
   sources_status: { stale: false, detail: false },
   node_scopes: { stale: false, detail: false },
+  node_parts: { stale: false, detail: false },
   load_get: { stale: false, detail: false },
   fact_divergences: { stale: false, detail: true },
 };

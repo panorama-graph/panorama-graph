@@ -4,6 +4,7 @@ import {
   Alert,
   Box,
   Button,
+  Collapse,
   Checkbox,
   CircularProgress,
   Dialog,
@@ -15,11 +16,11 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { retireScope } from "@/lib/api";
+import { retireNode, retireScope } from "@/lib/api";
 import { formatDate, scopeText } from "@/lib/facts";
-import { displayName, NODE_TYPES, typeLabel } from "@/lib/nodes";
+import { displayName, NODE_TYPES, relationLabel, typeLabel } from "@/lib/nodes";
 import { useGraphQuery } from "@/lib/queries";
-import type { NodeScope, NodeScopes } from "@/lib/types";
+import type { NodePart, NodeParts, NodeScopes } from "@/lib/types";
 import type { IdentityNode } from "./NodeCuration";
 
 /** O motivo e a evidência da aposentadoria, os dois obrigatórios. */
@@ -101,132 +102,155 @@ export function RetireScopeDialog({ scope, sources, onClose }: { scope: Record<s
   );
 }
 
-const plural = (type: string, n: number) => (n === 1 ? typeLabel(type) : NODE_TYPES[type]?.plural ?? type).toLowerCase();
+const plural = (type: string, n: number) => (n === 1 ? typeLabel(type) : NODE_TYPES[type]?.plural ?? type);
+const SHOWN = 8;
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-/** O que a fonte afirma do nó no escopo: o próprio nó e quantas relações dele. */
-function assertsText(s: NodeScope["sources"][number]): string {
-  const parts = [...(s.node ? ["o nó"] : []), ...(s.relations > 0 ? [`${s.relations} ${s.relations === 1 ? "relação" : "relações"}`] : [])];
-  return parts.length > 0 ? parts.join(" e ") : "nada dele";
+/** As partes de um tipo, cada uma com a caixa: as primeiras aparecem, o resto abre em "mostrar todas". */
+function PartGroup({ type, parts, chosen, toggle, disabled }: { type: string; parts: NodePart[]; chosen: Set<string>; toggle: (keys: string[], on: boolean) => void; disabled: boolean }) {
+  const [all, setAll] = useState(false);
+  const on = parts.filter((p) => chosen.has(p.key)).length;
+  const item = (p: NodePart) => (
+    <FormControlLabel
+      key={p.key}
+      sx={{ display: "flex", ml: 2 }}
+      control={<Checkbox size="small" checked={chosen.has(p.key)} onChange={(e) => toggle([p.key], e.target.checked)} disabled={disabled} />}
+      label={
+        <Typography variant="body2">
+          {displayName(p)}{" "}
+          <Typography component="span" variant="body2" color="text.secondary">
+            · {lowerFirst(relationLabel(p.via, "in"))} {displayName({ key: p.of })}
+          </Typography>
+        </Typography>
+      }
+    />
+  );
+  return (
+    <Box>
+      <FormControlLabel
+        control={
+          <Checkbox
+            size="small"
+            checked={on === parts.length}
+            indeterminate={on > 0 && on < parts.length}
+            onChange={(e) => toggle(parts.map((p) => p.key), e.target.checked)}
+            disabled={disabled}
+          />
+        }
+        label={
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {plural(type, parts.length)} ({parts.length})
+          </Typography>
+        }
+      />
+      {parts.slice(0, SHOWN).map(item)}
+      {parts.length > SHOWN && (
+        <>
+          <Collapse in={all}>{parts.slice(SHOWN).map(item)}</Collapse>
+          <Button size="small" sx={{ ml: 4 }} onClick={() => setAll(!all)}>
+            {all ? "Mostrar menos" : `Mostrar mais ${parts.length - SHOWN}`}
+          </Button>
+        </>
+      )}
+    </Box>
+  );
 }
 
 /**
- * O nó deixou de existir: mostra os escopos que ainda o afirmam e aposenta os escolhidos, em nome de quem está na
- * sessão. A regra continua por escopo (vale para todas as fontes e para tudo o que o escopo afirma); a entrada é pelo nó.
- * Vêm marcados os escopos que não afirmam outro nó do mesmo tipo; o que afirma (um catálogo, quem chama o nó) tira o nó
- * no próximo retrato da fonte.
+ * O nó deixou de existir, segundo quem está na sessão: ele e as partes escolhidas (as que só existem por causa dele,
+ * de `node_parts`, já marcadas) viram stale, em todas as fontes, sem apagar o histórico. Não é definitivo: a próxima
+ * carga de uma fonte que ainda o afirme o traz de volta. Por isso a janela mostra quem ainda o afirma (`node_scopes`).
  */
 export function RetireNodeDialog({ node, onClose }: { node: IdentityNode; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const query = useGraphQuery<NodeScopes>("node_scopes", { node: node.key });
+  const partsQuery = useGraphQuery<NodeParts>("node_parts", { node: node.key });
+  const scopesQuery = useGraphQuery<NodeScopes>("node_scopes", { node: node.key });
   const { reason, evidence, fields, filled } = useRetireFields();
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
-  const [checked, setChecked] = useState<Set<string>>(new Set());
   const [running, setRunning] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [error, setError] = useState("");
   const name = displayName(node);
-  const scopes = query.data?.scopes ?? [];
-  // Marcado por padrão quando o escopo não afirma outro nó do mesmo tipo; a pessoa muda.
-  const isChecked = (s: NodeScope) => {
-    const id = scopeText(s.scope);
-    return s.sameType === 0 ? !unchecked.has(id) : checked.has(id);
+  const parts = partsQuery.data?.parts ?? [];
+  const chosen = new Set(parts.map((p) => p.key).filter((k) => !unchecked.has(k)));
+  const byType = [...new Set(parts.map((p) => p.type))].map((t) => [t, parts.filter((p) => p.type === t)] as const);
+  const toggle = (keys: string[], on: boolean) => {
+    const next = new Set(unchecked);
+    for (const k of keys) {
+      if (on) next.delete(k);
+      else next.add(k);
+    }
+    setUnchecked(next);
   };
-  const toggle = (s: NodeScope) => {
-    const id = scopeText(s.scope);
-    const set = s.sameType === 0 ? unchecked : checked;
-    const next = new Set(set);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    (s.sameType === 0 ? setUnchecked : setChecked)(next);
-  };
-  const selected = scopes.filter(isChecked);
+  // Quem ainda afirma o nó, fonte a fonte: cada uma o traz de volta se carregar afirmando-o de novo.
+  const asserting = (scopesQuery.data?.scopes ?? []).flatMap((s) =>
+    s.sources.map((src) => ({ ...src, scope: s.scope, shared: s.sameType > 0 })),
+  );
 
   async function submit() {
     setRunning(true);
-    setErrors([]);
-    // Cada escopo é uma aposentadoria (uma transação): o que falhar fica na lista, o resto vale.
-    const failed: string[] = [];
-    for (const s of selected) {
-      try {
-        await retireScope(s.scope, reason, evidence);
-      } catch (e) {
-        failed.push(`${scopeText(s.scope)}: ${(e as Error).message}`);
-      }
+    setError("");
+    try {
+      await retireNode(node.key, [...chosen], reason, evidence);
+      await queryClient.invalidateQueries();
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+      setRunning(false);
     }
-    await queryClient.invalidateQueries();
-    setRunning(false);
-    if (failed.length > 0) setErrors(failed);
-    else onClose();
   }
 
+  const loading = partsQuery.isLoading || scopesQuery.isLoading;
+  const failed = partsQuery.error ?? scopesQuery.error;
   return (
     <Dialog open onClose={() => !running && onClose()} fullWidth maxWidth="md">
       <DialogTitle>{name} deixou de existir</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            {name} sai do retrato atual quando nenhuma fonte o afirma mais. A fonte que continua publicando o tira sozinha no próximo retrato. Aqui você
-            aposenta os escopos cujas fontes não vão mais publicar (ex.: repositório excluído): tudo o que o escopo afirma vira stale, em todas as fontes
-            dele, sem apagar o histórico. A aposentadoria fica registrada em seu nome.
+            {name} sai do retrato atual agora, em todas as fontes, sem apagar o histórico, e fica registrado em seu nome. Se alguma fonte voltar a
+            afirmá-lo numa carga, ele volta.
           </Typography>
-          {query.isLoading && <CircularProgress size={24} />}
-          {query.error && <Alert severity="error">{query.error.message}</Alert>}
-          {query.data && scopes.length === 0 && (
-            <Alert severity="success">Nenhuma fonte afirma mais {name}: ele já saiu do retrato atual.</Alert>
-          )}
-          {scopes.map((s) => (
-            <Box key={scopeText(s.scope)} sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.5 }}>
-              <FormControlLabel
-                control={<Checkbox size="small" checked={isChecked(s)} onChange={() => toggle(s)} disabled={running} />}
-                label={
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {scopeText(s.scope)}
-                  </Typography>
-                }
-              />
-              <Box sx={{ pl: 4 }}>
-                {s.sources.map((src) => (
-                  <Typography key={src.source} variant="body2" color="text.secondary">
-                    {src.source}: {assertsText(src)} · último retrato {formatDate(src.lastObservedAt)}
-                  </Typography>
-                ))}
-                {s.others.length > 0 && (
-                  <Typography variant="body2" color="text.secondary">
-                    Também neste escopo:{" "}
-                    {s.others.map((o, i) => (
-                      <span key={o.type} title={o.sample.map((n) => displayName(n)).join(", ") + (o.count > o.sample.length ? "…" : "")}>
-                        {i > 0 && ", "}
-                        {o.count} {plural(o.type, o.count)}
-                      </span>
-                    ))}
-                  </Typography>
-                )}
-                {s.sameType > 0 && (
-                  <Alert severity="warning" sx={{ mt: 1, py: 0 }}>
-                    Não é só de {name}: afirma também {s.sameType === 1 ? "outro" : `outros ${s.sameType}`} {plural(node.type, s.sameType)} (
-                    {s.others.find((o) => o.type === node.type)?.sample.map((n) => displayName(n)).join(", ")}
-                    {s.sameType > 5 ? "…" : ""}). {name} sai daqui no próximo retrato da fonte; aposente só se tudo isso deixou de existir.
-                  </Alert>
-                )}
-              </Box>
+          {loading && <CircularProgress size={24} />}
+          {failed && <Alert severity="error">{failed.message}</Alert>}
+          {parts.length > 0 && (
+            <Box>
+              <Typography variant="subtitle2">Vai junto</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+                O que só existe por causa de {name}. Desmarque o que continua existindo.
+              </Typography>
+              {byType.map(([type, ps]) => (
+                <PartGroup key={type} type={type} parts={ps} chosen={chosen} toggle={toggle} disabled={running} />
+              ))}
             </Box>
-          ))}
-          {errors.map((e) => (
-            <Alert key={e} severity="error">
-              {e}
-            </Alert>
-          ))}
-          {scopes.length > 0 && fields}
+          )}
+          {asserting.length > 0 && (
+            <Box>
+              <Typography variant="subtitle2">Quem ainda afirma {name}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+                Se uma destas fontes carregar de novo afirmando {name}, ele volta.
+              </Typography>
+              {asserting.map((a) => (
+                <Typography key={`${a.source} ${scopeText(a.scope)}`} variant="body2" sx={{ ml: 2 }}>
+                  <strong>{a.source}</strong>{" "}
+                  <Typography component="span" variant="body2" color="text.secondary">
+                    ({scopeText(a.scope)}) · último retrato {formatDate(a.lastObservedAt)}
+                    {a.shared && ` · lista outros ${plural(node.type, 2).toLowerCase()} e continua publicando: tire ${name} de lá também`}
+                  </Typography>
+                </Typography>
+              ))}
+            </Box>
+          )}
+          {error && <Alert severity="error">{error}</Alert>}
+          {fields}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={running}>
-          {scopes.length === 0 ? "Fechar" : "Cancelar"}
+          Cancelar
         </Button>
-        {scopes.length > 0 && (
-          <Button variant="contained" color="warning" disabled={running || !filled || selected.length === 0} onClick={submit}>
-            {running ? "Aposentando…" : `Aposentar ${selected.length} ${selected.length === 1 ? "escopo" : "escopos"}`}
-          </Button>
-        )}
+        <Button variant="contained" color="warning" disabled={running || loading || !filled} onClick={submit}>
+          {running ? "Aposentando…" : chosen.size > 0 ? `Aposentar ${name} e ${chosen.size} ${chosen.size === 1 ? "parte" : "partes"}` : `Aposentar ${name}`}
+        </Button>
       </DialogActions>
     </Dialog>
   );

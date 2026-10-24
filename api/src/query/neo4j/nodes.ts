@@ -1,8 +1,9 @@
 import type { ManagedTransaction } from "neo4j-driver";
+import { partsOf } from "../../graph/parts";
 import type { GraphReader } from "../reader";
 import { live, liveNode, nodeRef, visParams } from "./cypher";
 
-type Reads = Pick<GraphReader, "routeRows" | "findNodes" | "nodeRelationRows">;
+type Reads = Pick<GraphReader, "routeRows" | "findNodes" | "nodeRelationRows" | "nodePartRows">;
 
 /** Rotas por host, busca de nós e todas as relações de um nó. */
 export const nodeReads = (tx: ManagedTransaction): Reads => ({
@@ -15,6 +16,8 @@ export const nodeReads = (tx: ManagedTransaction): Reads => ({
     );
     return res.records.map((r) => ({ entry: r.get("entry"), node: r.get("node"), rel: r.get("rel") }));
   },
+
+  nodePartRows: (key) => partsOf(tx, key),
 
   async findNodes(filter, vis, limit) {
     const res = await tx.run(

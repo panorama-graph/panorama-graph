@@ -587,6 +587,18 @@ export const factChangeSchema = z
   })
   .describe("O que uma carga mudou numa afirmação, comparado ao retrato anterior da mesma fonte e escopo");
 
+export const nodePartsResult = z.object({
+  node: nodeRefSchema.extend({ status: z.enum(FACT_STATUSES) }),
+  parts: z
+    .array(
+      nodeRefSchema.extend({
+        via: relationType.describe("A relação de posse que faz do nó uma parte"),
+        of: z.string().describe("O dono: o nó consultado ou outra parte dele"),
+      }),
+    )
+    .describe("O que deixa de existir junto com o nó, em profundidade, sem o que outro dono vivo também afirma"),
+});
+
 export const nodeScopesResult = z.object({
   node: nodeRefSchema.extend({ status: z.enum(FACT_STATUSES) }),
   scopes: z

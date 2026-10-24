@@ -119,6 +119,8 @@ export interface GraphReader {
 
   // Fontes e cargas.
 
+  /** As partes do nó que deixam de existir junto com ele (ver `partsOf`), com a relação de posse e o dono. */
+  nodePartRows(key: string): Promise<{ node: RawNode; via: string; of: string }[]>;
   /** Os escopos carregados (de uma fonte ou de todas), com a última carga de cada um, em ordem de fonte e escopo. */
   scopeRows(source: string | null): Promise<ScopeRow[]>;
   /**
