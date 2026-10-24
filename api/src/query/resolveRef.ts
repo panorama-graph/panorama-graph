@@ -1,8 +1,7 @@
-import type { ManagedTransaction } from "neo4j-driver";
 import { ApiError } from "../errors";
-import { resolveKeys } from "../graph/resolve";
 import { typeFromKey } from "../model/keys";
 import { NODE_TYPES, type NodeType } from "../model/model";
+import type { GraphReader } from "./reader";
 
 export type Resolved = { key: string; type: NodeType };
 
@@ -15,9 +14,9 @@ const MAX_CANDIDATES = 10;
  * Nenhum → 404. Mais de um → 409 com os candidatos, para o consumidor escolher pela chave; se só um dos
  * candidatos está current (os outros ficaram stale), fica ele.
  */
-export async function resolveRef(tx: ManagedTransaction, ref: string, types: readonly NodeType[]): Promise<Resolved> {
+export async function resolveRef(r: GraphReader, ref: string, types: readonly NodeType[]): Promise<Resolved> {
   const expected = types.join(" ou ");
-  const canonical = (await resolveKeys(tx, [ref])).get(ref);
+  const canonical = (await r.canonicalKeys([ref])).get(ref);
   if (canonical) {
     const type = typeFromKey(canonical);
     if (!type || !types.includes(type)) throw new ApiError(422, `"${ref}" é ${type ?? "desconhecido"}, esperado ${expected}`);
@@ -26,24 +25,7 @@ export async function resolveRef(tx: ManagedTransaction, ref: string, types: rea
   if (typeFromKey(ref)) throw new ApiError(404, `${expected} "${ref}" não encontrado (nem como apelido)`);
 
   const prefixes = types.map((t) => NODE_TYPES[t].prefix);
-  const res = await tx.run(
-    `CALL {
-       MATCH (n:Node) WHERE n.type IN $types AND toLower(n.name) = toLower($ref)
-       RETURN n
-       UNION
-       MATCH (n:Node) WHERE n.type IN $types
-         AND (any(p IN $prefixes WHERE n.key = p + ':' + $ref) OR n.key ENDS WITH '/' + $ref OR n.key ENDS WITH ':' + $ref)
-       RETURN n
-       UNION
-       MATCH (a:Alias)-[:ALIAS_OF]->(n:Node) WHERE n.type IN $types
-         AND (any(p IN $prefixes WHERE a.key = p + ':' + $ref) OR a.key ENDS WITH '/' + $ref OR a.key ENDS WITH ':' + $ref)
-       RETURN n
-     }
-     RETURN n.key AS key, n.type AS type, n.name AS name, coalesce(n.status, 'current') AS status
-     ORDER BY key LIMIT ${MAX_CANDIDATES + 1}`,
-    { ref, types, prefixes },
-  );
-  let found = res.records.map((r) => r.toObject() as { key: string; type: NodeType; name: string | null; status: string });
+  let found = await r.refCandidates(ref, types, prefixes, MAX_CANDIDATES + 1);
   // Um nome antigo que ficou stale não disputa com o atual.
   const current = found.filter((f) => f.status === "current");
   if (found.length > 1 && current.length === 1) found = current;

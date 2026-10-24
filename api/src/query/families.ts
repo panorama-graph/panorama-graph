@@ -1,5 +1,5 @@
-import type { ManagedTransaction } from "neo4j-driver";
-import { liveNode, visParams, type Vis } from "./view";
+import type { GraphReader } from "./reader";
+import type { Vis } from "./view";
 
 /** Uma versão de uma interface: a chave do nó e a versão (`v1`), ausente na interface sem versão. */
 export type InterfaceVersion = { key: string; version?: string };
@@ -37,18 +37,13 @@ export function byVersion(a: InterfaceVersion, b: InterfaceVersion): number {
 
 /** As versões vivas da família, no retrato da consulta. `key` entra sempre, mesmo fora do retrato. */
 export async function familyMembers(
-  tx: ManagedTransaction,
+  r: GraphReader,
   family: { prefix: string; pattern: RegExp },
   vis: Vis,
   key?: string,
 ): Promise<InterfaceVersion[]> {
-  const res = await tx.run(
-    `MATCH (n:Node) WHERE n.type IN ['Api', 'Topic'] AND n.key STARTS WITH $prefix AND (${liveNode("n", vis)} OR n.key = $key)
-     RETURN n.key AS key, n.version AS version`,
-    { prefix: family.prefix, key: key ?? null, ...visParams(vis) },
-  );
-  return res.records
-    .map((r) => ({ key: r.get("key") as string, version: (r.get("version") as string | null) ?? undefined }))
+  return (await r.interfaceVersions(family.prefix, vis, key))
+    .map((m) => ({ key: m.key, version: m.version ?? undefined }))
     .filter((m) => family.pattern.test(m.key))
     .map((m) => (m.version ? m : { key: m.key }))
     .sort(byVersion);

@@ -1,5 +1,5 @@
-import type { ManagedTransaction } from "neo4j-driver";
 import { canonicalScope } from "../ingest/payload";
+import type { GraphReader } from "./reader";
 import { resolveRef } from "./resolveRef";
 
 /** Uma implantação de um componente no ambiente do recorte: a versão (rótulo) e o commit em execução. */
@@ -25,69 +25,34 @@ export type Vis = {
 
 export type ViewOpt = { includeStale?: boolean; environment?: string };
 
-/** Parâmetros que todo Cypher com `live` ou `liveNode` recebe. */
-export function visParams(v: Vis) {
-  return { includeStale: v.includeStale, shown: v.shown, hidden: v.hidden };
-}
-
 export function lineView(includeStale = false): Vis {
   return { includeStale, environment: null, shown: [], hidden: [], deployed: new Map(), frozenOf: new Set() };
 }
 
-const scopeId = (v: string) => `(${v}.source + '|' + ${v}.scopeKey)`;
-
 /**
- * Filtro de uma afirmação (relação ou Claim) no retrato da consulta: vigente (ou stale, sob pedido) e do retrato
- * certo. Da linha principal, desde que o recorte não a troque por um retrato congelado; congelada, só a do commit
- * implantado no ambiente do recorte.
+ * Se uma afirmação (relação ou Claim) vale no retrato da consulta: da linha principal, desde que o recorte não a troque
+ * por um retrato congelado; congelada, só a do commit implantado no ambiente do recorte. A vigência (current, ou stale
+ * sob pedido) é à parte. Toda implementação do `GraphReader` aplica esta regra (no Neo4j, `live` em `neo4j/cypher.ts`).
  */
-export const live = (v: string) =>
-  `((${v}.status = 'current' OR $includeStale) AND ` +
-  `CASE WHEN ${v}.revision IS NULL THEN NOT ${scopeId(v)} IN $hidden ELSE ${scopeId(v)} IN $shown END)`;
-
-/**
- * O mesmo para nós. Na linha principal, a vigência derivada (`status` do nó; sem ela, conta como current). No recorte
- * de um ambiente, o nó vale se alguma afirmação dele, ou alguma relação que chega nele, vale no retrato.
- */
-export function liveNode(v: string, vis: Vis): string {
-  if (!vis.environment) return `(coalesce(${v}.status, 'current') = 'current' OR $includeStale)`;
-  return `(exists { MATCH (lc:Claim)-[:CLAIMS]->(${v}) WHERE ${live("lc")} } OR exists { MATCH (${v})-[lr]-() WHERE ${live("lr")} })`;
-}
-
-/** A mesma regra do `live`, em JavaScript, para afirmações já lidas (ex.: as Claim de um nó). */
 export function visible(raw: Record<string, unknown>, vis: Vis): boolean {
   const id = `${raw.source}|${raw.scopeKey}`;
   return raw.revision == null ? !vis.hidden.includes(id) : vis.shown.includes(id);
 }
 
 /** Monta o retrato da consulta. Com ambiente, lê as implantações current dele e os retratos congelados existentes. */
-export async function resolveView(tx: ManagedTransaction, opts: ViewOpt = {}): Promise<Vis> {
+export async function resolveView(r: GraphReader, opts: ViewOpt = {}): Promise<Vis> {
   const vis = lineView(!!opts.includeStale);
   if (!opts.environment) return vis;
-  vis.environment = (await resolveRef(tx, opts.environment, ["Environment"])).key;
+  vis.environment = (await resolveRef(r, opts.environment, ["Environment"])).key;
 
-  const deps = await tx.run(
-    `MATCH (c:Component)-[d:DEPLOYED_IN]->(:Node {key: $env}) WHERE d.status = 'current'
-     RETURN c.key AS component, d.version AS version, d.commit AS commit ORDER BY component, version`,
-    { env: vis.environment },
-  );
-  for (const r of deps.records) {
-    const c = r.get("component") as string;
-    vis.deployed.set(c, [...(vis.deployed.get(c) ?? []), { version: r.get("version"), commit: r.get("commit") }]);
+  for (const d of await r.deploymentsIn(vis.environment)) {
+    vis.deployed.set(d.component, [...(vis.deployed.get(d.component) ?? []), { version: d.version, commit: d.commit }]);
   }
   const pairs = [...vis.deployed].flatMap(([component, ds]) => ds.map((d) => ({ component, commit: d.commit })));
   if (pairs.length === 0) return vis;
 
-  const frozen = await tx.run(
-    `UNWIND $pairs AS p
-     MATCH (s:Scope {frozen: true, revisionOf: p.component, commit: p.commit})
-     RETURN s.source AS source, s.scopeKey AS scopeKey, s.revisionOf AS component`,
-    { pairs },
-  );
-  for (const r of frozen.records) {
-    vis.frozenOf.add(r.get("component") as string);
-    const source = r.get("source") as string;
-    const scopeKey = r.get("scopeKey") as string;
+  for (const { source, scopeKey, component } of await r.frozenScopes(pairs)) {
+    vis.frozenOf.add(component);
     const { commit: _, ...line } = JSON.parse(scopeKey) as Record<string, string>;
     vis.shown.push(`${source}|${scopeKey}`);
     vis.hidden.push(`${source}|${canonicalScope(line)}`);

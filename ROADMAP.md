@@ -5,7 +5,7 @@ O que o grafo já faz e o que vem pela frente. Por que ele existe, e o que não 
 ## O que já existe
 
 - **Modelo fechado e versionado** (versão 12): arquitetura (domínios, sistemas, componentes, APIs, endpoints, tópicos, contratos, bancos e coleções, infraestrutura e ambientes, bibliotecas e tecnologias) e estrutura organizacional (níveis, grupos e pessoas), com a proveniência de cada fato.
-- **API** com ingestão por retrato (com dry-run), apelidos e união de nós, aposentadoria de escopo, retrato por versão implantada e retenção; consultas pelo MCP e pelo REST (`/v1`), com contrato versionado e OpenAPI.
+- **API** com ingestão por retrato (com dry-run), apelidos e união de nós, aposentadoria de escopo, retrato por versão implantada e retenção; consultas pelo MCP e pelo REST (`/v1`), com contrato versionado e OpenAPI. A lógica de cada consulta lê o grafo por uma interface, e o Cypher fica numa camada à parte, o que deixa uma troca de banco possível.
 - **Autenticação:** login pelo SSO da organização (OIDC), tokens de serviço (token de ingestão e JWTs de emissores confiáveis, como o OIDC do CI) e o modo anônimo, para quem não liga o SSO.
 - **Console** de leitura: visão geral e vizinhança, componentes, quem usa, organograma, fontes e cargas, divergências e nós referenciados.
 - **SDK em TypeScript** (`@panorama-graph/sdk`): tipos e modelo gerados do contrato, receitas de chave e cliente.
@@ -26,7 +26,6 @@ O que o grafo já faz e o que vem pela frente. Por que ele existe, e o que não 
 | Autorização | Papéis pelos grupos do provedor (quem lê, quem escreve, quem cura) e token por adaptador, que só escreve com a própria `source` e nos próprios escopos. A autenticação já existe: SSO por OIDC, tokens de serviço e o modo anônimo |
 | Token nos adaptadores | O `graph-receiver` e os CLIs dos adaptadores mandando o token (`INGEST_TOKEN` ou o OIDC do CI) em `Authorization: Bearer` |
 | MCP com login da pessoa | O fluxo de autorização do MCP (OAuth), para um cliente como o Claude Code entrar pelo SSO em vez de usar um token de serviço |
-| Consultas separadas do banco | O Cypher das consultas dividido por ferramenta, o que também deixa uma troca de banco possível |
 
 ## Perguntas em aberto
 

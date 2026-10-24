@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app";
 import { ApiError } from "../src/errors";
+import { neo4jReader } from "../src/query/neo4j";
 import { QueryService } from "../src/query/QueryService";
 import { resolveRef } from "../src/query/resolveRef";
 import { compareVersions, parseRange, satisfies } from "../src/query/versions";
@@ -389,9 +390,9 @@ describe("consultas", () => {
     await rejects(q.componentGet("component:nao-existe"), 404);
     await rejects(q.componentGet("nao-existe"), 404);
     // "credito" é o último segmento de domain:credito e de group:credito: ambíguo entre os dois tipos.
-    const err = await rejects(db.readTx((tx) => resolveRef(tx, "credito", ["Domain", "Group"])), 409);
+    const err = await rejects(db.readTx((tx) => resolveRef(neo4jReader(tx), "credito", ["Domain", "Group"])), 409);
     expect(err.details).toEqual({ candidates: [{ key: K.domain, name: "Crédito" }, { key: K.dept, name: "Crédito" }] });
-    expect((await db.readTx((tx) => resolveRef(tx, "credito", ["Group"]))).key).toBe(K.dept);
+    expect((await db.readTx((tx) => resolveRef(neo4jReader(tx), "credito", ["Group"]))).key).toBe(K.dept);
     await rejects(q.libraryUsage(K.platform, { versionRange: "abc" }), 422);
   });
 });

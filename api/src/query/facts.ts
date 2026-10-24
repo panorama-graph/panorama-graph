@@ -28,9 +28,6 @@ export type Edge = {
   facts: Fact[];
 };
 
-/** Projeção Cypher de uma ponta. */
-export const nodeRef = (v: string) => `{key: ${v}.key, type: ${v}.type, name: ${v}.name, kind: ${v}.kind, version: ${v}.version}`;
-
 /** A versão do nó, quando há: a da interface (Api, Topic). A do componente implantado vem depois, de `stampVersions`. */
 export function toNodeRef(raw: Record<string, unknown>): NodeRef {
   const ref: NodeRef = { key: raw.key as string, type: raw.type as string };
