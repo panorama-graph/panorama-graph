@@ -58,7 +58,7 @@ Regras que a API aplica, todas com `422` para o retrato inteiro:
 
 - **Evidência em todo fato:** a do item, a do `evidenceBase` ou as duas concatenadas. A evidência diz onde o fato foi visto, para quem consulta conferir: `repo@sha:caminho`, a URL do registro, o objeto no cluster.
 - **Propriedades dentro de `props`**, só as do tipo ([MODELO.md](MODELO.md#nós-relações-e-valores-fixos)), com o tipo e, quando há lista fechada, um dos valores aceitos. Uma propriedade com `null` é ignorada. Os campos de proveniência (`source`, `evidence`, `state`, `status`, `observedAt` e os demais) não podem ser propriedades.
-- **`state` é do retrato:** todas as afirmações da carga ficam com ele. `confirmed` é recusado (`400`): só uma pessoa confirma. Um adaptador que lê uma fonte determinística omite o campo; uma carga feita por agente de IA manda `inferred`.
+- **`state` é do retrato:** todas as afirmações da carga ficam com ele. `confirmed` é recusado (`400`): só uma pessoa confirma. O estado é de quem decidiu os fatos: o que uma ferramenta determinística gerou é `observed`, mesmo quando um agente de IA a roda; o que o agente decidiu lendo o código é `inferred`.
 - **Sem repetição:** o mesmo nó duas vezes, ou a mesma relação (mesmo tipo, mesmas pontas e mesmas propriedades de identidade) duas vezes, recusa o retrato.
 - **Relação pode apontar para nó que ninguém declarou.** Ele é criado como referenciado, sem afirmação, até alguma fonte declará-lo. A ordem das cargas entre fontes não importa.
 

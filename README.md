@@ -78,7 +78,7 @@ A API nunca lê uma fonte. Entre cada fonte e a API há um adaptador, que lê a 
 | Build de cada componente | Repositório, stack, bibliotecas, APIs e endpoints com contrato, eventos publicados e consumidos, APIs consumidas, datasets lidos e escritos | Artefatos do build (manifesto, SBOM, OpenAPI, AsyncAPI, clientes HTTP, acesso a dados, Pact), publicados pelo plugin Gradle ou pelo `graph-publish` no pipeline |
 | Implantações | O que roda em cada ambiente, em que versão e commit | Cluster, pelo `graph-deployments` |
 | Infraestrutura e rotas | Ambientes, bancos, brokers, gateways, rotas de entrada | Inventário da plataforma e manifestos de ingress, por adaptador próprio ou carga em YAML |
-| O que ainda não tem adaptador | Qualquer assunto | Carga em YAML pelo `graph-seed`, ou carga por agente de IA (sempre como `inferred`) |
+| O que ainda não tem adaptador | Qualquer assunto | Carga em YAML pelo `graph-seed`, ou carga por agente de IA (`inferred` quando o agente decide o fato) |
 
 ### Conceitos centrais
 

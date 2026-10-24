@@ -30,7 +30,7 @@ Existem muitas ferramentas que cobrem parte disto (ver [Inspirações](#inspira�
 |---|---|---|
 | **Proveniência por fato** | Todo nó e relação tem fonte, evidência, estado e data. Fato sem proveniência é recusado. | O consumidor principal é um agente que precisa citar. Sem proveniência, o grafo é uma opinião. |
 | **Várias fontes, divergência visível** | Cada fonte faz a sua afirmação; uma não sobrescreve a outra. Atributo que pode divergir vira relação. | Na organização real, o Pact, o Helm, o catálogo e o APM discordam. A discordância é informação. |
-| **Observado, inferido, confirmado** | O determinístico é `observed`; o agêntico só grava `inferred`; só uma pessoa confirma. | A carga agêntica é valiosa, mas não pode virar verdade sozinha (humano no controle). |
+| **Observado, inferido, confirmado** | O determinístico é `observed`; o que um agente decide grava `inferred`; só uma pessoa confirma. | A carga agêntica é valiosa, mas não pode virar verdade sozinha (humano no controle). |
 | **Lógico separado do físico** | `CONSUMES` é a dependência; `ROUTES` e `REACHES_VIA` são o caminho da rede. | Um gateway no meio não pode esconder quem realmente depende de quem. |
 | **Retrato atual que se corrige sozinho** | Carga por retrato de fonte e escopo; o que some vira `stale`. | Grafo que só cresce apodrece, e passa a mentir com confiança. |
 | **Feito para agentes** | Consulta por MCP, respostas pequenas e com a proveniência, `graph_query` só de leitura. | Os portais existentes foram feitos para pessoas numa tela. |
