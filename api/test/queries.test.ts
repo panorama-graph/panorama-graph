@@ -131,6 +131,28 @@ describe("Consultas por REST", () => {
     expect(refused.statusCode).toBe(403);
   });
 
+  test("a curadoria tem CORS: quem decide é a pessoa no console", async () => {
+    for (const url of ["/v1/curation/confirm", "/v1/curation/reject", "/v1/curation/abc/revoke"]) {
+      const preflight = await app.inject({ method: "OPTIONS", url, headers: { origin: ORIGIN, "access-control-request-method": "POST" } });
+      expect(preflight.statusCode).toBe(204);
+      expect(preflight.headers["access-control-allow-origin"]).toBe(ORIGIN);
+      expect(preflight.headers["access-control-allow-credentials"]).toBe("true");
+    }
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/curation/confirm",
+      headers: { origin: ORIGIN },
+      payload: { node: K.pca, reason: "conferido" },
+    });
+    expect(res.headers["access-control-allow-origin"]).toBe(ORIGIN);
+    const refused = await app.inject({
+      method: "OPTIONS",
+      url: "/v1/curation/confirm",
+      headers: { origin: "http://outra.exemplo", "access-control-request-method": "POST" },
+    });
+    expect(refused.statusCode).toBe(403);
+  });
+
   test("ingestão e MCP continuam sem CORS", async () => {
     const res = await app.inject({ method: "GET", url: "/v1/schema", headers: { origin: ORIGIN } });
     expect(res.headers["access-control-allow-origin"]).toBeUndefined();

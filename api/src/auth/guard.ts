@@ -156,6 +156,25 @@ export function installAuth(app: FastifyInstance, auth: Auth): void {
   });
 }
 
+/**
+ * Libera as rotas do plugin para o console (CORS com credenciais, para as origens de `CORS_ORIGINS`) e responde ao
+ * preflight do navegador em `url`: 204 para essas origens, 403 para as demais.
+ */
+export function allowCors(app: FastifyInstance, url: string): void {
+  app.addHook("onRoute", (route) => {
+    route.config = { ...route.config, cors: true };
+  });
+  app.options(url, { schema: { hide: true } }, async (_req, reply) => {
+    if (!reply.getHeader("access-control-allow-origin")) throw new ApiError(403, "Origem não permitida");
+    return reply
+      .code(204)
+      .header("access-control-allow-methods", "POST")
+      .header("access-control-allow-headers", "content-type, authorization")
+      .header("access-control-max-age", "600")
+      .send();
+  });
+}
+
 function unauthorized(message: string): ApiError {
   return new ApiError(401, message, undefined, "unauthorized");
 }

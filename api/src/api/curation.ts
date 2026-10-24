@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { CurationService, CurationTarget } from "../graph/CurationService";
+import { allowCors } from "../auth/guard";
 import { ANONYMOUS } from "../auth/identity";
 import { RELATION_TYPE_NAMES, type RelationType } from "../model/model";
 
@@ -37,11 +38,12 @@ const targetOf = (b: CurationBody): CurationTarget => (b.relation ? { relation: 
 
 /**
  * Curadoria: confirmar ou rejeitar um fato inferido, e revogar a decisão. Quem decide é a identidade da requisição,
- * e só uma pessoa decide (a instância anônima conta como uma).
+ * e só uma pessoa decide (a instância anônima conta como uma). Com CORS, porque quem decide é a pessoa no console.
  */
 export function curationRoutes(curation: CurationService) {
   return async (fastify: FastifyInstance) => {
     const app = fastify.withTypeProvider<ZodTypeProvider>();
+    allowCors(fastify, "/curation/*");
 
     app.post(
       "/curation/confirm",

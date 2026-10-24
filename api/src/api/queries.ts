@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { GraphDb } from "../db/neo4j";
+import { allowCors } from "../auth/guard";
 import { ApiError } from "../errors";
 import type { QueryService } from "../query/QueryService";
 import { CONTRACT_POLICY, QUERY_CONTRACT_VERSION, toolContract } from "../query/contract";
@@ -17,27 +18,16 @@ import { queryTools, runQueryTool, toolDescription } from "../query/tools";
  * para a substituta.
  *
  * CORS só nestas rotas (`config.cors`, aplicado pelo guarda da autenticação), para as origens de `CORS_ORIGINS`
- * (o console e, por exemplo, uma tela que mostra a consulta citada por um agente). Ingestão e MCP continuam sem CORS.
+ * (o console e, por exemplo, uma tela que mostra a consulta citada por um agente). Curadoria também tem; ingestão e
+ * MCP continuam sem CORS.
  */
 export function queryRoutes(queries: QueryService, db: GraphDb) {
   return async (fastify: FastifyInstance) => {
     const app = fastify.withTypeProvider<ZodTypeProvider>();
 
-    app.addHook("onRoute", (route) => {
-      route.config = { ...route.config, cors: true };
-    });
+    allowCors(fastify, "/queries/:tool");
     app.addHook("onRequest", async (_req, reply) => {
       reply.header("query-contract-version", String(QUERY_CONTRACT_VERSION));
-    });
-
-    app.options("/queries/:tool", { schema: { hide: true } }, async (req, reply) => {
-      if (!reply.getHeader("access-control-allow-origin")) throw new ApiError(403, "Origem não permitida");
-      return reply
-        .code(204)
-        .header("access-control-allow-methods", "POST")
-        .header("access-control-allow-headers", "content-type, authorization")
-        .header("access-control-max-age", "600")
-        .send();
     });
 
     const tools = queryTools(queries, db);
