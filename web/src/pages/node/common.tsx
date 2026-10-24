@@ -8,11 +8,13 @@ import { PageHeader, Section } from "@/components/Section";
 import { FactsBadge } from "@/components/FactsBadge";
 import { EdgeList } from "@/components/EdgeList";
 import { QueryView } from "@/components/QueryView";
+import { IdentityMenu } from "@/components/NodeIdentity";
 
 export const nameOf = (n: NodeView) => displayName({ key: n.key, name: n.props.name as string | undefined });
 
 /**
- * Cabeçalho de um nó: tipo, nome, chave, apelidos, vigência e quem afirmou a existência. `kindLabel` troca o `kind`
+ * Cabeçalho de um nó: tipo, nome, chave, apelidos, vigência, quem afirmou a existência e o menu da identidade (unir,
+ * apelidar). `kindLabel` troca o `kind`
  * no subtítulo do tipo (o grupo mostra o nível).
  */
 export function NodeHeader({ node, extra, kindLabel }: { node: NodeView; extra?: ReactNode; kindLabel?: string }) {
@@ -36,6 +38,7 @@ export function NodeHeader({ node, extra, kindLabel }: { node: NodeView; extra?:
       actions={
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           {extra}
+          <IdentityMenu node={{ key: node.key, type: node.type, name: nameOf(node), referenced: node.referenced }} />
           {node.status === "stale" && <Chip size="small" label="fora do retrato atual" variant="outlined" />}
           {node.referenced ? (
             <Chip size="small" label="só referenciado" variant="outlined" title="Nenhuma fonte declarou este nó: ele existe só como ponta de relação" />

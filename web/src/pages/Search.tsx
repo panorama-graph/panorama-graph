@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Chip, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import { useGraphQuery } from "@/lib/queries";
 import type { FoundNode, NodesFind } from "@/lib/types";
@@ -47,7 +48,8 @@ export function Search() {
   );
 }
 
-export function NodeTable({ nodes, truncated, empty }: { nodes: FoundNode[]; truncated: boolean; empty: string }) {
+/** Os nós achados; `action` acrescenta uma coluna com o que se faz em cada um. */
+export function NodeTable({ nodes, truncated, empty, action }: { nodes: FoundNode[]; truncated: boolean; empty: string; action?: (node: FoundNode) => ReactNode }) {
   if (nodes.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -64,6 +66,7 @@ export function NodeTable({ nodes, truncated, empty }: { nodes: FoundNode[]; tru
             <TableCell>Tipo</TableCell>
             <TableCell>Chave</TableCell>
             <TableCell>Situação</TableCell>
+            {action && <TableCell />}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -92,6 +95,7 @@ export function NodeTable({ nodes, truncated, empty }: { nodes: FoundNode[]; tru
                 {n.referenced && <Chip size="small" variant="outlined" label="só referenciado" sx={{ mr: 0.5 }} />}
                 {n.status === "stale" && <Chip size="small" variant="outlined" label="fora do retrato atual" />}
               </TableCell>
+              {action && <TableCell align="right">{action(n)}</TableCell>}
             </TableRow>
           ))}
         </TableBody>

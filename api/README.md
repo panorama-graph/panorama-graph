@@ -69,8 +69,8 @@ O modelo (tipos de nó e de relação, pares válidos, formato das chaves) está
 |---|---|
 | `POST /v1/ingest` | Carga por retrato de uma `source` e um `scope`. Grava o que a fonte viu e marca como `stale` o que ela deixou de afirmar no mesmo escopo. |
 | `POST /v1/scopes/retire` | Aposenta um escopo em todas as fontes: para o que deixou de existir e cujas fontes não vão mais publicar (ex.: componente removido, com o repositório excluído). Cada fonte que carregou no escopo recebe o equivalente a um retrato vazio, e o que ela afirmava vira `stale`. Grava quem aposentou, o motivo e a evidência. |
-| `POST /v1/nodes/{key}/aliases` | Registra um apelido (chave URL-encoded). Cargas com o apelido caem no nó canônico. |
-| `POST /v1/nodes/merge` | Une dois nós do mesmo tipo: move as afirmações, o nó que some vira apelido, e a união é registrada. |
+| `POST /v1/nodes/{key}/aliases` | Registra um apelido (chave URL-encoded). Cargas com o apelido caem no nó canônico. Fica registrado quem pediu (a identidade da requisição). |
+| `POST /v1/nodes/merge` | Une dois nós do mesmo tipo: move as afirmações, o nó que some vira apelido, e a união é registrada em nome de quem pediu (a identidade da requisição; o `actor` do corpo é obsoleto e ignorado). Só uma pessoa une: token de serviço dá `403`. |
 | `POST /v1/curation/confirm` | Uma pessoa confirma um fato inferido (`relation` com `type`, `from`, `to` e, se houver, `identity`; ou `node`), com o motivo. Cria uma afirmação `confirmed` da fonte `curadoria`, num escopo só dela: continua mesmo que o agente deixe de afirmar. Fato só observado dá `409` (não há o que confirmar). |
 | `POST /v1/curation/reject` | Uma pessoa rejeita um fato inferido, com o motivo. As afirmações inferidas dele saem do retrato, inclusive as que uma carga trouxer depois; com `includeStale`, aparecem com `rejected`. Fato observado dá `409`: corrige-se na fonte. |
 | `POST /v1/curation/{id}/revoke` | Revoga uma confirmação (a afirmação da curadoria vira `stale`) ou uma rejeição (as inferidas voltam). |

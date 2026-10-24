@@ -27,7 +27,7 @@ Console visual do [panorama-graph-api](../api/README.md). Mostra o grafo da arqu
 | Fontes e cargas (`/fontes`) | `sources_status`: cargas recentes, no topo (só as que mudaram algo, com `changedOnly`; "Exibir cargas sem mudança", `?todas=1`, traz as demais), cobertura por tipo de fato e escopos de cada fonte com o último retrato |
 | Carga (`/cargas/:id`) | `load_get`: o que a carga mudou, em grafo e em lista, com o confirmar e o rejeitar dos fatos inferidos (`/v1/curation`) |
 | Divergências (`/divergencias`) | `fact_divergences`: onde as fontes discordam |
-| Nós referenciados (`/referenciados`) | `nodes_find` com `referencedOnly`: nós que nenhuma fonte declarou |
+| Nós referenciados (`/referenciados`) | `nodes_find` com `referencedOnly`: nós que nenhuma fonte declarou. Cada um tem o Unir, que o junta ao nó que ele deveria ser (`POST /v1/nodes/merge`) |
 
 Em toda relação, o selo de fontes abre as afirmações: fonte, estado (observado, inferido, confirmado), vigência, escopo, evidência (com link), datas e propriedades, com as fontes que discordam lado a lado. "Incluir o que sumiu" (`?stale=1`) mostra também o que as fontes deixaram de afirmar. Cada tela mostra a consulta feita, para refazê-la pelo MCP.
 

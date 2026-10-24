@@ -29,6 +29,9 @@ export type AuthSession = z.infer<typeof authSessionSchema>;
 
 export const ANONYMOUS: Identity = { kind: "anonymous", subject: "anonymous", name: "Anônimo", groups: [] };
 
+/** Como a identidade aparece no que ela decidiu: o nome, ou o `sub` se o provedor não mandou nome. */
+export const who = (identity: Identity) => identity.name || identity.subject;
+
 export const INGEST_TOKEN_IDENTITY: Identity = { kind: "service", subject: "ingest-token", name: "Token de ingestão", groups: [] };
 
 /** Os grupos de um conjunto de claims: lista de textos, texto único ou nada. */

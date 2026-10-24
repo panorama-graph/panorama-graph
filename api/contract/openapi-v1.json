@@ -6484,15 +6484,13 @@
           },
           "actor": {
             "type": "string",
-            "minLength": 1,
-            "description": "Quem pediu a união"
+            "description": "Obsoleto e ignorado: quem pede a união é a identidade da requisição"
           }
         },
         "required": [
           "from",
           "into",
-          "reason",
-          "actor"
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -6507,6 +6505,10 @@
           },
           "into": {
             "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "description": "Quem pediu a união: a identidade da requisição"
           },
           "relations": {
             "type": "object",
@@ -6551,6 +6553,7 @@
           "mergeId",
           "from",
           "into",
+          "actor",
           "relations",
           "claims",
           "aliases"
@@ -7495,7 +7498,7 @@
     },
     "/v1/nodes/merge": {
       "post": {
-        "summary": "Une dois nós do mesmo tipo (auditado)",
+        "summary": "Une dois nós do mesmo tipo, em nome de quem pede (auditado; só uma pessoa une)",
         "tags": [
           "identidade"
         ],

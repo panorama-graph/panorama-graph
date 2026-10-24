@@ -1781,13 +1781,15 @@ export type components = {
             /** @description Nó que permanece */
             into: string;
             reason: string;
-            /** @description Quem pediu a união */
-            actor: string;
+            /** @description Obsoleto e ignorado: quem pede a união é a identidade da requisição */
+            actor?: string;
         };
         MergeResult: {
             mergeId: string;
             from: string;
             into: string;
+            /** @description Quem pediu a união: a identidade da requisição */
+            actor: string;
             relations: {
                 moved: number;
                 deduplicated: number;

@@ -1,4 +1,5 @@
 import type { ManagedTransaction } from "neo4j-driver";
+import { who, type Identity } from "../auth/identity";
 import { ensureConstraints } from "../db/constraints";
 import type { GraphDb } from "../db/neo4j";
 import { ApiError } from "../errors";
@@ -14,6 +15,7 @@ export type MergeResult = {
   mergeId: string;
   from: string;
   into: string;
+  actor: string;
   relations: { moved: number; deduplicated: number };
   claims: { moved: number; deduplicated: number };
   aliases: string[];
@@ -23,11 +25,14 @@ type RelRow = { eid: string; props: Record<string, unknown>; from: string; to: s
 
 const NODE_META = new Set(["key", "type", "createdAt", "status"]);
 
+/** Quem pediu, como fica no apelido e na união. */
+const byProps = (identity: Identity) => ({ by: who(identity), bySubject: identity.subject, byKind: identity.kind });
+
 /** Identidade dos nós: apelidos e união auditada. */
 export class NodeService {
   constructor(private readonly db: GraphDb) {}
 
-  async addAlias(key: string, alias: string, reason?: string): Promise<AliasResult> {
+  async addAlias(key: string, alias: string, reason: string | undefined, identity: Identity): Promise<AliasResult> {
     const a = checkKey(alias);
     if (!a.ok) throw new ApiError(422, `Apelido inválido: ${a.error}`);
     await ensureConstraints(this.db);
@@ -53,8 +58,8 @@ export class NodeService {
 
       await tx.run(
         `MATCH (n:Node {key: $key})
-         CREATE (:Alias {key: $alias, reason: $reason, createdAt: $now})-[:ALIAS_OF]->(n)`,
-        { key: canonical, alias, reason: reason ?? null, now: new Date().toISOString() },
+         CREATE (:Alias {key: $alias, reason: $reason, createdAt: $now, by: $by, bySubject: $bySubject, byKind: $byKind})-[:ALIAS_OF]->(n)`,
+        { key: canonical, alias, reason: reason ?? null, now: new Date().toISOString(), ...byProps(identity) },
       );
       return { key: canonical, alias, created: true };
     });
@@ -63,10 +68,12 @@ export class NodeService {
   /**
    * Une `from` em `into`: move afirmações de nó e de relação, resolve colisões pela afirmação mais recente,
    * completa propriedades que faltam em `into`, transforma `from` e seus apelidos em apelidos de `into`,
-   * apaga `from` e registra a união.
+   * apaga `from` e registra a união, com quem a pediu. Só uma pessoa une: um token de serviço recebe 403.
    */
-  async merge(fromKey: string, intoKey: string, reason: string, actor: string): Promise<MergeResult> {
+  async merge(fromKey: string, intoKey: string, reason: string, identity: Identity): Promise<MergeResult> {
+    if (identity.kind === "service") throw new ApiError(403, "Só uma pessoa une nós: entre com a sua sessão");
     await ensureConstraints(this.db);
+    const actor = who(identity);
     const mergeId = crypto.randomUUID();
 
     return this.db.writeTx(async (tx) => {
@@ -112,9 +119,9 @@ export class NodeService {
          WITH DISTINCT f, i
          DETACH DELETE f
          WITH i
-         CREATE (:Alias {key: $from, reason: $aliasReason, createdAt: $now})-[:ALIAS_OF]->(i)
-         CREATE (:Merge {id: $mergeId, from: $from, into: $into, reason: $reason, actor: $actor, at: $now,
-                         summary: $summary})-[:MERGED_INTO]->(i)`,
+         CREATE (:Alias {key: $from, reason: $aliasReason, createdAt: $now, by: $by, bySubject: $bySubject, byKind: $byKind})-[:ALIAS_OF]->(i)
+         CREATE (:Merge {id: $mergeId, from: $from, into: $into, reason: $reason, actor: $by, actorSubject: $bySubject,
+                         actorKind: $byKind, at: $now, summary: $summary})-[:MERGED_INTO]->(i)`,
         {
           from,
           into,
@@ -122,14 +129,14 @@ export class NodeService {
           now,
           mergeId,
           reason,
-          actor,
+          ...byProps(identity),
           aliasReason: `união em ${into}: ${reason}`,
           summary: JSON.stringify({ relations, claims }),
         },
       );
 
       await refreshNodeStatus(tx, [into]);
-      return { mergeId, from, into, relations, claims, aliases: [from, ...aliases] };
+      return { mergeId, from, into, actor, relations, claims, aliases: [from, ...aliases] };
     });
   }
 

@@ -1,4 +1,13 @@
-import { PanoramaGraphClient, PanoramaGraphError, type AuthSession, type Curation, type CurationRequest, type QueryName } from "@panorama-graph/sdk";
+import {
+  PanoramaGraphClient,
+  PanoramaGraphError,
+  type AliasResult,
+  type AuthSession,
+  type Curation,
+  type CurationRequest,
+  type MergeResult,
+  type QueryName,
+} from "@panorama-graph/sdk";
 
 /**
  * Cliente das consultas do grafo: `POST /v1/queries/<ferramenta>`, as mesmas que os agentes chamam pelo MCP, com os
@@ -55,6 +64,24 @@ export async function curate(kind: "confirm" | "reject", req: CurationRequest): 
 export async function revokeCuration(id: string, reason: string): Promise<Curation> {
   try {
     return await client.revoke(id, reason);
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/** Une `from` em `into`: `from` deixa de existir e vira apelido de `into`, em nome de quem está na sessão. */
+export async function mergeNodes(from: string, into: string, reason: string): Promise<MergeResult> {
+  try {
+    return await client.merge({ from, into, reason });
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/** Registra outra chave para o nó, em nome de quem está na sessão. */
+export async function addAlias(key: string, alias: string, reason: string): Promise<AliasResult> {
+  try {
+    return await client.addAlias(key, alias, reason);
   } catch (e) {
     throw graphError(e);
   }

@@ -127,12 +127,15 @@ export class PanoramaGraphClient {
     return `${this.base}/auth/logout?returnTo=${encodeURIComponent(returnTo)}`;
   }
 
-  /** Registra um apelido para o nó. */
+  /** Registra um apelido para o nó, em nome de quem faz a requisição. */
   addAlias(key: string, alias: string, reason?: string): Promise<AliasResult> {
     return this.request("POST", `/nodes/${encodeURIComponent(key)}/aliases`, { alias, ...(reason ? { reason } : {}) });
   }
 
-  /** Une dois nós do mesmo tipo: `from` vira apelido de `into`. */
+  /**
+   * Une dois nós do mesmo tipo: `from` vira apelido de `into`, em nome de quem faz a requisição (o `actor` do pedido é
+   * ignorado). Só uma pessoa une: com token de serviço, a API responde `forbidden`.
+   */
   merge(req: MergeRequest): Promise<MergeResult> {
     return this.request("POST", "/nodes/merge", req);
   }

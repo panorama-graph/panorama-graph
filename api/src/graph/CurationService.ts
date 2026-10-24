@@ -1,5 +1,5 @@
 import type { ManagedTransaction } from "neo4j-driver";
-import type { Identity } from "../auth/identity";
+import { who, type Identity } from "../auth/identity";
 import { ensureConstraints } from "../db/constraints";
 import type { GraphDb } from "../db/neo4j";
 import { ApiError } from "../errors";
@@ -34,8 +34,6 @@ export type Curation = {
 type Resolved =
   | { kind: "relation"; type: RelationType; from: string; to: string; identity: Record<string, Identifier | null> }
   | { kind: "node"; key: string };
-
-const who = (identity: Identity) => identity.name || identity.subject;
 
 /** As propriedades de identidade da relação ficam na decisão como `id_<propriedade>`, para casar com as afirmações. */
 const identityProp = (p: string) => `id_${p}`;

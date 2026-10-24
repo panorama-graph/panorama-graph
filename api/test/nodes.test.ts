@@ -22,7 +22,7 @@ const ingest = (body: Record<string, unknown>) =>
 const alias = (key: string, alias: string) =>
   app.inject({ method: "POST", url: `/v1/nodes/${encodeURIComponent(key)}/aliases`, payload: { alias, reason: "nome antigo" } });
 const merge = (from: string, into: string) =>
-  app.inject({ method: "POST", url: "/v1/nodes/merge", payload: { from, into, reason: "mesmo serviço", actor: "claude" } });
+  app.inject({ method: "POST", url: "/v1/nodes/merge", payload: { from, into, reason: "mesmo serviço" } });
 
 const PCA = "component:product-catalog-api";
 const OLD = "component:product-catalog";
@@ -102,7 +102,8 @@ describe("união", () => {
 
     const res = await merge(OLD, PCA);
     expect(res.statusCode).toBe(200);
-    const body = res.json<{ relations: { moved: number }; claims: { moved: number }; aliases: string[] }>();
+    const body = res.json<{ actor: string; relations: { moved: number }; claims: { moved: number }; aliases: string[] }>();
+    expect(body.actor).toBe("Anônimo");
     expect(body.relations.moved).toBe(1);
     expect(body.claims.moved).toBe(1);
     expect(body.aliases).toEqual([OLD]);
@@ -113,8 +114,8 @@ describe("união", () => {
     expect(n.props).toMatchObject({ name: "product-catalog-api", description: "Catálogo de produtos" });
     expect(n.out).toContain("PROVIDES>api:product-catalog-api/http@pact-broker");
 
-    const audit = await db.read(`MATCH (m:Merge)-[:MERGED_INTO]->(:Node {key: $key}) RETURN m.from AS from, m.actor AS actor`, { key: PCA });
-    expect(audit.records[0].toObject()).toEqual({ from: OLD, actor: "claude" });
+    const audit = await db.read(`MATCH (m:Merge)-[:MERGED_INTO]->(:Node {key: $key}) RETURN m.from AS from, m.actor AS actor, m.actorKind AS kind`, { key: PCA });
+    expect(audit.records[0].toObject()).toEqual({ from: OLD, actor: "Anônimo", kind: "anonymous" });
 
     // A próxima carga com o nome antigo mantém a mesma afirmação.
     const again = (await pactLoad()).json<{ counts: { relations: { unchanged: number; created: number } } }>();
@@ -138,5 +139,41 @@ describe("união", () => {
     expect((await merge(PCA, "repo:gitlab/acme/credito/product-catalog-api")).statusCode).toBe(422);
     expect((await merge(OLD, PCA)).statusCode).toBe(422);
     expect((await merge("component:nao-existe", PCA)).statusCode).toBe(404);
+  });
+
+  test("quem pede é a identidade da requisição: o actor do corpo é ignorado, e um token de serviço não une", async () => {
+    await seedGitlab();
+    await ingest({ source: "service-config", evidenceBase: "helm:", nodes: [{ key: OLD, type: "Component", props: {} }] });
+    const old = await app.inject({ method: "POST", url: "/v1/nodes/merge", payload: { from: OLD, into: PCA, reason: "x", actor: "outra pessoa" } });
+    expect(old.json<{ actor: string }>()).toMatchObject({ actor: "Anônimo" });
+
+    const withToken = await buildApp({ db, logger: silentLogger, auth: { ingestToken: "segredo" } });
+    try {
+      const headers = { authorization: "Bearer segredo" };
+      await withToken.inject({ method: "POST", url: "/v1/ingest", headers, payload: { source: "x", observedAt: nextTime(), evidenceBase: "x:", nodes: [{ key: "component:b", type: "Component", props: {} }] } });
+      const res = await withToken.inject({ method: "POST", url: "/v1/nodes/merge", headers, payload: { from: "component:b", into: PCA, reason: "x" } });
+      expect(res.statusCode).toBe(403);
+      // O apelido não é decisão: o serviço registra, e fica em nome dele.
+      const a = await withToken.inject({ method: "POST", url: `/v1/nodes/${encodeURIComponent(PCA)}/aliases`, headers, payload: { alias: "component:pca" } });
+      expect(a.statusCode).toBe(201);
+    } finally {
+      await withToken.close();
+    }
+    const { records } = await db.read(`MATCH (a:Alias {key: "component:pca"}) RETURN a.by AS by, a.byKind AS kind`);
+    expect(records[0].toObject()).toEqual({ by: "Token de ingestão", kind: "service" });
+  });
+
+  test("a união e os apelidos têm CORS: quem decide é a pessoa no console", async () => {
+    const ORIGIN = "http://localhost:5173";
+    const cors = await buildApp({ db, logger: silentLogger, corsOrigins: [ORIGIN] });
+    try {
+      for (const url of ["/v1/nodes/merge", `/v1/nodes/${encodeURIComponent(PCA)}/aliases`]) {
+        const preflight = await cors.inject({ method: "OPTIONS", url, headers: { origin: ORIGIN, "access-control-request-method": "POST" } });
+        expect(preflight.statusCode).toBe(204);
+        expect(preflight.headers["access-control-allow-origin"]).toBe(ORIGIN);
+      }
+    } finally {
+      await cors.close();
+    }
   });
 });
