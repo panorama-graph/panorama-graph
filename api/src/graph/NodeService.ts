@@ -25,10 +25,10 @@ type RelRow = { eid: string; props: Record<string, unknown>; from: string; to: s
 
 const NODE_META = new Set(["key", "type", "createdAt", "status"]);
 
-/** Quem pediu, como fica no apelido e na união. */
+/** Quem pediu, como fica no apelido e na mescla. */
 const byProps = (identity: Identity) => ({ by: who(identity), bySubject: identity.subject, byKind: identity.kind });
 
-/** Identidade dos nós: apelidos e união auditada. */
+/** Identidade dos nós: apelidos e mescla auditada. */
 export class NodeService {
   constructor(private readonly db: GraphDb) {}
 
@@ -66,12 +66,12 @@ export class NodeService {
   }
 
   /**
-   * Une `from` em `into`: move afirmações de nó e de relação, resolve colisões pela afirmação mais recente,
+   * Mescla `from` em `into`: move afirmações de nó e de relação, resolve colisões pela afirmação mais recente,
    * completa propriedades que faltam em `into`, transforma `from` e seus apelidos em apelidos de `into`,
-   * apaga `from` e registra a união, com quem a pediu. Só uma pessoa une: um token de serviço recebe 403.
+   * apaga `from` e registra a mescla, com quem a pediu. Só uma pessoa mescla: um token de serviço recebe 403.
    */
   async merge(fromKey: string, intoKey: string, reason: string, identity: Identity): Promise<MergeResult> {
-    if (identity.kind === "service") throw new ApiError(403, "Só uma pessoa une nós: entre com a sua sessão");
+    if (identity.kind === "service") throw new ApiError(403, "Só uma pessoa mescla nós: entre com a sua sessão");
     await ensureConstraints(this.db);
     const actor = who(identity);
     const mergeId = crypto.randomUUID();
@@ -83,7 +83,7 @@ export class NodeService {
       const ft = checkKey(from);
       const it = checkKey(into);
       if (!ft.ok || !it.ok || ft.type !== it.type) {
-        throw new ApiError(422, `Só nós do mesmo tipo podem ser unidos ("${from}" e "${into}")`);
+        throw new ApiError(422, `Só nós do mesmo tipo podem ser mesclados ("${from}" e "${into}")`);
       }
 
       const relations = { moved: 0, deduplicated: 0 };
@@ -130,7 +130,7 @@ export class NodeService {
           mergeId,
           reason,
           ...byProps(identity),
-          aliasReason: `união em ${into}: ${reason}`,
+          aliasReason: `mescla em ${into}: ${reason}`,
           summary: JSON.stringify({ relations, claims }),
         },
       );

@@ -158,7 +158,7 @@ describe("curadoria", () => {
     }
   });
 
-  test("a união de nós leva a rejeição para o nó que fica", async () => {
+  test("a mescla de nós leva a rejeição para o nó que fica", async () => {
     await build();
     await agent();
     await post("/curation/reject", { ...publishes, reason: "código morto" });

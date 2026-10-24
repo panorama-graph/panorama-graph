@@ -195,7 +195,7 @@ A fonte que sabe a versão a declara: o OpenAPI e o AsyncAPI pela extensão `x-p
 
 No versionamento na infraestrutura, o código não sabe da versão: o nome de serviço continua sem ela (`spring.application.name: servico-xpto`), e a API que o build publica é a do código (`api:servico-xpto/http`), com os endpoints. As versões expostas não têm endpoints próprios: o cliente chama os do código (`endpoint:servico-xpto/GET /products`), e `api_consumers` os encontra pelo `VERSION_OF`.
 
-Uma chave diferente para a mesma coisa vira um nó duplicado. Ele se resolve com um apelido (`POST /v1/nodes/{key}/aliases`) ou com a união dos dois (`POST /v1/nodes/merge`), sem recarregar nada.
+Uma chave diferente para a mesma coisa vira um nó duplicado. Ele se resolve com um apelido (`POST /v1/nodes/{key}/aliases`) ou com a mescla dos dois (`POST /v1/nodes/merge`), sem recarregar nada.
 
 ## De onde vem cada fato
 

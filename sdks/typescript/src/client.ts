@@ -133,8 +133,8 @@ export class PanoramaGraphClient {
   }
 
   /**
-   * Une dois nós do mesmo tipo: `from` vira apelido de `into`, em nome de quem faz a requisição (o `actor` do pedido é
-   * ignorado). Só uma pessoa une: com token de serviço, a API responde `forbidden`.
+   * Mescla dois nós do mesmo tipo: `from` vira apelido de `into`, em nome de quem faz a requisição (o `actor` do pedido é
+   * ignorado). Só uma pessoa mescla: com token de serviço, a API responde `forbidden`.
    */
   merge(req: MergeRequest): Promise<MergeResult> {
     return this.request("POST", "/nodes/merge", req);

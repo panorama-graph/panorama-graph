@@ -12,13 +12,13 @@ export const mergeBodySchema = z
     from: z.string().min(1).describe("Nó que deixa de existir e vira apelido"),
     into: z.string().min(1).describe("Nó que permanece"),
     reason: z.string().min(1),
-    actor: z.string().optional().describe("Obsoleto e ignorado: quem pede a união é a identidade da requisição"),
+    actor: z.string().optional().describe("Obsoleto e ignorado: quem pede a mescla é a identidade da requisição"),
   })
   .strict();
 
 /**
- * Identidade dos nós: apelidos e união. Quem pede é a identidade da requisição, registrada no apelido e na união; só
- * uma pessoa une nós. Com CORS, porque a pessoa faz isso pelo console.
+ * Identidade dos nós: apelidos e mescla. Quem pede é a identidade da requisição, registrada no apelido e na mescla;
+ * só uma pessoa mescla nós. Com CORS, porque a pessoa faz isso pelo console.
  */
 export function nodeRoutes(nodes: NodeService) {
   return async (fastify: FastifyInstance) => {
@@ -46,7 +46,7 @@ export function nodeRoutes(nodes: NodeService) {
       {
         schema: {
           tags: ["identidade"],
-          summary: "Une dois nós do mesmo tipo, em nome de quem pede (auditado; só uma pessoa une)",
+          summary: "Mescla dois nós do mesmo tipo, em nome de quem pede (auditado; só uma pessoa mescla)",
           body: mergeBodySchema,
         },
       },

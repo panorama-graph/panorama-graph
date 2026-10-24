@@ -68,7 +68,7 @@ export const mergeResultSchema = z.object({
   mergeId: z.string(),
   from: z.string(),
   into: z.string(),
-  actor: z.string().describe("Quem pediu a união: a identidade da requisição"),
+  actor: z.string().describe("Quem pediu a mescla: a identidade da requisição"),
   relations: moved,
   claims: moved,
   aliases: z.array(z.string()),

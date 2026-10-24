@@ -13,7 +13,7 @@ import { IdentityMenu } from "@/components/NodeIdentity";
 export const nameOf = (n: NodeView) => displayName({ key: n.key, name: n.props.name as string | undefined });
 
 /**
- * Cabeçalho de um nó: tipo, nome, chave, apelidos, vigência, quem afirmou a existência e o menu da identidade (unir,
+ * Cabeçalho de um nó: tipo, nome, chave, apelidos, vigência, quem afirmou a existência e o menu da identidade (mesclar,
  * apelidar). `kindLabel` troca o `kind`
  * no subtítulo do tipo (o grupo mostra o nível).
  */

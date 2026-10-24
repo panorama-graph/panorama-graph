@@ -13,7 +13,7 @@ export const NODE_STATUS_CYPHER = `
       OR exists { MATCH (n)-[r]-() WHERE r.status = 'current' AND r.revision IS NULL AND r.rejectedBy IS NULL }
     THEN 'current' ELSE 'stale' END`;
 
-/** Recalcula a vigência dos nós informados (os que uma carga ou uma união tocou). */
+/** Recalcula a vigência dos nós informados (os que uma carga ou uma mescla tocou). */
 export async function refreshNodeStatus(tx: ManagedTransaction, keys: Iterable<string>): Promise<void> {
   const list = [...new Set(keys)];
   if (list.length === 0) return;

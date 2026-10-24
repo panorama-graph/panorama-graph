@@ -6484,7 +6484,7 @@
           },
           "actor": {
             "type": "string",
-            "description": "Obsoleto e ignorado: quem pede a união é a identidade da requisição"
+            "description": "Obsoleto e ignorado: quem pede a mescla é a identidade da requisição"
           }
         },
         "required": [
@@ -6508,7 +6508,7 @@
           },
           "actor": {
             "type": "string",
-            "description": "Quem pediu a união: a identidade da requisição"
+            "description": "Quem pediu a mescla: a identidade da requisição"
           },
           "relations": {
             "type": "object",
@@ -7498,7 +7498,7 @@
     },
     "/v1/nodes/merge": {
       "post": {
-        "summary": "Une dois nós do mesmo tipo, em nome de quem pede (auditado; só uma pessoa une)",
+        "summary": "Mescla dois nós do mesmo tipo, em nome de quem pede (auditado; só uma pessoa mescla)",
         "tags": [
           "identidade"
         ],

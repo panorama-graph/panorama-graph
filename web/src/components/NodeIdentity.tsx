@@ -26,7 +26,7 @@ import { NodePicker } from "./NodePicker";
 export type IdentityNode = { key: string; type: string; name?: string | null; referenced?: boolean };
 
 /**
- * Corrige a identidade do nó, em nome de quem está na sessão: une a outro nó do mesmo tipo (um deles vira apelido do
+ * Corrige a identidade do nó, em nome de quem está na sessão: mescla com outro nó do mesmo tipo (um deles vira apelido do
  * outro) ou registra outra chave para ele. Aparece no cabeçalho de todo nó.
  */
 export function IdentityMenu({ node }: { node: IdentityNode }) {
@@ -44,7 +44,7 @@ export function IdentityMenu({ node }: { node: IdentityNode }) {
         Identidade
       </Button>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
-        <MenuItem onClick={() => choose("merge")}>Unir a outro nó…</MenuItem>
+        <MenuItem onClick={() => choose("merge")}>Mesclar com outro nó…</MenuItem>
         <MenuItem onClick={() => choose("alias")}>Registrar apelido…</MenuItem>
       </Menu>
       {open === "merge" && (
@@ -63,8 +63,8 @@ export function IdentityMenu({ node }: { node: IdentityNode }) {
 }
 
 /**
- * Une o nó a outro do mesmo tipo. A pessoa escolhe qual fica; o que sai deixa de existir, as relações e as afirmações
- * dele passam para o que fica, e a chave dele vira apelido. `onClose` recebe a chave do nó que ficou, se uniu.
+ * Mescla o nó com outro do mesmo tipo. A pessoa escolhe qual fica; o que sai deixa de existir, as relações e as afirmações
+ * dele passam para o que fica, e a chave dele vira apelido. `onClose` recebe a chave do nó que ficou, se mesclou.
  */
 export function MergeDialog({ node, onClose }: { node: IdentityNode; onClose: (into?: string) => void }) {
   const queryClient = useQueryClient();
@@ -82,7 +82,7 @@ export function MergeDialog({ node, onClose }: { node: IdentityNode; onClose: (i
     setError("");
     try {
       const res = await mergeNodes(from, into, reason.trim());
-      // A união muda o que todas as telas mostram: tudo é relido.
+      // A mescla muda o que todas as telas mostram: tudo é relido.
       await queryClient.invalidateQueries();
       onClose(res.into);
     } catch (e) {
@@ -93,7 +93,7 @@ export function MergeDialog({ node, onClose }: { node: IdentityNode; onClose: (i
 
   return (
     <Dialog open onClose={() => !running && onClose()} fullWidth maxWidth="sm">
-      <DialogTitle>Unir {name} a outro nó</DialogTitle>
+      <DialogTitle>Mesclar {name} com outro nó</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <NodePicker label={`${typeLabel(node.type)} que é o mesmo`} types={[node.type]} exclude={[node.key]} value={other} onChange={setOther} width="100%" />
@@ -104,7 +104,7 @@ export function MergeDialog({ node, onClose }: { node: IdentityNode; onClose: (i
           {other && (
             <Alert severity="info">
               <code>{from}</code> deixa de existir: as relações e as afirmações dele passam para <code>{into}</code>, e as cargas que ainda usarem a
-              chave antiga caem nele. A união fica registrada em seu nome e não se desfaz pela tela.
+              chave antiga caem nele. A mescla fica registrada em seu nome e não se desfaz pela tela.
             </Alert>
           )}
           {error && <Alert severity="error">{error}</Alert>}
@@ -125,7 +125,7 @@ export function MergeDialog({ node, onClose }: { node: IdentityNode; onClose: (i
           Cancelar
         </Button>
         <Button variant="contained" disabled={running || !other || reason.trim() === ""} onClick={submit}>
-          {running ? "Unindo…" : "Unir"}
+          {running ? "Mesclando…" : "Mesclar"}
         </Button>
       </DialogActions>
     </Dialog>
@@ -163,7 +163,7 @@ function AliasDialog({ node, onClose }: { node: IdentityNode; onClose: () => voi
             autoFocus
             fullWidth
             label="Apelido"
-            helperText="Outra chave para este nó: as cargas e as consultas que a usarem caem nele. Se a chave já é de um nó, una os dois."
+            helperText="Outra chave para este nó: as cargas e as consultas que a usarem caem nele. Se a chave já é de um nó, mescle os dois."
             value={alias}
             onChange={(e) => setAlias(e.target.value)}
             slotProps={{ htmlInput: { spellCheck: false, style: { fontFamily: "monospace" } } }}

@@ -89,7 +89,7 @@ describe("apelidos", () => {
   });
 });
 
-describe("união", () => {
+describe("mescla", () => {
   test("move relações e afirmações, vira apelido e é auditada", async () => {
     await seedGitlab();
     await pactLoad();
@@ -122,11 +122,11 @@ describe("união", () => {
     expect(again.counts.relations).toMatchObject({ unchanged: 1, created: 0 });
   });
 
-  test("afirmação repetida depois da união fica só a mais recente", async () => {
+  test("afirmação repetida depois da mescla fica só a mais recente", async () => {
     const rel = (from: string) => ({ type: "PROVIDES", from, to: "api:product-catalog-api/http" });
     await ingest({ source: "openapi", scope: { c: "1" }, evidenceBase: "old:", relations: [rel(OLD)] });
     await ingest({ source: "openapi", scope: { c: "1" }, evidenceBase: "new:", relations: [rel(PCA)] });
-    // A segunda carga deixou a primeira stale; a união junta as duas afirmações da mesma fonte e escopo.
+    // A segunda carga deixou a primeira stale; a mescla junta as duas afirmações da mesma fonte e escopo.
     const res = await merge(OLD, PCA);
     expect(res.json<{ relations: { deduplicated: number } }>().relations.deduplicated).toBe(1);
     const { records } = await db.read(`MATCH (:Node {key: $key})-[r:PROVIDES]->() RETURN r.evidence AS e, r.status AS s`, { key: PCA });
@@ -141,7 +141,7 @@ describe("união", () => {
     expect((await merge("component:nao-existe", PCA)).statusCode).toBe(404);
   });
 
-  test("quem pede é a identidade da requisição: o actor do corpo é ignorado, e um token de serviço não une", async () => {
+  test("quem pede é a identidade da requisição: o actor do corpo é ignorado, e um token de serviço não mescla", async () => {
     await seedGitlab();
     await ingest({ source: "service-config", evidenceBase: "helm:", nodes: [{ key: OLD, type: "Component", props: {} }] });
     const old = await app.inject({ method: "POST", url: "/v1/nodes/merge", payload: { from: OLD, into: PCA, reason: "x", actor: "outra pessoa" } });
@@ -163,7 +163,7 @@ describe("união", () => {
     expect(records[0].toObject()).toEqual({ by: "Token de ingestão", kind: "service" });
   });
 
-  test("a união e os apelidos têm CORS: quem decide é a pessoa no console", async () => {
+  test("a mescla e os apelidos têm CORS: quem decide é a pessoa no console", async () => {
     const ORIGIN = "http://localhost:5173";
     const cors = await buildApp({ db, logger: silentLogger, corsOrigins: [ORIGIN] });
     try {

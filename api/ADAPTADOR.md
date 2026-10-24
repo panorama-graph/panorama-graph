@@ -125,7 +125,7 @@ Fontes diferentes só falam do mesmo nó se usarem a mesma chave. O formato é `
 | Nome do serviço exposto (versão na infraestrutura) | `^(.+)-v(\d+)$` | `product-api-v2` → serviço `product-api`, `v2` |
 | Fim do nome do tópico | `[-.]v(\d+)$` | `product-created.v1` → `v1` |
 
-Quando duas chaves para a mesma coisa já existem, não recarregue: registre um apelido (`POST /v1/nodes/{key}/aliases`) ou peça a uma pessoa que una os dois nós, pelo menu Identidade da página do nó no console ou por `POST /v1/nodes/merge` com a sessão dela (um token de serviço não une).
+Quando duas chaves para a mesma coisa já existem, não recarregue: registre um apelido (`POST /v1/nodes/{key}/aliases`) ou peça a uma pessoa que mescle os dois nós, pelo menu Identidade da página do nó no console ou por `POST /v1/nodes/merge` com a sessão dela (um token de serviço não mescla).
 
 ## Relações, uma a uma
 

@@ -11,8 +11,8 @@ import { NodeTable } from "./Search";
 
 /**
  * Nós que nenhuma fonte declarou: existem só porque alguma relação aponta para eles. Normal para bibliotecas e
- * tecnologias citadas; num componente ou API, costuma ser apelido faltando ou fonte que ainda não publica. Daqui se une
- * o nó ao que ele deveria ser, e a chave dele vira apelido.
+ * tecnologias citadas; num componente ou API, costuma ser apelido faltando ou fonte que ainda não publica. Daqui se mescla
+ * o nó com o que ele deveria ser, e a chave dele vira apelido.
  */
 export function Referenced() {
   const [type, setType] = useUrlParam("tipo");
@@ -23,7 +23,7 @@ export function Referenced() {
       <PageHeader
         title="Nós referenciados"
         subtitle="Citados em relações, sem fonte que declare que existem."
-        info="Num componente ou numa API, costuma indicar um apelido faltando ou uma fonte que ainda não publica. Se for o mesmo que outro nó, use Unir: a chave dele vira apelido do outro."
+        info="Num componente ou numa API, costuma indicar um apelido faltando ou uma fonte que ainda não publica. Se for o mesmo que outro nó, use Mesclar: a chave dele vira apelido do outro."
         actions={
           <TextField select size="small" label="Tipo" value={type} onChange={(e) => setType(e.target.value)} sx={{ width: 200 }}>
             <MenuItem value="">Todos</MenuItem>
@@ -44,7 +44,7 @@ export function Referenced() {
               empty="Nenhum nó só referenciado."
               action={(n) => (
                 <Button size="small" onClick={() => setMerging(n)}>
-                  Unir…
+                  Mesclar…
                 </Button>
               )}
             />

@@ -244,7 +244,7 @@ export async function applyRejections(tx: ManagedTransaction, loadId: string): P
   );
 }
 
-/** Depois de uma união, as decisões sobre o nó que deixou de existir passam a valer para o que ficou. */
+/** Depois de uma mescla, as decisões sobre o nó que deixou de existir passam a valer para o que ficou. */
 export async function moveCurations(tx: ManagedTransaction, from: string, into: string): Promise<void> {
   await tx.run(
     `MATCH (c:Curation) WHERE c.from = $from OR c.to = $from OR c.node = $from

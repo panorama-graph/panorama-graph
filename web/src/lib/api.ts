@@ -69,7 +69,7 @@ export async function revokeCuration(id: string, reason: string): Promise<Curati
   }
 }
 
-/** Une `from` em `into`: `from` deixa de existir e vira apelido de `into`, em nome de quem está na sessão. */
+/** Mescla `from` em `into`: `from` deixa de existir e vira apelido de `into`, em nome de quem está na sessão. */
 export async function mergeNodes(from: string, into: string, reason: string): Promise<MergeResult> {
   try {
     return await client.merge({ from, into, reason });
