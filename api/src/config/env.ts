@@ -51,6 +51,11 @@ const schema = z
     JWT_ISSUERS: list,
     /** Audiência exigida nesses JWTs. */
     JWT_AUDIENCE: z.string().min(1).default("panorama-graph"),
+    /**
+     * Quem administra a instância (gera e revoga chaves de API): nomes de usuário do provedor (`preferred_username`)
+     * ou e-mails, separados por vírgula. Só vale com SSO.
+     */
+    ADMIN_USERS: list,
     /** Token fixo dos adaptadores (16+ caracteres). No modo anônimo, a escrita passa a exigi-lo. */
     INGEST_TOKEN: optional(z.string().min(16)),
   })

@@ -53,7 +53,8 @@ As receitas de chave (`componentKey`, `endpointKey`, `libraryKey`...) são as me
 Sem SSO configurado, a instância é anônima: nada a mandar, a não ser o token de ingestão na escrita, quando a instância o exige. Com SSO, as máquinas mandam um token, e o navegador usa a sessão do login:
 
 ```ts
-// Adaptador ou CI: o token de ingestão ou um JWT de um emissor confiável (ex.: o OIDC do CI).
+// Adaptador ou CI: o token de ingestão, uma chave de API gerada na instância (pgk_…) ou um JWT de um emissor
+// confiável (ex.: o OIDC do CI).
 const graph = new PanoramaGraphClient({ baseUrl: "https://grafo.example.com", token: process.env.GRAPH_TOKEN });
 
 // Navegador, com a API em outra origem: o cookie da sessão vai junto.
@@ -61,6 +62,8 @@ const browser = new PanoramaGraphClient({ baseUrl: "https://grafo-api.example.co
 const { mode, identity } = await browser.me();
 if (mode === "sso" && !identity) location.href = browser.loginUrl(location.href);
 ```
+
+Quem administra a instância (`admin` em `me()`, pelo `ADMIN_USERS` da API) gerencia as chaves de API com a sessão: `listApiKeys()`, `createApiKey({ name, access, sources, expiresInDays })` (o `secret` vem só nesta resposta) e `revokeApiKey(id, reason)`.
 
 ## Curadoria
 
@@ -81,7 +84,7 @@ Todo erro da API vira `PanoramaGraphError`, com `code`, `status` e `details`. De
 | `code` | Quando |
 |---|---|
 | `unauthorized` | Sem sessão ou token, ou token inválido |
-| `forbidden` | Decisão da curadoria pedida com token de serviço: só uma pessoa decide |
+| `forbidden` | Decisão da curadoria pedida com token de serviço (só uma pessoa decide), escrita com chave de API só de leitura ou fora das fontes dela, ou chaves de API geridas por quem não administra |
 | `not_found` | Nó, escopo, carga ou rota que não existe |
 | `conflict` | Fato já decidido (revogue a decisão antes) ou observado, que não se confirma nem se rejeita |
 | `ambiguous` | O nome casa com mais de um nó (`details.candidates`) |

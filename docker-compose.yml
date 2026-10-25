@@ -57,6 +57,7 @@ services:
       JWT_ISSUERS: ${JWT_ISSUERS:-}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-panorama-graph}
       INGEST_TOKEN: ${INGEST_TOKEN:-}
+      ADMIN_USERS: ${ADMIN_USERS:-}
     ports:
       - "${API_PORT:-3200}:3200"
     depends_on:

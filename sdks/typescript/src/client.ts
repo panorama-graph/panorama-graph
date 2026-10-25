@@ -2,6 +2,10 @@ import { MODEL_VERSION } from "./generated/model.js";
 import {
   API_PREFIX,
   type AliasResult,
+  type ApiKey,
+  type ApiKeyCreated,
+  type ApiKeyList,
+  type ApiKeyRequest,
   type AuthSession,
   type Curation,
   type CurationRequest,
@@ -50,7 +54,7 @@ export type ClientOptions = {
   fetch?: FetchLike;
   /** Cabeçalhos enviados em toda requisição. */
   headers?: Record<string, string>;
-  /** Token de ingestão ou JWT de um emissor confiável, enviado como `Authorization: Bearer`. */
+  /** Token de ingestão, chave de API (`pgk_…`) ou JWT de um emissor confiável, enviado como `Authorization: Bearer`. */
   token?: string;
   /** No navegador, `include` manda o cookie da sessão do SSO para a API em outra origem. */
   credentials?: RequestCredentials;
@@ -170,6 +174,24 @@ export class PanoramaGraphClient {
   /** Revoga uma confirmação ou uma rejeição. */
   revoke(id: string, reason: string): Promise<Curation> {
     return this.request("POST", `/curation/${encodeURIComponent(id)}/revoke`, { reason });
+  }
+
+  /** As chaves de API da instância, sem os segredos. Só quem administra (`ADMIN_USERS`); os demais recebem `forbidden`. */
+  listApiKeys(): Promise<ApiKeyList> {
+    return this.request("GET", "/api-keys");
+  }
+
+  /**
+   * Cria uma chave de API de serviço, em nome de quem administra. O segredo vem só nesta resposta (`secret`): a API
+   * guarda o hash.
+   */
+  createApiKey(req: ApiKeyRequest): Promise<ApiKeyCreated> {
+    return this.request("POST", "/api-keys", req);
+  }
+
+  /** Revoga uma chave de API, com o motivo: ela deixa de valer na hora. */
+  revokeApiKey(id: string, reason: string): Promise<ApiKey> {
+    return this.request("POST", `/api-keys/${encodeURIComponent(id)}/revoke`, { reason });
   }
 
   private async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {

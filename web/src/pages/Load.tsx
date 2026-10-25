@@ -67,6 +67,7 @@ function LoadView({ data }: { data: LoadGet }) {
         subtitle={
           <>
             {scopeText(load.scope)} · retrato de {formatDate(load.observedAt)}, recebido em {formatDate(load.receivedAt)}
+            {load.loadedBy && ` de ${load.loadedBy}`}
             {load.producer && ` · montado por ${load.producer.name} ${load.producer.version}`}
           </>
         }

@@ -30,6 +30,12 @@ Console visual do [panorama-graph-api](../api/README.md). Mostra o grafo da arqu
 | Divergências (`/divergencias`) | `fact_divergences`: onde as fontes discordam |
 | Nós referenciados (`/referenciados`) | `nodes_find` com `referencedOnly`: nós que nenhuma fonte declarou. Cada um tem o Mesclar, que o junta ao nó que ele deveria ser (`POST /v1/nodes/merge`) |
 
+**Administrar** (só para quem está em `ADMIN_USERS` da API)
+
+| Tela | Rota |
+|---|---|
+| Chaves de API (`/chaves`) | `GET`, `POST /v1/api-keys` e `POST /v1/api-keys/{id}/revoke`: as chaves de serviço, com quem criou, a validade e o último uso; criar (nome, consultar ou carregar, fontes e validade), com a chave mostrada uma vez, e revogar com o motivo |
+
 Em toda relação, o selo de fontes abre as afirmações: fonte, estado (observado, inferido, confirmado), vigência, escopo, evidência (com link), datas e propriedades, com as fontes que discordam lado a lado. "Incluir o que sumiu" (`?stale=1`) mostra também o que as fontes deixaram de afirmar. Cada tela mostra a consulta feita, para refazê-la pelo MCP.
 
 ## Stack

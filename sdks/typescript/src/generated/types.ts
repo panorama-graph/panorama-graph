@@ -1444,6 +1444,8 @@ export type components = {
                  */
                 state?: "observed" | "inferred";
                 counts: components["schemas"]["LoadCounts"];
+                /** @description Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro */
+                loadedBy?: string;
                 retired?: {
                     by: string;
                     reason: string;
@@ -1485,6 +1487,8 @@ export type components = {
                     name: string;
                     version: string;
                 };
+                /** @description Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro */
+                loadedBy?: string;
                 retired?: {
                     by: string;
                     reason: string;
@@ -2035,6 +2039,8 @@ export type components = {
             mode: "anonymous" | "sso";
             /** @description Quem está na sessão; null no modo sso sem login */
             identity: components["schemas"]["Identity"] | null;
+            /** @description Quem está na sessão administra a instância (ADMIN_USERS): gerencia as chaves de API */
+            admin: boolean;
         };
         /** @description Quem faz a requisição */
         Identity: {
@@ -2049,9 +2055,68 @@ export type components = {
             issuer?: string;
             /** @description Nome para mostrar */
             name: string;
+            /** @description Nome de usuário no provedor (`preferred_username`), quando ele manda */
+            username?: string;
             email?: string;
             /** @description Grupos que o provedor afirma (claim configurável) */
             groups: string[];
+        };
+        /** @description Uma chave de API de serviço, sem o segredo */
+        ApiKey: {
+            id: string;
+            /** @description Para que serve a chave; é o nome de quem a usa nas cargas e no log */
+            name: string;
+            /**
+             * @description read: só consultas; write: consultas e cargas
+             * @enum {string}
+             */
+            access: "read" | "write";
+            /** @description Fontes que a chave pode carregar; vazio: qualquer uma */
+            sources: string[];
+            /** @description O começo da chave, para reconhecê-la sem o segredo */
+            hint: string;
+            createdAt: string;
+            createdBy: string;
+            expiresAt: string;
+            lastUsedAt: string | null;
+            revoked: {
+                by: string;
+                reason: string;
+                at: string;
+            } | null;
+        };
+        /** @description As chaves de API da instância */
+        ApiKeyList: {
+            keys: components["schemas"]["ApiKey"][];
+        };
+        ApiKeyRequest: {
+            /** @description Para que serve (ex.: receptor de builds, CronJob do cluster prd) */
+            name: string;
+            /**
+             * @description read: só consultas; write: consultas e cargas
+             * @enum {string}
+             */
+            access: "read" | "write";
+            /**
+             * @description Com write: as fontes (`source`) que a chave pode carregar. Vazio: qualquer fonte, e também apelidos e aposentadoria de escopo
+             * @default []
+             */
+            sources?: string[];
+            /**
+             * @description Validade em dias (30, 90, 180, 365)
+             * @default 90
+             */
+            expiresInDays?: number;
+        };
+        /** @description A chave criada, com o segredo */
+        ApiKeyCreated: {
+            key: components["schemas"]["ApiKey"];
+            /** @description A chave, para `Authorization: Bearer`. Aparece só nesta resposta: a API guarda apenas o hash */
+            secret: string;
+        };
+        ApiKeyRevocation: {
+            /** @description Por que a chave deixa de valer */
+            reason: string;
         };
     };
     responses: never;
@@ -2143,6 +2208,11 @@ export type PropSpec = components["schemas"]["PropSpec"];
 export type QueryContractDocument = components["schemas"]["QueryContractDocument"];
 export type AuthSession = components["schemas"]["AuthSession"];
 export type Identity = components["schemas"]["Identity"];
+export type ApiKey = components["schemas"]["ApiKey"];
+export type ApiKeyList = components["schemas"]["ApiKeyList"];
+export type ApiKeyRequest = components["schemas"]["ApiKeyRequest"];
+export type ApiKeyCreated = components["schemas"]["ApiKeyCreated"];
+export type ApiKeyRevocation = components["schemas"]["ApiKeyRevocation"];
 
 /** Versão do contrato das consultas que estes tipos descrevem (`GET /v1/queries`). */
 export const QUERY_CONTRACT_VERSION = 1;

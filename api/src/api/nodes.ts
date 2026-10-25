@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { allowCors } from "../auth/guard";
+import { allowCors, requireSource } from "../auth/guard";
 import { ANONYMOUS } from "../auth/identity";
 import type { NodeService } from "../graph/NodeService";
 
@@ -48,6 +48,7 @@ export function nodeRoutes(nodes: NodeService) {
         },
       },
       async (req, reply) => {
+        requireSource(req);
         const res = await nodes.addAlias(req.params.key, req.body.alias, req.body.reason, req.identity ?? ANONYMOUS);
         return reply.code(res.created ? 201 : 200).send(res);
       },

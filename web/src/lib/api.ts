@@ -2,6 +2,9 @@ import {
   PanoramaGraphClient,
   PanoramaGraphError,
   type AliasResult,
+  type ApiKey,
+  type ApiKeyCreated,
+  type ApiKeyRequest,
   type AuthSession,
   type Curation,
   type CurationRequest,
@@ -105,6 +108,33 @@ export async function retireNode(key: string, parts: string[], reason: string, e
 export async function retireScope(scope: Record<string, string>, reason: string, evidence: string): Promise<RetireResult> {
   try {
     return await client.retireScope({ scope, observedAt: new Date().toISOString(), reason, evidence });
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/** As chaves de API da instância, sem os segredos (só quem administra). */
+export async function listApiKeys(): Promise<ApiKey[]> {
+  try {
+    return (await client.listApiKeys()).keys;
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/** Cria uma chave de API, em nome de quem está na sessão: o segredo vem só nesta resposta. */
+export async function createApiKey(req: ApiKeyRequest): Promise<ApiKeyCreated> {
+  try {
+    return await client.createApiKey(req);
+  } catch (e) {
+    throw graphError(e);
+  }
+}
+
+/** Revoga uma chave de API, com o motivo, em nome de quem está na sessão. */
+export async function revokeApiKey(id: string, reason: string): Promise<ApiKey> {
+  try {
+    return await client.revokeApiKey(id, reason);
   } catch (e) {
     throw graphError(e);
   }

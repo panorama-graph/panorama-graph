@@ -5,6 +5,8 @@ import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from "jose";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app";
 import type { AuthConfig } from "../src/auth/config";
+import { ApiKeyService } from "../src/auth/apiKeys";
+import type { Identity } from "../src/auth/identity";
 import { Signer } from "../src/auth/session";
 import { createTestDb, silentLogger } from "./setup";
 
@@ -65,7 +67,7 @@ class FakeIdp {
       const form = new URLSearchParams(body);
       if (form.get("code") !== "codigo-valido" || !form.get("code_verifier")) return json(400, { error: "invalid_grant" });
       const idToken = await this.sign(
-        { sub: "pessoa-1", name: "Maria Silva", email: "maria@example.com", groups: ["arquitetura", "plataforma"], nonce: this.nonce },
+        { sub: "pessoa-1", name: "Maria Silva", preferred_username: "maria", email: "maria@example.com", groups: ["arquitetura", "plataforma"], nonce: this.nonce },
         { audience: "panorama" },
       );
       return json(200, { access_token: "at", token_type: "Bearer", expires_in: 300, id_token: idToken });
@@ -117,6 +119,7 @@ describe("modo anônimo", () => {
     expect((await a.inject({ method: "GET", url: "/v1/auth/me" })).json()).toEqual({
       mode: "anonymous",
       identity: { kind: "anonymous", subject: "anonymous", name: "Anônimo", groups: [] },
+      admin: false,
     });
     expect((await a.inject({ method: "GET", url: "/v1/schema" })).statusCode).toBe(200);
     expect((await a.inject({ method: "POST", url: "/v1/ingest", payload: {} })).statusCode).toBe(400); // passou do guarda
@@ -145,7 +148,7 @@ describe("modo anônimo", () => {
 describe("SSO", () => {
   test("sem sessão, só o público responde; o 401 do console vem com CORS para o navegador ler", async () => {
     const a = await app(ssoConfig());
-    expect((await a.inject({ method: "GET", url: "/v1/auth/me" })).json()).toEqual({ mode: "sso", identity: null });
+    expect((await a.inject({ method: "GET", url: "/v1/auth/me" })).json()).toEqual({ mode: "sso", identity: null, admin: false });
     expect((await a.inject({ method: "GET", url: "/health" })).statusCode).toBe(200);
     expect((await a.inject({ method: "GET", url: "/v1/openapi.json" })).statusCode).toBe(200);
     expect((await a.inject({ method: "GET", url: "/v1/schema" })).statusCode).toBe(401);
@@ -184,7 +187,16 @@ describe("SSO", () => {
     expect((await a.inject({ method: "GET", url: "/v1/schema", headers: { cookie: session } })).statusCode).toBe(200);
     expect((await a.inject({ method: "GET", url: "/v1/auth/me", headers: { cookie: session } })).json()).toEqual({
       mode: "sso",
-      identity: { kind: "person", subject: "pessoa-1", issuer: idp.issuer, name: "Maria Silva", email: "maria@example.com", groups: ["arquitetura", "plataforma"] },
+      identity: {
+        kind: "person",
+        subject: "pessoa-1",
+        issuer: idp.issuer,
+        name: "Maria Silva",
+        username: "maria",
+        email: "maria@example.com",
+        groups: ["arquitetura", "plataforma"],
+      },
+      admin: false,
     });
 
     // A sessão adulterada não vale.
@@ -226,6 +238,114 @@ describe("SSO", () => {
     expect(await bearer(await idp.sign({ sub: "ci:catalogo" }, { audience: "panorama-graph", issuer: "https://desconhecido.example" }))).toBe(401);
     expect(await bearer(await idp.sign({ sub: "ci:catalogo" }, { audience: "panorama-graph", expiresIn: "-1m" }))).toBe(401);
     expect(await bearer("nao-e-jwt")).toBe(401);
+  });
+});
+
+describe("chaves de API", () => {
+  const person = (username: string, email?: string): Identity => ({
+    kind: "person",
+    subject: `sub-${username}`,
+    issuer: "https://sso.example",
+    name: username,
+    username,
+    ...(email ? { email } : {}),
+    groups: [],
+  });
+  /** O cookie da sessão da pessoa, assinado com o segredo da instância de teste. */
+  const session = (identity: Identity) => `pg_session=${new Signer("x".repeat(32)).sign({ identity }, 3600)}`;
+  const admins = () => app({ ...ssoConfig(), admins: ["Maria", "joao@example.com"] });
+  const create = (a: FastifyInstance, cookie: string, body: Record<string, unknown>) =>
+    a.inject({ method: "POST", url: "/v1/api-keys", payload: body, headers: { cookie } });
+  const snapshot = (source: string) => ({ source, scope: { component: "chave-teste" }, observedAt: new Date().toISOString(), nodes: [], relations: [] });
+  const bearer = (secret: string) => ({ authorization: `Bearer ${secret}` });
+
+  test("quem está em ADMIN_USERS, pelo nome de usuário ou pelo e-mail, administra; os demais não", async () => {
+    const a = await admins();
+    const me = async (identity: Identity) => (await a.inject({ method: "GET", url: "/v1/auth/me", headers: { cookie: session(identity) } })).json().admin;
+    expect(await me(person("maria"))).toBe(true);
+    expect(await me(person("joao", "JOAO@example.com"))).toBe(true);
+    expect(await me(person("ana", "ana@example.com"))).toBe(false);
+
+    for (const cookie of [session(person("ana")), ""]) {
+      const res = await a.inject({ method: "GET", url: "/v1/api-keys", headers: { cookie } });
+      expect(res.statusCode).toBe(cookie ? 403 : 401);
+    }
+    // Um token de serviço, nem com o mesmo nome de usuário, administra.
+    const token = await idp.sign({ sub: "maria", preferred_username: "maria" }, { audience: "panorama-graph" });
+    expect((await a.inject({ method: "GET", url: "/v1/api-keys", headers: bearer(token) })).statusCode).toBe(403);
+    // Sem SSO, ninguém administra.
+    const anon = await app({ admins: ["anonymous"] });
+    expect((await anon.inject({ method: "GET", url: "/v1/api-keys" })).json().error).toContain("pedem o SSO");
+  });
+
+  test("a chave criada aparece uma vez, lê e escreve como serviço com o nome dela, e some ao ser revogada", async () => {
+    const a = await admins();
+    const cookie = session(person("maria"));
+    const res = await create(a, cookie, { name: "receptor de builds", access: "write" });
+    expect(res.statusCode).toBe(201);
+    const { key, secret } = res.json();
+    expect(secret).toMatch(/^pgk_[A-Za-z0-9_-]{43}$/);
+    expect(key).toMatchObject({ name: "receptor de builds", access: "write", sources: [], createdBy: "maria", lastUsedAt: null, revoked: null });
+    expect(key.hint).toBe(`${secret.slice(0, 10)}…`);
+    expect(Date.parse(key.expiresAt) - Date.parse(key.createdAt)).toBe(90 * 86_400_000);
+
+    const listed = (await a.inject({ method: "GET", url: "/v1/api-keys", headers: { cookie } })).json().keys;
+    const mine = listed.find((k: { id: string }) => k.id === key.id);
+    expect(mine).toEqual(key);
+    expect(JSON.stringify(listed)).not.toContain(secret.slice(10));
+
+    expect((await a.inject({ method: "GET", url: "/v1/schema", headers: bearer(secret) })).statusCode).toBe(200);
+    const load = await a.inject({ method: "POST", url: "/v1/ingest", payload: snapshot("teste-chave"), headers: bearer(secret) });
+    expect(load.statusCode).toBe(200);
+    const loads = await a.inject({ method: "POST", url: "/v1/queries/load_get", payload: { load: load.json().loadId }, headers: bearer(secret) });
+    expect(loads.json().load.loadedBy).toBe("receptor de builds");
+    const me = (await a.inject({ method: "GET", url: "/v1/auth/me", headers: bearer(secret) })).json();
+    expect(me).toEqual({ mode: "sso", identity: { kind: "service", subject: `api-key:${key.id}`, name: "receptor de builds", groups: [] }, admin: false });
+    // Uma chave não gera outra.
+    expect((await a.inject({ method: "POST", url: "/v1/api-keys", payload: { name: "x", access: "read" }, headers: bearer(secret) })).statusCode).toBe(403);
+
+    const revoked = await a.inject({ method: "POST", url: `/v1/api-keys/${key.id}/revoke`, payload: { reason: "vazou no log" }, headers: { cookie } });
+    expect(revoked.json().revoked).toMatchObject({ by: "maria", reason: "vazou no log" });
+    const after = await a.inject({ method: "GET", url: "/v1/schema", headers: bearer(secret) });
+    expect(after.statusCode).toBe(401);
+    expect(after.json().error).toBe("Chave de API inválida, vencida ou revogada");
+    expect((await a.inject({ method: "POST", url: "/v1/api-keys/nao-existe/revoke", payload: { reason: "x" }, headers: { cookie } })).statusCode).toBe(404);
+  });
+
+  test("chave só de leitura não escreve, e a restrita a fontes só carrega as dela", async () => {
+    const a = await admins();
+    const cookie = session(person("maria"));
+    const reader = (await create(a, cookie, { name: "painel", access: "read" })).json().secret;
+    expect((await a.inject({ method: "POST", url: "/v1/queries/sources_status", payload: {}, headers: bearer(reader) })).statusCode).toBe(200);
+    const denied = await a.inject({ method: "POST", url: "/v1/ingest", payload: snapshot("teste-chave"), headers: bearer(reader) });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error).toBe('A chave de API "painel" só lê');
+
+    const deployer = (await create(a, cookie, { name: "cluster prd", access: "write", sources: ["teste-chave", "teste-chave"] })).json();
+    expect(deployer.key.sources).toEqual(["teste-chave"]);
+    const auth = bearer(deployer.secret);
+    expect((await a.inject({ method: "POST", url: "/v1/ingest", payload: snapshot("teste-chave"), headers: auth })).statusCode).toBe(200);
+    const other = await a.inject({ method: "POST", url: "/v1/ingest", payload: snapshot("service-catalog"), headers: auth });
+    expect(other.statusCode).toBe(403);
+    expect(other.json().error).toBe('A chave de API "cluster prd" não carrega a fonte service-catalog (só teste-chave)');
+    const retire = { scope: { component: "chave-teste" }, observedAt: new Date().toISOString(), reason: "x", evidence: "x" };
+    expect((await a.inject({ method: "POST", url: "/v1/scopes/retire", payload: retire, headers: auth })).statusCode).toBe(403);
+    expect((await a.inject({ method: "POST", url: "/v1/nodes/component%3Ax/aliases", payload: { alias: "component:y" }, headers: auth })).statusCode).toBe(403);
+
+    expect((await create(a, cookie, { name: "x", access: "read", sources: ["a"] })).statusCode).toBe(400);
+    expect((await create(a, cookie, { name: "x", access: "write", expiresInDays: 1000 })).statusCode).toBe(400);
+  });
+
+  test("chave vencida não vale, e o último uso fica registrado", async () => {
+    const keys = new ApiKeyService(db);
+    const old = await keys.create({ name: "vencida", access: "read", sources: [], expiresInDays: 30 }, person("maria"), new Date(Date.now() - 31 * 86_400_000));
+    expect(await keys.verify(old.secret)).toBeNull();
+
+    const fresh = await keys.create({ name: "nova", access: "read", sources: [], expiresInDays: 30 }, person("maria"));
+    expect((await keys.verify(fresh.secret))?.grant).toEqual({ access: "read", sources: [] });
+    await expect
+      .poll(async () => (await keys.list()).find((k) => k.id === fresh.key.id)?.lastUsedAt)
+      .toBeTruthy();
   });
 });
 

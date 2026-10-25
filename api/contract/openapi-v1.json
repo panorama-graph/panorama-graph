@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "panorama-graph-api",
-    "description": "Grafo da arquitetura e da estrutura organizacional, com proveniência em cada fato. Contrato das consultas: versão 1 (GET /v1/queries). Todo erro vem no esquema Error: error (mensagem), code (estável), status e details. Autenticação: sem SSO configurado, a instância é anônima; com SSO, o navegador usa a sessão (cookie, login em GET /v1/auth/login) e as máquinas mandam Authorization: Bearer (token de ingestão ou JWT de um emissor confiável).",
+    "description": "Grafo da arquitetura e da estrutura organizacional, com proveniência em cada fato. Contrato das consultas: versão 1 (GET /v1/queries). Todo erro vem no esquema Error: error (mensagem), code (estável), status e details. Autenticação: sem SSO configurado, a instância é anônima; com SSO, o navegador usa a sessão (cookie, login em GET /v1/auth/login) e as máquinas mandam Authorization: Bearer (token de ingestão, chave de API gerada na instância ou JWT de um emissor confiável).",
     "version": "0.1.0"
   },
   "components": {
@@ -10,7 +10,7 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Token de ingestão ou JWT de um emissor confiável (JWT_ISSUERS)"
+        "description": "Token de ingestão, chave de API (pgk_…) ou JWT de um emissor confiável (JWT_ISSUERS)"
       },
       "session": {
         "type": "apiKey",
@@ -5320,6 +5320,10 @@
                 "counts": {
                   "$ref": "#/components/schemas/LoadCounts"
                 },
+                "loadedBy": {
+                  "type": "string",
+                  "description": "Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro"
+                },
                 "retired": {
                   "type": "object",
                   "properties": {
@@ -5465,6 +5469,10 @@
                   "version"
                 ],
                 "additionalProperties": false
+              },
+              "loadedBy": {
+                "type": "string",
+                "description": "Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro"
               },
               "retired": {
                 "type": "object",
@@ -7592,11 +7600,16 @@
             ],
             "nullable": true,
             "description": "Quem está na sessão; null no modo sso sem login"
+          },
+          "admin": {
+            "type": "boolean",
+            "description": "Quem está na sessão administra a instância (ADMIN_USERS): gerencia as chaves de API"
           }
         },
         "required": [
           "mode",
-          "identity"
+          "identity",
+          "admin"
         ],
         "additionalProperties": false,
         "description": "O modo de autenticação da instância e quem está na sessão"
@@ -7625,6 +7638,10 @@
             "type": "string",
             "description": "Nome para mostrar"
           },
+          "username": {
+            "type": "string",
+            "description": "Nome de usuário no provedor (`preferred_username`), quando ele manda"
+          },
           "email": {
             "type": "string"
           },
@@ -7644,6 +7661,174 @@
         ],
         "additionalProperties": false,
         "description": "Quem faz a requisição"
+      },
+      "ApiKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Para que serve a chave; é o nome de quem a usa nas cargas e no log"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "description": "read: só consultas; write: consultas e cargas"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Fontes que a chave pode carregar; vazio: qualquer uma"
+          },
+          "hint": {
+            "type": "string",
+            "description": "O começo da chave, para reconhecê-la sem o segredo"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "revoked": {
+            "type": "object",
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "reason",
+              "at"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "access",
+          "sources",
+          "hint",
+          "createdAt",
+          "createdBy",
+          "expiresAt",
+          "lastUsedAt",
+          "revoked"
+        ],
+        "additionalProperties": false,
+        "description": "Uma chave de API de serviço, sem o segredo"
+      },
+      "ApiKeyList": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKey"
+            }
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "additionalProperties": false,
+        "description": "As chaves de API da instância"
+      },
+      "ApiKeyRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Para que serve (ex.: receptor de builds, CronJob do cluster prd)"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "description": "read: só consultas; write: consultas e cargas"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 50,
+            "default": [],
+            "description": "Com write: as fontes (`source`) que a chave pode carregar. Vazio: qualquer fonte, e também apelidos e aposentadoria de escopo"
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "default": 90,
+            "description": "Validade em dias (30, 90, 180, 365)"
+          }
+        },
+        "required": [
+          "name",
+          "access"
+        ],
+        "additionalProperties": false
+      },
+      "ApiKeyCreated": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/ApiKey"
+          },
+          "secret": {
+            "type": "string",
+            "description": "A chave, para `Authorization: Bearer`. Aparece só nesta resposta: a API guarda apenas o hash"
+          }
+        },
+        "required": [
+          "key",
+          "secret"
+        ],
+        "additionalProperties": false,
+        "description": "A chave criada, com o segredo"
+      },
+      "ApiKeyRevocation": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Por que a chave deixa de valer"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
       }
     }
   },
@@ -8172,6 +8357,155 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Curation"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/api-keys": {
+      "get": {
+        "summary": "As chaves de API da instância, sem os segredos (só quem administra)",
+        "tags": [
+          "chaves de API"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyList"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Cria uma chave de API de serviço; o segredo vem só nesta resposta (só quem administra)",
+        "tags": [
+          "chaves de API"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreated"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/api-keys/{id}/revoke": {
+      "post": {
+        "summary": "Revoga uma chave de API, com o motivo (só quem administra)",
+        "tags": [
+          "chaves de API"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyRevocation"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
                 }
               }
             }

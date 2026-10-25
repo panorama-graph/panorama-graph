@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ApiError } from "../errors";
+import { API_KEY_PREFIX, type ApiKeyGrant, type ApiKeyService } from "./apiKeys";
 import type { AuthConfig } from "./config";
 import { ANONYMOUS, INGEST_TOKEN_IDENTITY, type Identity } from "./identity";
 import { JwtVerifier } from "./jwt";
@@ -21,6 +22,8 @@ declare module "fastify" {
   }
   interface FastifyRequest {
     identity: Identity | null;
+    /** O que a chave de API da requisição permite; null sem chave. */
+    apiKey: ApiKeyGrant | null;
   }
 }
 
@@ -43,11 +46,14 @@ export class Auth {
   private readonly jwt?: JwtVerifier;
   /** Para onde o login e o logout podem voltar: as origens do CORS e a própria API. */
   private readonly returnOrigins: Set<string>;
+  private readonly admins: Set<string>;
 
   constructor(
     readonly config: AuthConfig,
     readonly corsOrigins: string[] = [],
+    private readonly apiKeys?: ApiKeyService,
   ) {
+    this.admins = new Set((config.admins ?? []).map((a) => a.toLowerCase()));
     this.mode = config.sso ? "sso" : "anonymous";
     if (config.sso) {
       this.login = new OidcLogin(config.sso);
@@ -63,6 +69,12 @@ export class Auth {
       const token = /^Bearer\s+(\S+)\s*$/i.exec(header)?.[1];
       if (!token) throw unauthorized("O cabeçalho Authorization deve ser Bearer <token>");
       if (this.config.ingestToken && sameText(token, this.config.ingestToken)) return INGEST_TOKEN_IDENTITY;
+      if (token.startsWith(API_KEY_PREFIX) && this.apiKeys) {
+        const key = await this.apiKeys.verify(token);
+        if (!key) throw unauthorized("Chave de API inválida, vencida ou revogada");
+        req.apiKey = key.grant;
+        return key.identity;
+      }
       const identity = await this.jwt?.verify(token);
       if (identity) return identity;
       throw unauthorized("Token inválido, vencido ou de um emissor que esta instância não aceita");
@@ -71,12 +83,19 @@ export class Auth {
     return this.signer.verify<{ identity: Identity }>(parseCookies(req.headers.cookie)[SESSION_COOKIE])?.identity ?? null;
   }
 
-  authorize(access: Access, identity: Identity | null): void {
+  authorize(access: Access, identity: Identity | null, grant: ApiKeyGrant | null = null): void {
     if (access === "public") return;
     if (!identity) throw unauthorized("Entre pelo SSO ou envie um token (Authorization: Bearer)");
     if (access === "write" && identity.kind === "anonymous" && this.config.ingestToken) {
       throw unauthorized("A escrita exige o token de ingestão (Authorization: Bearer)");
     }
+    if (access === "write" && grant?.access === "read") throw new ApiError(403, `A chave de API "${identity.name}" só lê`);
+  }
+
+  /** Administra a instância: uma pessoa cujo nome de usuário ou e-mail está em `ADMIN_USERS`. */
+  isAdmin(identity: Identity | null): boolean {
+    if (identity?.kind !== "person") return false;
+    return [identity.username, identity.email].some((v) => v !== undefined && this.admins.has(v.toLowerCase()));
   }
 
   /** `returnTo` se ele for de uma origem conhecida; senão, o console (a primeira origem do CORS) ou a API. */
@@ -132,6 +151,7 @@ export class Auth {
 export function installAuth(app: FastifyInstance, auth: Auth): void {
   const allowed = new Set(auth.corsOrigins);
   app.decorateRequest("identity", null);
+  app.decorateRequest("apiKey", null);
   app.addHook("onRequest", async (req, reply) => {
     const config = req.routeOptions.config ?? {};
     if (config.cors) {
@@ -147,7 +167,7 @@ export function installAuth(app: FastifyInstance, auth: Auth): void {
     const access = config.access ?? "read";
     try {
       req.identity = await auth.identify(req);
-      auth.authorize(access, req.identity);
+      auth.authorize(access, req.identity, req.apiKey);
     } catch (err) {
       if (access === "public") return; // rota pública com token ruim: segue sem identidade
       if (err instanceof ApiError && err.statusCode === 401) reply.header("www-authenticate", 'Bearer realm="panorama-graph"');
@@ -173,6 +193,22 @@ export function allowCors(app: FastifyInstance, url: string): void {
       .header("access-control-max-age", "600")
       .send();
   });
+}
+
+/**
+ * A chave de API restrita a fontes só carrega essas fontes: sem `source` (apelido, aposentadoria de escopo), só a
+ * chave sem restrição. Quem não usa chave passa.
+ */
+export function requireSource(req: FastifyRequest, source?: string): void {
+  const sources = req.apiKey?.sources ?? [];
+  if (sources.length === 0) return;
+  if (source !== undefined && sources.includes(source)) return;
+  throw new ApiError(
+    403,
+    source === undefined
+      ? `A chave de API "${req.identity?.name}" é restrita às fontes ${sources.join(", ")}: só carrega retratos delas`
+      : `A chave de API "${req.identity?.name}" não carrega a fonte ${source} (só ${sources.join(", ")})`,
+  );
 }
 
 function unauthorized(message: string): ApiError {

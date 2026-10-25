@@ -20,12 +20,12 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { AlertTriangle, Boxes, Database, GitFork, Link2Off, Menu, Network, Users } from "lucide-react";
+import { AlertTriangle, Boxes, Database, GitFork, KeyRound, Link2Off, Menu, Network, Users } from "lucide-react";
 import { useGraphQuery, useIncludeStale } from "@/lib/queries";
 import type { FoundNode, NodesFind } from "@/lib/types";
 import { displayName, nodePath, typeLabel } from "@/lib/nodes";
 import { useTo } from "@/lib/nav";
-import { UserMenu } from "./AuthGate";
+import { UserMenu, useSession } from "./AuthGate";
 
 const DRAWER = 232;
 
@@ -49,16 +49,20 @@ const NAV: { section: string; items: { to: string; label: string; icon: ReactNod
   },
 ];
 
+/** Só para quem administra a instância (`admin` da sessão). */
+const ADMIN_NAV = { section: "Administrar", items: [{ to: "/chaves", label: "Chaves de API", icon: <KeyRound size={18} /> }] };
+
 export function Layout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { includeStale, setIncludeStale } = useIncludeStale();
   const location = useLocation();
   const to = useTo();
+  const admin = useSession()?.admin ?? false;
   useEffect(() => setMobileOpen(false), [location.pathname]);
 
   const nav = (
     <Box sx={{ pt: 1 }}>
-      {NAV.map((group) => (
+      {(admin ? [...NAV, ADMIN_NAV] : NAV).map((group) => (
         <List key={group.section} dense subheader={<ListSubheader sx={{ bgcolor: "transparent", lineHeight: "32px" }}>{group.section}</ListSubheader>}>
           {group.items.map((item) => (
             <ListItemButton

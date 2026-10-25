@@ -5316,6 +5316,10 @@
               "counts": {
                 "$ref": "#/definitions/LoadCounts"
               },
+              "loadedBy": {
+                "type": "string",
+                "description": "Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro"
+              },
               "retired": {
                 "type": "object",
                 "properties": {
@@ -5441,6 +5445,10 @@
                 "version"
               ],
               "additionalProperties": false
+            },
+            "loadedBy": {
+              "type": "string",
+              "description": "Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro"
             },
             "retired": {
               "type": "object",

@@ -67,6 +67,19 @@ describe("cliente REST", () => {
     ]);
   });
 
+  test("chaves de API: listar, criar e revogar", async () => {
+    const f = fakeFetch(json({ keys: [] }), json({ key: { id: "k1" }, secret: "pgk_x" }, 201), json({ id: "k1" }));
+    const client = new PanoramaGraphClient({ baseUrl: "http://grafo:3200", fetch: f.impl });
+    await client.listApiKeys();
+    expect((await client.createApiKey({ name: "receptor", access: "write", sources: ["sbom"] })).secret).toBe("pgk_x");
+    await client.revokeApiKey("k1", "vazou");
+    expect(f.calls).toEqual([
+      { url: "http://grafo:3200/v1/api-keys", method: "GET" },
+      { url: "http://grafo:3200/v1/api-keys", method: "POST", body: { name: "receptor", access: "write", sources: ["sbom"] } },
+      { url: "http://grafo:3200/v1/api-keys/k1/revoke", method: "POST", body: { reason: "vazou" } },
+    ]);
+  });
+
   test("assertModel recusa API em outro modelo", async () => {
     const f = fakeFetch(json({ modelVersion: MODEL_VERSION }), json({ modelVersion: MODEL_VERSION + 1 }));
     const client = new PanoramaGraphClient({ baseUrl: "http://grafo:3200", fetch: f.impl });

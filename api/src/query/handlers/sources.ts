@@ -62,6 +62,7 @@ export async function sourcesStatus(r: GraphReader, opts: { source?: string; lim
     receivedAt: l.receivedAt as string,
     ...(l.state ? { state: l.state as SnapshotState } : {}),
     counts: l.counts ? JSON.parse(l.counts as string) : {},
+    ...(l.loadedBy ? { loadedBy: l.loadedBy as string } : {}),
     ...(l.retiredBy ? { retired: { by: l.retiredBy as string, reason: l.reason as string, evidence: l.evidence as string } } : {}),
   }));
 

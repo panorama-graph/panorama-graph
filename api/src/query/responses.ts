@@ -551,6 +551,7 @@ export const sourcesStatusResult = z.object({
       receivedAt: z.string(),
       state: z.enum(SNAPSHOT_STATES).optional().describe("Estado das afirmações da carga; ausente na aposentadoria"),
       counts: loadCountsSchema,
+      loadedBy: z.string().optional().describe("Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro"),
       retired: z.object({ by: z.string(), reason: z.string(), evidence: z.string() }).optional(),
     }),
   ),
@@ -635,6 +636,7 @@ export const loadGetResult = z.object({
     counts: loadCountsSchema,
     commit: z.string().optional().describe("O commit do retrato, quando a carga informa a revisão"),
     producer: z.object({ name: z.string(), version: z.string() }).optional(),
+    loadedBy: z.string().optional().describe("Quem mandou a carga: a pessoa, o token ou a chave de API (pelo nome); ausente nas cargas anteriores a esse registro"),
     retired: z.object({ by: z.string(), reason: z.string(), evidence: z.string() }).optional(),
   }),
   previous: z

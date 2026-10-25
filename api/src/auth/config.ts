@@ -32,6 +32,8 @@ export type AuthConfig = {
   jwt?: JwtConfig;
   /** Token fixo para os adaptadores. No modo anônimo, a escrita passa a exigi-lo. */
   ingestToken?: string;
+  /** Quem administra a instância: nomes de usuário ou e-mails, comparados sem diferenciar maiúsculas. */
+  admins?: string[];
 };
 
 export function authConfigFromEnv(env: Env): AuthConfig {
@@ -64,6 +66,7 @@ export function authConfigFromEnv(env: Env): AuthConfig {
         }
       : {}),
     ...(env.INGEST_TOKEN ? { ingestToken: env.INGEST_TOKEN } : {}),
+    ...(env.ADMIN_USERS.length > 0 ? { admins: env.ADMIN_USERS } : {}),
   };
 }
 

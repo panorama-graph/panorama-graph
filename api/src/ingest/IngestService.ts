@@ -79,16 +79,17 @@ export class IngestService {
    * Com `dryRun`, a carga roda inteira (as mesmas recusas e as mesmas contagens, inclusive o que viraria stale) e a
    * transação é desfeita no fim.
    */
-  async ingest(snapshot: Snapshot, { dryRun = false }: { dryRun?: boolean } = {}): Promise<IngestResult> {
+  /** `identity`: quem mandou a carga (a pessoa, o token ou a chave de API), gravado na carga. */
+  async ingest(snapshot: Snapshot, { dryRun = false, identity }: { dryRun?: boolean; identity?: Identity } = {}): Promise<IngestResult> {
     try {
-      return await this.load(snapshot, dryRun);
+      return await this.load(snapshot, dryRun, identity);
     } catch (err) {
       if (err instanceof DryRun) return { ...err.result, dryRun: true };
       throw err;
     }
   }
 
-  private async load(snapshot: Snapshot, dryRun: boolean): Promise<IngestResult> {
+  private async load(snapshot: Snapshot, dryRun: boolean, identity?: Identity): Promise<IngestResult> {
     await ensureConstraints(this.db);
     const loadId = crypto.randomUUID();
     const receivedAt = new Date().toISOString();
@@ -142,7 +143,8 @@ export class IngestService {
              s.producer = $producer, s.producerVersion = $producerVersion
          CREATE (l:Load {id: $loadId, source: $source, scopeKey: $scopeKey, observedAt: $observedAt,
                          receivedAt: $receivedAt, counts: $counts, changes: $changes, commit: $commit, state: $state,
-                         producer: $producer, producerVersion: $producerVersion})-[:OF_SCOPE]->(s)`,
+                         producer: $producer, producerVersion: $producerVersion, loadedBy: $loadedBy,
+                         loadedBySubject: $loadedBySubject, loadedByKind: $loadedByKind})-[:OF_SCOPE]->(s)`,
         {
           ...params(ctx),
           scopeId: scopeId(ctx),
@@ -155,6 +157,9 @@ export class IngestService {
           frozen: rev?.frozen ?? false,
           producer: snapshot.producer?.name ?? null,
           producerVersion: snapshot.producer?.version ?? null,
+          loadedBy: identity ? who(identity) : null,
+          loadedBySubject: identity?.subject ?? null,
+          loadedByKind: identity?.kind ?? null,
         },
       );
 

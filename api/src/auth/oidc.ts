@@ -49,11 +49,13 @@ export class OidcLogin {
     const claims = tokens.claims()! as oidc.IDToken & Record<string, unknown>;
     const text = (k: string) => (typeof claims[k] === "string" ? (claims[k] as string) : undefined);
     const email = text("email");
+    const username = text("preferred_username");
     return {
       kind: "person",
       subject: claims.sub,
       issuer: claims.iss,
-      name: text("name") ?? text("preferred_username") ?? email ?? claims.sub,
+      name: text("name") ?? username ?? email ?? claims.sub,
+      ...(username ? { username } : {}),
       ...(email ? { email } : {}),
       groups: groupsFrom(claims, this.sso.groupsClaim),
     };

@@ -11,6 +11,7 @@ export const identitySchema = z
     subject: z.string().describe("Identificador estável no emissor (o `sub` do provedor)"),
     issuer: z.string().optional().describe("Emissor da identidade (o `iss` do provedor ou do token)"),
     name: z.string().describe("Nome para mostrar"),
+    username: z.string().optional().describe("Nome de usuário no provedor (`preferred_username`), quando ele manda"),
     email: z.string().optional(),
     groups: z.array(z.string()).describe("Grupos que o provedor afirma (claim configurável)"),
   })
@@ -22,6 +23,7 @@ export const authSessionSchema = z
   .object({
     mode: z.enum(["anonymous", "sso"]).describe("anonymous: instância sem autenticação; sso: login pelo provedor da organização"),
     identity: identitySchema.nullable().describe("Quem está na sessão; null no modo sso sem login"),
+    admin: z.boolean().describe("Quem está na sessão administra a instância (ADMIN_USERS): gerencia as chaves de API"),
   })
   .describe("O modo de autenticação da instância e quem está na sessão");
 

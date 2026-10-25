@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import type { Logger } from "pino";
 import { z } from "zod";
+import type { ApiKeyService } from "../auth/apiKeys";
 import type { Access, Auth } from "../auth/guard";
 import type { GraphDb } from "../db/neo4j";
 import { errorBodySchema } from "../errors";
@@ -9,6 +10,7 @@ import type { NodeService } from "../graph/NodeService";
 import type { IngestService } from "../ingest/IngestService";
 import type { QueryService } from "../query/QueryService";
 import { QUERY_CONTRACT_VERSION } from "../query/contract";
+import { apiKeyRoutes } from "./apiKeys";
 import { authRoutes } from "./auth";
 import { curationRoutes } from "./curation";
 import { ingestRoutes, scopeRoutes } from "./ingest";
@@ -31,12 +33,12 @@ export const openApiInfo = {
       `Contrato das consultas: versão ${QUERY_CONTRACT_VERSION} (GET ${API_PREFIX}/queries). ` +
       "Todo erro vem no esquema Error: error (mensagem), code (estável), status e details. " +
       "Autenticação: sem SSO configurado, a instância é anônima; com SSO, o navegador usa a sessão (cookie, login em " +
-      `GET ${API_PREFIX}/auth/login) e as máquinas mandam Authorization: Bearer (token de ingestão ou JWT de um emissor confiável).`,
+      `GET ${API_PREFIX}/auth/login) e as máquinas mandam Authorization: Bearer (token de ingestão, chave de API gerada na instância ou JWT de um emissor confiável).`,
     version: "0.1.0",
   },
   components: {
     securitySchemes: {
-      bearer: { type: "http" as const, scheme: "bearer", description: "Token de ingestão ou JWT de um emissor confiável (JWT_ISSUERS)" },
+      bearer: { type: "http" as const, scheme: "bearer", description: "Token de ingestão, chave de API (pgk_…) ou JWT de um emissor confiável (JWT_ISSUERS)" },
       session: { type: "apiKey" as const, in: "cookie", name: "pg_session", description: "Sessão do login por SSO" },
     },
   },
@@ -53,11 +55,12 @@ export type RestDeps = {
   queries: QueryService;
   db: GraphDb;
   auth: Auth;
+  apiKeys: ApiKeyService;
   logger: Logger;
 };
 
 /** As rotas do REST, sem prefixo: o app as registra em `/v1`. */
-export function restApi({ ingest, nodes, curation, queries, db, auth, logger }: RestDeps): FastifyPluginAsync {
+export function restApi({ ingest, nodes, curation, queries, db, auth, apiKeys, logger }: RestDeps): FastifyPluginAsync {
   return async (app: FastifyInstance) => {
     // Toda rota documenta o formato único dos erros. O corpo do sucesso fica sem esquema no Fastify (a resposta não é
     // validada nem filtrada em produção); o tipo dele entra no documento OpenAPI por `openApiTransformObject`.
@@ -69,7 +72,7 @@ export function restApi({ ingest, nodes, curation, queries, db, auth, logger }: 
     });
     await app.register(authRoutes(auth, logger));
     await app.register(schemaRoutes());
-    await app.register(withAccess("write", ingestRoutes(ingest), scopeRoutes(ingest), nodeRoutes(nodes), curationRoutes(curation)));
+    await app.register(withAccess("write", ingestRoutes(ingest), scopeRoutes(ingest), nodeRoutes(nodes), curationRoutes(curation), apiKeyRoutes(apiKeys, auth)));
     await app.register(queryRoutes(queries, db));
   };
 }

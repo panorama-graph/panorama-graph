@@ -14,6 +14,7 @@ import { Divergences } from "./pages/Divergences";
 import { Referenced } from "./pages/Referenced";
 import { Search } from "./pages/Search";
 import { NotFound } from "./pages/NotFound";
+import { ApiKeys } from "./pages/ApiKeys";
 
 export default function App() {
   // "Incluir o que sumiu" fica na URL (?stale=1), para o link copiado mostrar o mesmo que a tela.
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/divergencias" element={<Divergences />} />
             <Route path="/referenciados" element={<Referenced />} />
             <Route path="/busca" element={<Search />} />
+            <Route path="/chaves" element={<ApiKeys />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Layout>

@@ -6,6 +6,7 @@ import type { Logger } from "pino";
 import { ZodError } from "zod";
 import type { GraphDb } from "./db/neo4j";
 import type { AuthConfig } from "./auth/config";
+import { ApiKeyService } from "./auth/apiKeys";
 import { Auth, installAuth } from "./auth/guard";
 import { ApiError, errorBody } from "./errors";
 import { healthRoutes } from "./api/health";
@@ -72,7 +73,8 @@ export async function buildApp({ db, logger, docs = false, corsOrigins = [], aut
     reply.status(404).send(errorBody(404, `Rota ${req.method} ${req.url.split("?")[0]} não encontrada`));
   });
 
-  const auth = new Auth(authConfig, corsOrigins);
+  const apiKeys = new ApiKeyService(db);
+  const auth = new Auth(authConfig, corsOrigins, apiKeys);
   installAuth(app, auth);
 
   // O OpenAPI é sempre servido (GET /v1/openapi.json); a tela do Swagger, só com docs.
@@ -82,7 +84,7 @@ export async function buildApp({ db, logger, docs = false, corsOrigins = [], aut
   await app.register(healthRoutes(db));
   const queries = new QueryService(db);
   const services = { ingest: new IngestService(db), nodes: new NodeService(db), curation: new CurationService(db) };
-  await app.register(restApi({ ...services, queries, db, auth, logger }), {
+  await app.register(restApi({ ...services, queries, db, auth, apiKeys, logger }), {
     prefix: API_PREFIX,
   });
   await app.register(mcpRoutes(queries, db, logger));

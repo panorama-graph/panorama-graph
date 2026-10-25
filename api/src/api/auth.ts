@@ -16,7 +16,7 @@ export function authRoutes(auth: Auth, logger: Logger) {
     app.get(
       "/auth/me",
       { config: { access: "public", cors: true }, schema: { tags: ["autenticação"], summary: "Modo de autenticação e quem está na sessão" } },
-      async (req): Promise<AuthSession> => ({ mode: auth.mode, identity: req.identity }),
+      async (req): Promise<AuthSession> => ({ mode: auth.mode, identity: req.identity, admin: auth.isAdmin(req.identity) }),
     );
 
     app.get("/auth/login", { config: { access: "public" }, schema: { hide: true } }, async (req, reply) => {

@@ -70,6 +70,11 @@ export function Sources() {
                           <span>{l.source}</span>
                           {l.state === "inferred" && <StateChip state={l.state} />}
                         </Stack>
+                        {l.loadedBy && (
+                          <Typography variant="caption" color="text.secondary" component="div">
+                            de {l.loadedBy}
+                          </Typography>
+                        )}
                       </TableCell>
                       <TableCell sx={{ fontSize: 13 }}>{scopeText(l.scope)}</TableCell>
                       <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDate(l.observedAt)}</TableCell>

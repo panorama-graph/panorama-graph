@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { allowCors } from "../auth/guard";
+import { allowCors, requireSource } from "../auth/guard";
 import { ANONYMOUS } from "../auth/identity";
 import { ApiError } from "../errors";
 import type { IngestService } from "../ingest/IngestService";
@@ -48,9 +48,10 @@ export function ingestRoutes(ingest: IngestService) {
         },
       },
       async (req) => {
+        requireSource(req, req.body.source);
         const v = validateSnapshot(req.body);
         if (!v.ok) throw new ApiError(422, "Carga inválida", { errors: v.errors }, "invalid_snapshot");
-        return ingest.ingest(v.snapshot, { dryRun: req.query.dryRun === "true" });
+        return ingest.ingest(v.snapshot, { dryRun: req.query.dryRun === "true", identity: req.identity ?? ANONYMOUS });
       },
     );
   };
@@ -76,7 +77,10 @@ export function scopeRoutes(ingest: IngestService) {
           body: retireBodySchema,
         },
       },
-      async (req) => ingest.retire(req.body, req.identity ?? ANONYMOUS),
+      async (req) => {
+        requireSource(req);
+        return ingest.retire(req.body, req.identity ?? ANONYMOUS);
+      },
     );
   };
 }

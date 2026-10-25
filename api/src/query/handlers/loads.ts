@@ -55,6 +55,7 @@ export async function loadGet(r: GraphReader, id: string, opts: { limit?: number
       counts: l.counts ? JSON.parse(l.counts as string) : {},
       ...(l.commit ? { commit: l.commit as string } : {}),
       ...(l.producer ? { producer: { name: l.producer as string, version: l.producerVersion as string } } : {}),
+      ...(l.loadedBy ? { loadedBy: l.loadedBy as string } : {}),
       ...(l.retiredBy ? { retired: { by: l.retiredBy as string, reason: l.reason as string, evidence: l.evidence as string } } : {}),
     },
     ...(previous ? { previous } : {}),

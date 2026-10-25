@@ -1,6 +1,7 @@
 import { createJsonSchemaTransformObject } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { GraphDb } from "../db/neo4j";
+import { apiKeyCreatedSchema, apiKeySchema, createApiKeyBodySchema, revokeApiKeyBodySchema } from "../auth/apiKeys";
 import { authSessionSchema, identitySchema } from "../auth/identity";
 import { errorBodySchema } from "../errors";
 import { ingestBodySchema } from "../ingest/payload";
@@ -42,6 +43,11 @@ const REST_SCHEMAS = {
   QueryContractDocument: queryContractDocumentSchema,
   AuthSession: authSessionSchema,
   Identity: identitySchema,
+  ApiKey: apiKeySchema,
+  ApiKeyList: z.object({ keys: z.array(apiKeySchema) }).describe("As chaves de API da instância"),
+  ApiKeyRequest: createApiKeyBodySchema,
+  ApiKeyCreated: apiKeyCreatedSchema,
+  ApiKeyRevocation: revokeApiKeyBodySchema,
 } satisfies Record<string, z.ZodTypeAny>;
 
 type Operation = { method: "get" | "post"; path: string; request?: string; response: string };
@@ -58,6 +64,9 @@ const REST_OPERATIONS: Operation[] = [
   { method: "post", path: "/v1/curation/{id}/revoke", request: "CurationRevocation", response: "Curation" },
   { method: "get", path: "/v1/queries", response: "QueryContractDocument" },
   { method: "get", path: "/v1/auth/me", response: "AuthSession" },
+  { method: "get", path: "/v1/api-keys", response: "ApiKeyList" },
+  { method: "post", path: "/v1/api-keys", request: "ApiKeyRequest", response: "ApiKeyCreated" },
+  { method: "post", path: "/v1/api-keys/{id}/revoke", request: "ApiKeyRevocation", response: "ApiKey" },
 ];
 
 type OpenApiDoc = {

@@ -197,7 +197,8 @@ Entre no console com `maria`/`maria` (grupo `arquitetura`) ou `joao`/`joao` (`pl
 
 Com o SSO ligado, quem não é pessoa manda `Authorization: Bearer` com:
 
-- o `INGEST_TOKEN`; ou
+- o `INGEST_TOKEN`;
+- uma chave de API gerada no console (abaixo); ou
 - um JWT de um emissor listado em `JWT_ISSUERS`, com a audiência `JWT_AUDIENCE` (padrão `panorama-graph`): o próprio provedor, por client credentials, ou o OIDC do CI (no GitLab, um `id_tokens` com `aud: panorama-graph`; no GitHub Actions, o token com essa audiência).
 
 No Keycloak de exemplo, o cliente `panorama-graph` emite um token de serviço:
@@ -207,6 +208,8 @@ TOKEN=$(curl -s -d grant_type=client_credentials -d client_id=panorama-graph -d 
   http://localhost:8180/realms/panorama/protocol/openid-connect/token | jq -r .access_token)
 claude mcp add --transport http panorama-graph http://localhost:3200/mcp --header "Authorization: Bearer $TOKEN"
 ```
+
+Quem está em `ADMIN_USERS` (nomes de usuário do provedor ou e-mails, separados por vírgula; no Keycloak de exemplo, `ADMIN_USERS=maria`) gera chaves de API pelo console, em **Administrar > Chaves de API**: o nome (é como a chave aparece nas cargas), se ela só consulta ou também carrega, opcionalmente as fontes que ela pode carregar, e a validade. A chave (`pgk_…`) aparece uma vez; a revogação vale na hora. Serve para o adaptador ou o script que não tem um token do provedor; nos pipelines, o OIDC do CI continua melhor, porque não guarda segredo.
 
 O SDK manda o token com `new PanoramaGraphClient({ baseUrl, token })`. Os adaptadores o leem do ambiente: `GRAPH_TOKEN`, ou as client credentials (`GRAPH_TOKEN_URL`, `GRAPH_CLIENT_ID` e `GRAPH_CLIENT_SECRET`), renovadas antes de vencer; o compose dos adaptadores as repassa ao receptor e às cargas ([autenticação dos adaptadores](https://github.com/panorama-graph/panorama-graph-adapters#autenticação)).
 
