@@ -70,7 +70,7 @@ export function ApiKeys() {
       <PageHeader
         title="Chaves de API"
         subtitle="Para adaptadores, pipelines e scripts que gravam ou consultam o grafo."
-        info="A chave vai em Authorization: Bearer (nos adaptadores, em GRAPH_TOKEN) e vale como um serviço com o nome dela: aparece assim nas cargas. Ela não decide curadoria. Nos pipelines, prefira o OIDC do CI, que não guarda segredo."
+        info="A chave vai em Authorization: Bearer e vale como um serviço com o nome dela: aparece assim nas cargas. Ela não decide curadoria. Nos pipelines, prefira o OIDC do CI, que não guarda segredo."
         actions={
           <Button variant="contained" onClick={() => setCreating(true)}>
             Nova chave
@@ -191,8 +191,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
               </Tooltip>
             </Stack>
             <Typography variant="body2" color="text.secondary">
-              Nos adaptadores, ela vai em <code>GRAPH_TOKEN</code>; em qualquer cliente, em <code>Authorization: Bearer</code>. Vale até{" "}
-              {formatDate(created.key.expiresAt)}.
+              Ela vai no cabeçalho <code>Authorization: Bearer</code> de cada requisição à API. Vale até {formatDate(created.key.expiresAt)}.
             </Typography>
           </Stack>
         </DialogContent>
