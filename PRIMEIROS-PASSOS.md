@@ -208,7 +208,7 @@ TOKEN=$(curl -s -d grant_type=client_credentials -d client_id=panorama-graph -d 
 claude mcp add --transport http panorama-graph http://localhost:3200/mcp --header "Authorization: Bearer $TOKEN"
 ```
 
-O SDK manda o token com `new PanoramaGraphClient({ baseUrl, token })`.
+O SDK manda o token com `new PanoramaGraphClient({ baseUrl, token })`. Os adaptadores o leem do ambiente: `GRAPH_TOKEN`, ou as client credentials (`GRAPH_TOKEN_URL`, `GRAPH_CLIENT_ID` e `GRAPH_CLIENT_SECRET`), renovadas antes de vencer; o compose dos adaptadores as repassa ao receptor e às cargas ([autenticação dos adaptadores](https://github.com/panorama-graph/panorama-graph-adapters#autenticação)).
 
 ## Desenvolver
 

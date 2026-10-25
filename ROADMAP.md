@@ -9,7 +9,7 @@ O que o grafo já faz e o que vem pela frente. Por que ele existe, e o que não 
 - **Autenticação:** login pelo SSO da organização (OIDC), tokens de serviço (token de ingestão e JWTs de emissores confiáveis, como o OIDC do CI) e o modo anônimo, para quem não liga o SSO.
 - **Console:** visão geral e vizinhança, componentes, quem usa, organograma, fontes e cargas (com a aposentadoria de escopo), divergências e nós referenciados; e a página de cada carga, com o que ela mudou em grafo e em lista, onde se confirmam ou rejeitam os fatos inferidos, um a um ou em lote; e a curadoria dos nós (mesclar com outro nó, registrar apelido e aposentar o que deixou de existir), na página do nó e em nós referenciados, em nome de quem está na sessão.
 - **SDK em TypeScript** (`@panorama-graph/sdk`): tipos e modelo gerados do contrato, receitas de chave e cliente.
-- **Adaptadores:** `graph-publish` (a arquitetura do build), `graph-receiver` (recebe os pacotes do plugin Gradle), `graph-deployments` (o que roda em cada ambiente, lido do cluster) e `graph-seed` (carga à mão em YAML).
+- **Adaptadores:** `graph-publish` (a arquitetura do build), `graph-receiver` (recebe os pacotes do plugin Gradle), `graph-deployments` (o que roda em cada ambiente, lido do cluster) e `graph-seed` (carga à mão em YAML); todos mandam o token da API (`GRAPH_TOKEN`, client credentials renovadas ou o OIDC do GitHub Actions), e o receptor grava com a credencial dele.
 - **Plugin Gradle** e biblioteca de teste para Spring, que geram a descrição da arquitetura no build.
 - **Exemplo de adaptador próprio** (`example-seed`) e a organização de exemplo ACME Bank.
 - **Skills de agente:** a ingestão nativa, que conhece o modelo e carrega o que o agente descobre no código e nos acessos que tiver, e a carga manual dos artefatos de build pelo receptor.
@@ -24,7 +24,6 @@ O que o grafo já faz e o que vem pela frente. Por que ele existe, e o que não 
 | Releases | CHANGELOG, imagens publicadas e CI do produto (lint, testes contra o Neo4j de teste) |
 | Operação | Backup e restauração dentro dos limites do Neo4j Community, métricas de cargas e consultas, e limites de uso |
 | Autorização | Papéis pelos grupos do provedor (quem lê, quem escreve, quem cura) e token por adaptador, que só escreve com a própria `source` e nos próprios escopos. A autenticação já existe: SSO por OIDC, tokens de serviço e o modo anônimo |
-| Token nos adaptadores | O `graph-receiver` e os CLIs dos adaptadores mandando o token (`INGEST_TOKEN` ou o OIDC do CI) em `Authorization: Bearer` |
 | MCP com login da pessoa | O fluxo de autorização do MCP (OAuth), para um cliente como o Claude Code entrar pelo SSO em vez de usar um token de serviço |
 
 ### Curadoria
