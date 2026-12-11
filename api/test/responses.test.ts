@@ -46,7 +46,7 @@ const CASES: Record<string, Args[] | (() => Promise<Args[]>)> = {
     { component: K.pca, environment: "dev" },
   ],
   component_compare: [{ component: K.pca, from: "dev" }],
-  components_list: [{}, { domain: K.domain, team: K.dept, technology: "spring-boot", detail: "full" }, { kind: "frontend" }],
+  components_list: [{}, { domain: K.domain, team: K.dept, technology: "spring-boot", detail: "full" }, { kind: "web" }],
   api_consumers: [
     { target: K.pca },
     { target: K.pcaApi, endpoint: "GET /products/{id}", detail: "summary" },
@@ -55,7 +55,7 @@ const CASES: Record<string, Args[] | (() => Promise<Args[]>)> = {
   contract_get: [{ target: K.pca }, { target: K.pca, endpoint: "GET /products/{id}", detail: "full" }, { target: K.pca, endpoint: "POST /products" }],
   component_dependencies: [
     { component: K.pca, direction: "in", depth: 3 },
-    { component: K.pca, direction: "in", depth: 3, kind: "frontend", detail: "summary" },
+    { component: K.pca, direction: "in", depth: 3, kind: "web", detail: "summary" },
     { component: K.lsa, direction: "both", kind: "job" },
   ],
   topic_get: [{ topic: K.topic }, { topic: K.topic, detail: "summary", includeStale: true }],

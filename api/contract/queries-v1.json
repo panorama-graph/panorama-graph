@@ -150,7 +150,9 @@
             "infra",
             "job",
             "library",
-            "service"
+            "mobile",
+            "service",
+            "web"
           ]
         }
       },
@@ -256,7 +258,9 @@
             "infra",
             "job",
             "library",
-            "service"
+            "mobile",
+            "service",
+            "web"
           ]
         },
         "team": {
@@ -851,6 +855,16 @@
         },
         "kind": {
           "type": "string"
+        },
+        "criticality": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ],
+          "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
         },
         "version": {
           "type": "string",
@@ -1833,6 +1847,10 @@
           "type": "string",
           "description": "O ambiente do recorte, quando `environment` foi pedido"
         },
+        "truncated": {
+          "type": "boolean",
+          "description": "Há mais componentes do que os devolvidos (no máximo 500): filtre por domínio ou time"
+        },
         "components": {
           "type": "array",
           "items": {
@@ -1846,6 +1864,16 @@
               },
               "kind": {
                 "type": "string"
+              },
+              "criticality": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
               },
               "version": {
                 "type": "string",
@@ -3462,6 +3490,16 @@
                   "kind": {
                     "type": "string"
                   },
+                  "criticality": {
+                    "type": "string",
+                    "enum": [
+                      "critical",
+                      "high",
+                      "medium",
+                      "low"
+                    ],
+                    "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+                  },
                   "version": {
                     "type": "string",
                     "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -3522,7 +3560,8 @@
               "enum": [
                 "service",
                 "bff",
-                "frontend",
+                "web",
+                "mobile",
                 "job",
                 "library",
                 "infra"
@@ -3562,6 +3601,16 @@
                   },
                   "kind": {
                     "type": "string"
+                  },
+                  "criticality": {
+                    "type": "string",
+                    "enum": [
+                      "critical",
+                      "high",
+                      "medium",
+                      "low"
+                    ],
+                    "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
                   },
                   "version": {
                     "type": "string",
@@ -4722,6 +4771,16 @@
               "kind": {
                 "type": "string"
               },
+              "criticality": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+              },
               "version": {
                 "type": "string",
                 "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -4876,6 +4935,16 @@
             },
             "kind": {
               "type": "string"
+            },
+            "criticality": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low"
+              ],
+              "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
             },
             "version": {
               "type": "string",
@@ -5043,6 +5112,16 @@
             "kind": {
               "type": "string"
             },
+            "criticality": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low"
+              ],
+              "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+            },
             "version": {
               "type": "string",
               "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -5097,6 +5176,16 @@
               },
               "kind": {
                 "type": "string"
+              },
+              "criticality": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
               },
               "version": {
                 "type": "string",
@@ -5547,6 +5636,16 @@
               },
               "kind": {
                 "type": "string"
+              },
+              "criticality": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
               },
               "version": {
                 "type": "string",

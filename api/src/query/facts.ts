@@ -21,7 +21,7 @@ export type Fact = {
 export type CurationRef = { id: string; by: string; reason: string; at: string };
 
 /** Ponta de uma relação: o suficiente para identificar o nó e seguir com outra ferramenta. */
-export type NodeRef = { key: string; type: string; name?: string; kind?: string; version?: string };
+export type NodeRef = { key: string; type: string; name?: string; kind?: string; criticality?: string; version?: string };
 
 /**
  * Relação lógica vista de um nó: o tipo, o nó do outro lado e uma afirmação por fonte e escopo. `direction` é o
@@ -40,6 +40,7 @@ export function toNodeRef(raw: Record<string, unknown>): NodeRef {
   const ref: NodeRef = { key: raw.key as string, type: raw.type as string };
   if (raw.name != null) ref.name = raw.name as string;
   if (raw.kind != null) ref.kind = raw.kind as string;
+  if (raw.criticality != null) ref.criticality = raw.criticality as string;
   if (raw.version != null) ref.version = raw.version as string;
   return ref;
 }

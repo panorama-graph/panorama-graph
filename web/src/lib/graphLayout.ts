@@ -473,44 +473,222 @@ export const toGraphNode = (n: NodeRef & { level?: number; status?: string }, ce
 /** Folga do contorno do domínio: em cima cabe o título e as insígnias dos cartões. */
 const GROUP_PAD = { top: 44, side: 20, bottom: 20 };
 
+type Box = { key: string; width: number; height: number };
+type Link = { from: string; to: string };
+type Spot = { x: number; y: number };
+
+/**
+ * Acima disto, o dagre leva segundos, com a tela parada, e chega a esgotar a memória: o custo dele cresce com as ligações
+ * que atravessam colunas. O desenho passa então para `columns`.
+ */
+const DAGRE_MAX_LINKS = 400;
+/** Entre colunas cabe o rótulo da seta (`API · 14 endpoints`). */
+const GAP = { x: 170, y: 28 };
+/** Altura a partir da qual uma coluna de `columns` se divide em várias, lado a lado. Cresce com o desenho. */
+const COLUMN_MIN_LIMIT = 2000;
+/** Largura para cada altura que `columns` procura, e a partir de que largura um desenho do dagre vira faixa. */
+const ASPECT = 1.8;
+const STRIP = { width: 8000, aspect: 4 };
+
+/** Posição (canto de cima, à esquerda) de cada caixa, da esquerda para a direita no sentido das ligações. */
+function place(boxes: Box[], links: Link[], gapY = GAP.y): Map<string, Spot> {
+  const keys = new Set(boxes.map((b) => b.key));
+  const unique = [...new Map(links.filter((l) => keys.has(l.from) && keys.has(l.to) && l.from !== l.to).map((l) => [JSON.stringify([l.from, l.to]), l])).values()];
+  if (unique.length > DAGRE_MAX_LINKS) return columns(boxes, unique, gapY);
+  const spots = withDagre(boxes, unique, gapY);
+  // Caixas que dependem umas das outras em ciclo viram uma fila, larga demais para ler: em colunas, cabem na tela.
+  const width = Math.max(...boxes.map((b) => spots.get(b.key)!.x + b.width));
+  const height = Math.max(...boxes.map((b) => spots.get(b.key)!.y + b.height));
+  return width > STRIP.width && width > STRIP.aspect * height ? columns(boxes, unique, gapY) : spots;
+}
+
+function withDagre(boxes: Box[], links: Link[], gapY: number): Map<string, Spot> {
+  const g = new dagre.graphlib.Graph();
+  g.setGraph({ rankdir: "LR", nodesep: gapY, ranksep: GAP.x });
+  g.setDefaultEdgeLabel(() => ({}));
+  for (const b of boxes) g.setNode(b.key, { width: b.width, height: b.height });
+  for (const l of links) g.setEdge(l.from, l.to);
+  dagre.layout(g);
+  return new Map(
+    boxes.map((b) => {
+      const p = g.node(b.key);
+      return [b.key, { x: p.x - b.width / 2, y: p.y - b.height / 2 }];
+    }),
+  );
+}
+
+/**
+ * Desenho em colunas para muitas ligações, em tempo quase linear: a coluna de uma caixa é a do caminho mais longo até
+ * ela (as ligações que fecham um ciclo não contam) e, dentro da coluna, cada caixa fica perto da média dos vizinhos.
+ * Com mais colunas do que cabem na proporção da tela (caminhos longos, comuns quando há ciclos), as vizinhas se juntam.
+ */
+function columns(boxes: Box[], links: Link[], gapY: number): Map<string, Spot> {
+  const next = new Map<string, string[]>(boxes.map((b) => [b.key, []]));
+  const near = new Map<string, string[]>(boxes.map((b) => [b.key, []]));
+  for (const l of links) {
+    next.get(l.from)!.push(l.to);
+    near.get(l.from)!.push(l.to);
+    near.get(l.to)!.push(l.from);
+  }
+
+  // Busca em profundidade, sem recursão: `order` sai com cada caixa depois de todas a que ela leva, fora os ciclos.
+  const state = new Map<string, "open" | "done">();
+  const order: string[] = [];
+  const forward: Link[] = [];
+  for (const b of boxes) {
+    if (state.has(b.key)) continue;
+    const stack = [{ key: b.key, i: 0 }];
+    state.set(b.key, "open");
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1];
+      const to = next.get(top.key)![top.i++];
+      if (to === undefined) {
+        state.set(top.key, "done");
+        order.push(top.key);
+        stack.pop();
+      } else if (state.get(to) !== "open") {
+        forward.push({ from: top.key, to });
+        if (!state.has(to)) {
+          state.set(to, "open");
+          stack.push({ key: to, i: 0 });
+        }
+      }
+    }
+  }
+  const ahead = new Map<string, string[]>();
+  for (const l of forward) ahead.set(l.from, [...(ahead.get(l.from) ?? []), l.to]);
+  const rank = new Map<string, number>(boxes.map((b) => [b.key, 0]));
+  for (const key of order.reverse()) {
+    for (const to of ahead.get(key) ?? []) rank.set(to, Math.max(rank.get(to)!, rank.get(key)! + 1));
+  }
+
+  const heightOf = (col: Box[]) => col.reduce((sum, b) => sum + b.height + gapY, -gapY);
+  const widthOf = (col: Box[]) => Math.max(...col.map((b) => b.width));
+  const area = boxes.reduce((sum, b) => sum + (b.width + GAP.x) * (b.height + gapY), 0);
+  const limit = Math.max(COLUMN_MIN_LIMIT, Math.sqrt(area));
+  const split = (cols: Box[][]) =>
+    cols.flatMap((col) => {
+      const target = heightOf(col) / Math.ceil(heightOf(col) / limit);
+      const parts: Box[][] = [[]];
+      for (const b of col) {
+        const last = parts[parts.length - 1];
+        if (last.length > 0 && heightOf(last) + gapY + b.height / 2 > target) parts.push([b]);
+        else last.push(b);
+      }
+      return parts;
+    });
+  const aspectOf = (cols: Box[][]) => {
+    const parts = split(cols);
+    return parts.reduce((sum, col) => sum + widthOf(col) + GAP.x, 0) / Math.max(...parts.map(heightOf));
+  };
+
+  const natural: Box[][] = [];
+  for (const b of boxes) (natural[rank.get(b.key)!] ??= []).push(b);
+  // Junta colunas vizinhas até o desenho caber na proporção, sem mudar a ordem entre elas.
+  const join = (count: number) => {
+    const target = heightOf(boxes) / count;
+    const joined: Box[][] = [[]];
+    for (const col of natural) {
+      const last = joined[joined.length - 1];
+      if (last.length > 0 && heightOf(last) + heightOf(col) / 2 > target) joined.push([...col]);
+      else last.push(...col);
+    }
+    return joined;
+  };
+  let ranks = natural;
+  for (let count = Math.min(natural.length - 1, 40); count > 0 && aspectOf(ranks) > 1.5 * ASPECT; count--) ranks = join(count);
+
+  // Posição relativa (0 a 1) na coluna, para comparar colunas de tamanhos diferentes.
+  const at = new Map<string, number>();
+  const number = (col: Box[]) => col.forEach((b, i) => at.set(b.key, (i + 0.5) / col.length));
+  ranks.forEach(number);
+  for (let pass = 0; pass < 6; pass++) {
+    for (const col of pass % 2 ? [...ranks].reverse() : ranks) {
+      const mean = new Map(
+        col.map((b) => {
+          const ns = near.get(b.key)!;
+          return [b.key, ns.length ? ns.reduce((sum, n) => sum + at.get(n)!, 0) / ns.length : at.get(b.key)!];
+        }),
+      );
+      col.sort((a, b) => mean.get(a.key)! - mean.get(b.key)!);
+      number(col);
+    }
+  }
+
+  const cols = split(ranks);
+  const tallest = Math.max(...cols.map(heightOf));
+  const spots = new Map<string, Spot>();
+  let x = 0;
+  for (const col of cols) {
+    const width = widthOf(col);
+    let y = (tallest - heightOf(col)) / 2;
+    for (const b of col) {
+      spots.set(b.key, { x: x + (width - b.width) / 2, y });
+      y += b.height + gapY;
+    }
+    x += width + GAP.x;
+  }
+  return spots;
+}
+
 /**
  * Posições da esquerda para a direita, no sentido da dependência (quem depende fica à esquerda). Arestas para
- * nós fora da lista são ignoradas. Com grupos, o layout é composto: os nós de um domínio ficam juntos, e o
- * contorno é a caixa deles com folga.
+ * nós fora da lista são ignoradas. Com grupos, o desenho é feito em duas etapas: os nós de cada domínio dentro do
+ * contorno dele e, depois, os contornos e os nós de fora, pelas ligações entre eles.
  */
 export function layout(
   nodes: GraphNode[],
   edges: GraphEdge[],
   groups: GraphGroup[] = [],
 ): { nodes: Positioned[]; edges: GraphEdge[]; groups: PositionedGroup[] } {
-  const grouped = groups.length > 0;
-  const g = new dagre.graphlib.Graph({ compound: grouped });
-  g.setGraph({ rankdir: "LR", nodesep: grouped ? 56 : 28, ranksep: 90, marginx: 16, marginy: 16 });
-  g.setDefaultEdgeLabel(() => ({}));
   const keys = new Set(nodes.map((n) => n.key));
-  const groupKeys = new Set(groups.map((x) => x.key));
-  for (const x of groups) g.setNode(x.key, {});
-  for (const n of nodes) {
-    g.setNode(n.key, { width: NODE_W, height: NODE_H });
-    if (n.group && groupKeys.has(n.group)) g.setParent(n.key, n.group);
-  }
   const kept = edges.filter((e) => keys.has(e.from) && keys.has(e.to) && e.from !== e.to);
-  for (const e of kept) g.setEdge(e.from, e.to);
-  dagre.layout(g);
-  const placed = nodes.map((n) => {
-    const p = g.node(n.key);
-    return { ...n, x: p.x - NODE_W / 2, y: p.y - NODE_H / 2 };
-  });
-  const boxes = groups.flatMap((x) => {
-    const inside = placed.filter((n) => n.group === x.key);
-    if (inside.length === 0) return [];
-    const left = Math.min(...inside.map((n) => n.x)) - GROUP_PAD.side;
-    const top = Math.min(...inside.map((n) => n.y)) - GROUP_PAD.top;
-    const right = Math.max(...inside.map((n) => n.x + NODE_W)) + GROUP_PAD.side;
-    const bottom = Math.max(...inside.map((n) => n.y + NODE_H)) + GROUP_PAD.bottom;
-    return [{ ...x, x: left, y: top, width: right - left, height: bottom - top }];
-  });
-  return { nodes: placed, edges: kept, groups: boxes };
+  const boxOf = (n: GraphNode): Box => ({ key: n.key, width: NODE_W, height: NODE_H });
+
+  const groupKeys = new Set(groups.map((g) => g.key));
+  const groupOf = new Map(nodes.flatMap((n) => (n.group && groupKeys.has(n.group) ? [[n.key, n.group] as const] : [])));
+  const insideOf = new Map<string, GraphNode[]>();
+  for (const n of nodes) {
+    const g = groupOf.get(n.key);
+    if (g) insideOf.set(g, [...(insideOf.get(g) ?? []), n]);
+  }
+  const linksIn = new Map<string, Link[]>();
+  const between: Link[] = [];
+  for (const e of kept) {
+    const [from, to] = [groupOf.get(e.from), groupOf.get(e.to)];
+    if (from && from === to) linksIn.set(from, [...(linksIn.get(from) ?? []), e]);
+    else between.push({ from: from ?? e.from, to: to ?? e.to });
+  }
+
+  const inner = new Map<string, Map<string, Spot>>();
+  const outer: Box[] = nodes.filter((n) => !groupOf.has(n.key)).map(boxOf);
+  for (const [g, inside] of insideOf) {
+    const spots = place(inside.map(boxOf), linksIn.get(g) ?? [], 56);
+    const [left, top] = [Math.min(...[...spots.values()].map((p) => p.x)), Math.min(...[...spots.values()].map((p) => p.y))];
+    const moved = new Map([...spots].map(([k, p]) => [k, { x: p.x - left + GROUP_PAD.side, y: p.y - top + GROUP_PAD.top }]));
+    inner.set(g, moved);
+    outer.push({
+      key: g,
+      width: Math.max(...[...moved.values()].map((p) => p.x)) + NODE_W + GROUP_PAD.side,
+      height: Math.max(...[...moved.values()].map((p) => p.y)) + NODE_H + GROUP_PAD.bottom,
+    });
+  }
+  const spots = place(outer, between);
+  const sizes = new Map(outer.map((b) => [b.key, b]));
+
+  return {
+    nodes: nodes.map((n) => {
+      const g = groupOf.get(n.key);
+      const base = spots.get(g ?? n.key)!;
+      const p = g ? inner.get(g)!.get(n.key)! : { x: 0, y: 0 };
+      return { ...n, x: base.x + p.x, y: base.y + p.y };
+    }),
+    edges: kept,
+    groups: groups.flatMap((g) => {
+      const box = sizes.get(g.key);
+      return box ? [{ ...g, ...spots.get(g.key)!, width: box.width, height: box.height }] : [];
+    }),
+  };
 }
 
 export const GRAPH_NODE_SIZE = { width: NODE_W, height: NODE_H };

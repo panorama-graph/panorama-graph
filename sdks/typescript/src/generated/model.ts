@@ -1,7 +1,7 @@
 // Gerado por `pnpm run sdk:generate` no panorama-graph-api, a partir de src/model (o mesmo documento do GET /v1/schema). Não edite à mão.
 
 /** Versão do modelo do grafo: tipos de nó, de relação e propriedades que a API aceita na carga. */
-export const MODEL_VERSION = 12;
+export const MODEL_VERSION = 13;
 
 /** Formato das chaves: o prefixo determina o tipo do nó. */
 export const KEY_FORMAT = "<prefixo>:<identificador>";
@@ -10,7 +10,7 @@ export const KEY_FORMAT = "<prefixo>:<identificador>";
 export const NODE_TYPES = {
   "Domain": {
     "prefix": "domain",
-    "description": "Domínio de negócio",
+    "description": "Domínio de negócio, que pode fazer parte de outro (subdomínio)",
     "props": {
       "name": {
         "type": "string",
@@ -53,12 +53,23 @@ export const NODE_TYPES = {
         "enum": [
           "service",
           "bff",
-          "frontend",
+          "web",
+          "mobile",
           "job",
           "library",
           "infra"
         ],
-        "description": "Subtipo: service, bff, frontend, job, library, infra"
+        "description": "Subtipo: service, bff, web, mobile, job, library, infra"
+      },
+      "criticality": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low"
+        ],
+        "description": "Criticidade para o negócio: critical, high, medium, low. Uma fonte só a declara (o catálogo): propriedade de nó guarda o valor da última carga, e a discordância entre fontes não apareceria"
       }
     }
   },
@@ -379,6 +390,10 @@ export const RELATION_TYPES = {
       {
         "from": "Group",
         "to": "Group"
+      },
+      {
+        "from": "Domain",
+        "to": "Domain"
       }
     ],
     "props": {},

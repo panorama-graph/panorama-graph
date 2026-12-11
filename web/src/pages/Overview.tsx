@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Stack } from "@mui/material";
+import { Alert, Stack } from "@mui/material";
 import { useGraphQuery } from "@/lib/queries";
 import type { Overview as OverviewT } from "@/lib/types";
 import { overviewGraph } from "@/lib/graphLayout";
@@ -41,6 +41,11 @@ function OverviewGraph({ data }: { data: OverviewT }) {
   const { nodes, edges, groups } = useMemo(() => overviewGraph(data, layers), [data, layers]);
   return (
     <Section title="Componentes e dependências" count={data.components.length}>
+      {data.truncated && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Visão incompleta: há mais componentes do que os {data.components.length} mostrados. Filtre por domínio ou time para ver os que faltam.
+        </Alert>
+      )}
       <GraphLayers layers={layers} onToggle={toggle} />
       <GraphView nodes={nodes} edges={edges} groups={groups} height={Math.min(720, 160 + nodes.length * 50)} />
     </Section>

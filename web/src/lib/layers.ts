@@ -5,16 +5,11 @@
  * repositório), com a seta de quem os usa; as de terceiros não entram. Na URL, `?camadas=` guarda a seleção, para o link mostrar o mesmo desenho.
  */
 
+import { COMPONENT_KINDS, currentKind } from "./kinds";
+
 export type LayerOption = { id: string; label: string };
 
-export const COMPONENT_LAYERS: LayerOption[] = [
-  { id: "service", label: "service" },
-  { id: "bff", label: "bff" },
-  { id: "frontend", label: "frontend" },
-  { id: "job", label: "job" },
-  { id: "library", label: "library" },
-  { id: "infra", label: "infra" },
-];
+export const COMPONENT_LAYERS: LayerOption[] = COMPONENT_KINDS.map((kind) => ({ id: kind, label: kind }));
 
 export const LINK_LAYERS: LayerOption[] = [
   { id: "api", label: "API" },
@@ -28,7 +23,7 @@ export const LINK_LAYERS: LayerOption[] = [
 /** Como agrupar o desenho: cada domínio vira um contorno em volta dos seus componentes. */
 export const GROUP_LAYERS: LayerOption[] = [{ id: "dominios", label: "Domínios" }];
 
-export const DEFAULT_LAYERS = ["service", "bff", "frontend", "job", "api", "eventos", "dominios"];
+export const DEFAULT_LAYERS = ["service", "bff", "web", "mobile", "job", "api", "eventos", "dominios"];
 
 /** Valor da URL para nenhuma camada marcada (sem o parâmetro, vale o padrão). */
 const NONE = "nenhuma";
@@ -56,7 +51,7 @@ export function resourceLayer(kind: string | undefined): string | null {
 export function parseLayers(param: string): Set<string> {
   if (!param) return new Set(DEFAULT_LAYERS);
   if (param === NONE) return new Set();
-  return new Set(param.split(",").filter((id) => ORDER.includes(id)));
+  return new Set(param.split(",").map(currentKind).filter((id) => ORDER.includes(id)));
 }
 
 /** Seleção → valor da URL: o padrão some da URL, e a seleção vazia é gravada. */

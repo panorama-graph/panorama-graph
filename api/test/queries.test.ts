@@ -37,7 +37,7 @@ const mcpCall = async (name: string, args: Record<string, unknown>) => {
 
 describe("Consultas por REST", () => {
   test("a mesma consulta devolve o mesmo que a ferramenta MCP", async () => {
-    const args = { component: K.pca, direction: "in", depth: 2, kind: "frontend" };
+    const args = { component: K.pca, direction: "in", depth: 2, kind: "web" };
     const res = await query("component_dependencies", args);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual(await mcpCall("component_dependencies", args));

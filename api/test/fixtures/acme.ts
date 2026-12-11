@@ -68,7 +68,7 @@ export const gitlab: Load = {
     { key: K.sysSimulation, type: "System", props: { name: "Simulação" }, evidence: "acme/credito" },
     { ...comp(K.pca, "product-catalog-api", "service"), evidence: "acme/credito/product-catalog-api" },
     { ...comp(K.lsa, "loan-simulation-api", "service"), evidence: "acme/credito/loan-simulation-api" },
-    { ...comp(K.web, "loan-simulation-web", "frontend"), evidence: "acme/credito/loan-simulation-web" },
+    { ...comp(K.web, "loan-simulation-web", "web"), evidence: "acme/credito/loan-simulation-web" },
     { ...comp(K.job, "simulation-report-job", "job"), evidence: "acme/credito/simulation-report-job" },
     { key: K.ana, type: "Person", props: { name: "Ana" }, evidence: "users/ana" },
     { key: K.bruno, type: "Person", props: { name: "Bruno" }, evidence: "users/bruno" },

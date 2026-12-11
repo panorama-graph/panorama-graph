@@ -6,11 +6,17 @@ type Reads = Pick<GraphReader, "componentKeys" | "componentPaths" | "countCompon
 
 /** Cada consulta devolve `c` (a chave do componente) e `hops` (o caminho, uma lista de {type, node, rel}). */
 const PATHS = {
-  domain: () =>
-    `MATCH (c:Component)-[r1:PART_OF]->(sys:System)-[r2:PART_OF]->(d:Node {key: $target})
+  // Com os subdomínios. Sem repetir nó no caminho, dois domínios que se apontam não geram caminhos em círculo.
+  domain: (maxDepth: number) =>
+    `MATCH p = (d:Domain)-[:PART_OF*0..${maxDepth}]->(t:Node {key: $target})
+     WHERE all(x IN relationships(p) WHERE ${live("x")})
+       AND all(n IN nodes(p) WHERE single(m IN nodes(p) WHERE m = n))
+     MATCH (c:Component)-[r1:PART_OF]->(sys:System)-[r2:PART_OF]->(d)
      WHERE ${live("r1")} AND ${live("r2")}
-     RETURN c.key AS c, [{type: 'PART_OF', node: ${nodeRef("sys")}, rel: properties(r1)},
-                         {type: 'PART_OF', node: ${nodeRef("d")}, rel: properties(r2)}] AS hops`,
+     RETURN c.key AS c,
+            [{type: 'PART_OF', node: ${nodeRef("sys")}, rel: properties(r1)},
+             {type: 'PART_OF', node: ${nodeRef("d")}, rel: properties(r2)}] +
+            [x IN relationships(p) | {type: 'PART_OF', node: ${nodeRef("endNode(x)")}, rel: properties(x)}] AS hops`,
   team: (maxDepth: number) =>
     `MATCH p = (g:Group)-[:PART_OF*0..${maxDepth}]->(t:Node {key: $target})
      WHERE all(x IN relationships(p) WHERE ${live("x")})

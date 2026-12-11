@@ -51,7 +51,7 @@ export interface GraphReader {
   /** As chaves dos componentes vivos no retrato, em ordem, até `limit`. */
   componentKeys(vis: Vis, limit: number): Promise<string[]>;
   /**
-   * Os componentes que chegam ao alvo e o caminho de cada um: `domain`, pelo sistema (PART_OF → PART_OF); `team`,
+   * Os componentes que chegam ao alvo e o caminho de cada um: `domain`, pelo sistema (PART_OF → PART_OF), com os subdomínios; `team`,
    * pelo dono (OWNED_BY) num grupo até `maxDepth` níveis abaixo do alvo; `technology`, pela stack (BUILT_WITH) ou pelo
    * recurso usado, direto ou pela instância em que ele está (USES_RESOURCE → [HOSTED_ON →] RUNS).
    */

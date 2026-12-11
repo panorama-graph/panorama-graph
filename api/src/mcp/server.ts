@@ -9,8 +9,8 @@ import { PROVENANCE_NOTE, queryTools, runQueryTool, toolDescription, type QueryT
 const INSTRUCTIONS =
   "Grafo da arquitetura e da estrutura organizacional. Responde quem chama quem, quem é dono, stack, bancos, " +
   "eventos e rotas. Por onde começar: pergunta aberta (\"qual a arquitetura?\") → architecture_overview sem " +
-  "parâmetros; \"o que está em volta de X?\" → architecture_overview com component (e depth); \"quais frontends " +
-  "(ou bffs, jobs) dependem de X?\" → component_dependencies com direction in, kind e depth 2 ou 3, para passar " +
+  "parâmetros; \"o que está em volta de X?\" → architecture_overview com component (e depth); \"quais componentes " +
+  "web (ou bffs, jobs) dependem de X?\" → component_dependencies com direction in, kind e depth 2 ou 3, para passar " +
   "por intermediários; \"quem chama a API de X e quais endpoints?\" → api_consumers; um componente em detalhe → " +
   "component_get (inclui `data`: as coleções e tabelas que ele mapeia, lê e escreve); \"qual é o contrato da API " +
   "de X ou do endpoint Y (parâmetros, corpo, respostas, schemas)?\" → contract_get; \"quem lê ou escreve a " +

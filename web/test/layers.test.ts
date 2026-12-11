@@ -64,6 +64,8 @@ describe("camadas na URL", () => {
     expect(parseLayers("nenhuma").size).toBe(0);
     expect(serializeLayers(new Set(["bancos", "service", "xyz"]))).toBe("service,bancos");
     expect([...parseLayers("service,xyz")]).toEqual(["service"]);
+    // O link gravado antes da v13 do modelo, quando web se chamava frontend.
+    expect([...parseLayers("service,frontend")]).toEqual(["service", "web"]);
   });
 
   test("recurso pela camada do kind; gateway e ingress ficam fora", () => {

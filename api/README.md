@@ -136,13 +136,13 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 
 | Ferramenta | Responde |
 |---|---|
-| `architecture_overview` | Retrato da arquitetura numa chamada: componentes (dono, sistema e o domínio dele, stack, APIs com a contagem de endpoints e os contratos, recursos com o tipo, a instância em que estão e o componente de infraestrutura dela, contagem de bibliotecas), dependências entre componentes (o endpoint chamado com o método e o caminho), quem usa as bibliotecas que um componente do grafo gera (`libraryLinks`, com o pacote e a versão; as de terceiros ficam de fora), tópicos com quem publica, quem assina e o broker em que estão, nós por tipo, fontes carregadas e o que nenhuma fonte cobre (`gaps`). Recortes: `domain` ou `team`, ou `component` com `depth` para a vizinhança técnica (quem ele usa e quem o usa, com o nível de cada um) |
+| `architecture_overview` | Retrato da arquitetura numa chamada: componentes (dono, sistema e o domínio dele, stack, APIs com a contagem de endpoints e os contratos, recursos com o tipo, a instância em que estão e o componente de infraestrutura dela, contagem de bibliotecas), dependências entre componentes (o endpoint chamado com o método e o caminho), quem usa as bibliotecas que um componente do grafo gera (`libraryLinks`, com o pacote e a versão; as de terceiros ficam de fora), tópicos com quem publica, quem assina e o broker em que estão, nós por tipo, fontes carregadas e o que nenhuma fonte cobre (`gaps`). Vêm até 500 componentes; havendo mais, a resposta traz `truncated`. Recortes: `domain` ou `team`, ou `component` com `depth` para a vizinhança técnica (quem ele usa e quem o usa, com o nível de cada um) |
 | `component_get` | Componente com dono, sistema e domínio, repositório, stack, APIs oferecidas com os endpoints, `packages` (os pacotes que ele gera, num framework ou biblioteca interna), gateways, recursos até o motor e a versão, `data` (os datasets que ele mapeia, lê e escreve), `revision` (de que commit e versão é a linha principal) e `deployments` (onde roda, em que versão, desde quando, se é o commit da linha principal e se o grafo tem o retrato daquela versão) |
 | `component_compare` | O que mudou num componente entre dois retratos (`from` e `to`: ambientes ou, omitidos, a linha principal): endpoints, APIs consumidas, endpoints chamados, tópicos, datasets, recursos, bibliotecas diretas e stack que entraram, saíram ou mudaram de versão (ou de contrato) |
-| `components_list` | Componentes com o dono, filtrados por domínio, time (inclui subgrupos), `kind` e tecnologia (da stack ou do banco usado) |
+| `components_list` | Componentes com o dono, filtrados por domínio (inclui subdomínios), time (inclui subgrupos), `kind` e tecnologia (da stack ou do banco usado) |
 | `api_consumers` | Quem consome uma API (CONSUMES) e quais endpoints chama (CALLS), a partir da API ou do componente que a oferece. Pedida uma API, `versions` lista as versões dela; com `allVersions`, os consumidores de todas |
 | `contract_get` | O contrato de uma API: sem `endpoint`, os endpoints e se cada um tem contrato; com `endpoint`, os parâmetros, o corpo, as respostas e os schemas (`components`) da operação, com a evidência no OpenAPI |
-| `component_dependencies` | De que um componente depende e quem depende dele, por API, endpoint e tópico, até 5 níveis. Com `kind`, só os componentes daquele tipo, cada um com os caminhos até o componente ("quais frontends dependem de X": `direction: in`, `kind: frontend`, `depth: 3`) |
+| `component_dependencies` | De que um componente depende e quem depende dele, por API, endpoint e tópico, até 5 níveis. Com `kind`, só os componentes daquele tipo, cada um com os caminhos até o componente ("quais componentes web dependem de X": `direction: in`, `kind: frontend`, `depth: 3`) |
 | `topic_get` | Quem publica e quem assina um tópico, o contrato e o broker. `versions` lista as versões do mesmo tópico; com `allVersions`, ou pelo nome sem a versão, as relações de todas, cada uma com a versão |
 | `dataset_get` | Um dataset (coleção ou tabela): o componente dono da estrutura, quem lê e quem escreve, com a linha do código como evidência |
 | `org_structure` | Árvore de grupos, membros e o que cada grupo possui |
@@ -166,7 +166,7 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | Qual a arquitetura? | `architecture_overview` sem parâmetros |
 | Quais componentes o time Y tem, e como se ligam? | `architecture_overview` com `team: "Y"` (ou `domain`) |
 | O que está em volta do componente X? | `architecture_overview` com `component: "X"` e `depth: 1` (ou mais) |
-| Quais frontends dependem de X? | `component_dependencies` com `component: "X"`, `direction: "in"`, `kind: "frontend"` e `depth: 3` (passa por BFFs e serviços intermediários) |
+| Quais componentes web dependem de X? | `component_dependencies` com `component: "X"`, `direction: "in"`, `kind: "web"` e `depth: 3` (passa por BFFs e serviços intermediários) |
 | De quais serviços X depende, direta ou indiretamente? | `component_dependencies` com `direction: "out"`, `kind: "service"` e `depth` |
 | Quem chama a API de X, e quais endpoints? | `api_consumers` com `target: "X"` (e `endpoint: "GET /caminho"`) |
 | Qual é o contrato do endpoint E da API de X? | `contract_get` com `target: "X"` (sem `endpoint`, lista os endpoints) e `endpoint: "POST /caminho"` (ou o `operationId`) |
@@ -191,7 +191,7 @@ claude mcp add --transport http panorama-graph http://localhost:3200/mcp
 | O que vai junto se X deixar de existir? | `node_parts` |
 | Onde as fontes discordam? | `fact_divergences` |
 
-Resposta vazia com `coverage` ou `gaps` quer dizer que nenhuma fonte publica aquele tipo de fato (ex.: nenhum frontend publicado ainda). Diga "sem dados", não "não existe".
+Resposta vazia com `coverage` ou `gaps` quer dizer que nenhuma fonte publica aquele tipo de fato (ex.: nenhum componente web publicado ainda). Diga "sem dados", não "não existe".
 
 - Os nós podem ser informados por chave, apelido, nome ou último segmento da chave (`product-api`, `platform-starter`). Quando há ambiguidade, a ferramenta devolve os candidatos.
 - A relação vista de um nó (`{ type, node, direction, facts }`) diz o sentido: `out` quando vai do nó dono para `node`, `in` quando vem de `node` para ele (ex.: em `contract_get` com `endpoint`, `apis` vem com `HAS_ENDPOINT` `in`).
@@ -209,7 +209,7 @@ As mesmas ferramentas também respondem por `POST /v1/queries/<ferramenta>`, par
 
 ```sh
 curl -s localhost:3200/v1/queries/component_dependencies -H 'content-type: application/json' \
-  -d '{"component": "product-api", "direction": "in", "kind": "frontend", "depth": 3}'
+  -d '{"component": "product-api", "direction": "in", "kind": "web", "depth": 3}'
 ```
 
 - Sem corpo vale como sem argumentos (ex.: `POST /v1/queries/architecture_overview`). Argumento a mais ou inválido volta `400`.

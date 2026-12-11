@@ -26,4 +26,4 @@ export function liveNode(v: string, vis: Vis): string {
 }
 
 /** Projeção de uma ponta (`RawNode`). */
-export const nodeRef = (v: string) => `{key: ${v}.key, type: ${v}.type, name: ${v}.name, kind: ${v}.kind, version: ${v}.version}`;
+export const nodeRef = (v: string) => `{key: ${v}.key, type: ${v}.type, name: ${v}.name, kind: ${v}.kind, criticality: ${v}.criticality, version: ${v}.version}`;

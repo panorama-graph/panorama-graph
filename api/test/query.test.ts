@@ -287,18 +287,18 @@ describe("consultas", () => {
     expect(keys(oneLevel.components)).toEqual([K.lsa, K.pca].sort());
   });
 
-  test("component_dependencies com kind: quais frontends dependem de X, com o caminho", async () => {
-    const res = await q.componentDependenciesOfKind("product-catalog-api", { direction: "in", depth: 2, kind: "frontend" });
+  test("component_dependencies com kind: quais componentes web dependem de X, com o caminho", async () => {
+    const res = await q.componentDependenciesOfKind("product-catalog-api", { direction: "in", depth: 2, kind: "web" });
     expect(res.components.map((c) => [c.key, c.level])).toEqual([[K.web, 2]]);
     const [path] = res.components[0].paths;
-    // No sentido da dependência: o frontend primeiro, passando pela loan-simulation-api.
+    // No sentido da dependência: o componente web primeiro, passando pela loan-simulation-api.
     expect(path.map((h) => `${h.from}>${h.to}`)).toEqual([`${K.web}>${K.lsa}`, `${K.lsa}>${K.pca}`]);
     expect(path[0].via.map((v) => `${v.type} ${v.node.key}`)).toEqual([`CONSUMES ${K.lsaApi}`]);
     expect(path[1].via.map((v) => v.type).sort()).toEqual(["CALLS", "CALLS", "CONSUMES", "SUBSCRIBES"]);
     expect(res).not.toHaveProperty("coverage");
 
-    // Um nível só não chega ao frontend: vazio, mas a cobertura diz que ele existe no grafo.
-    const near = await q.componentDependenciesOfKind(K.pca, { direction: "in", kind: "frontend" });
+    // Um nível só não chega ao web: vazio, mas a cobertura diz que ele existe no grafo.
+    const near = await q.componentDependenciesOfKind(K.pca, { direction: "in", kind: "web" });
     expect(near.components).toEqual([]);
     expect(near.coverage).toMatchObject({ componentsOfKind: 1 });
     // Nenhum bff publicado: vazio quer dizer sem dados.

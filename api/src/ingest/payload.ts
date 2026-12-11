@@ -3,6 +3,7 @@ import { checkKey } from "../model/keys";
 import {
   CURATION_SOURCE,
   PROVENANCE_FIELDS,
+  currentComponentKind,
   isNodeType,
   isRelationType,
   isValidPair,
@@ -192,10 +193,12 @@ export function validateSnapshot(body: IngestBody): Validation {
     if (seenNodes.has(n.key)) return void errors.push(`${where}: nó repetido na carga`);
     seenNodes.add(n.key);
     errors.push(...reservedProps(n.props, where));
-    errors.push(...validateProps(nodeProps(n.type), n.props ?? {}, where));
+    // O kind obsoleto entra com o nome atual: o grafo nunca guarda os dois.
+    const props = n.type === "Component" && n.props?.kind ? { ...n.props, kind: currentComponentKind(n.props.kind) } : n.props;
+    errors.push(...validateProps(nodeProps(n.type), props ?? {}, where));
     const evidence = resolveEvidence(body.evidenceBase, n.evidence);
     if (!evidence) errors.push(`${where}: sem evidência (informe evidence ou evidenceBase)`);
-    nodes.push({ key: n.key, type: n.type, props: withoutNulls(n.props), evidence: evidence ?? "" });
+    nodes.push({ key: n.key, type: n.type, props: withoutNulls(props), evidence: evidence ?? "" });
   });
 
   body.relations.forEach((r, i) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { edgeLabel, fromDependencyEdges, fromOverview, layout, toGraphNode } from "../src/lib/graphLayout";
+import { GRAPH_NODE_SIZE, edgeLabel, fromDependencyEdges, fromOverview, layout, toGraphNode } from "../src/lib/graphLayout";
 import type { DependencyEdge } from "../src/lib/types";
 
 const facts = { dependent: [{ source: "pact", evidence: "e" }], provider: [{ source: "openapi", evidence: "e" }] };
@@ -40,6 +40,55 @@ describe("grafo de dependências", () => {
     expect(out.edges.map((e) => e.id)).toEqual([`${A}->${B}`]);
     expect(out.nodes.find((n) => n.key === A)!.center).toBe(true);
     expect(out.nodes.find((n) => n.key === A)!.name).toBe("a");
+  });
+});
+
+describe("layout com muitos componentes", () => {
+  // Cada componente chama quatro outros, espalhados: ciclos, hubs e muitas ligações entre domínios.
+  const big = (n: number, domains: number) => {
+    const key = (i: number) => `component:c${i}`;
+    const nodes = Array.from({ length: n }, (_, i) => ({ ...toGraphNode({ key: key(i), type: "Component" }), ...(domains && i % 10 ? { group: `domain:d${i % domains}` } : {}) }));
+    const edges = fromOverview(
+      nodes.flatMap((_, i) => [1, 7, 31, 97].map((d) => ({ from: key(i), to: key((i * 3 + d) % n), via: [{ type: "CONSUMES", node: `api:${i}/${d}`, facts }] }))),
+    );
+    const groups = Array.from({ length: domains }, (_, i) => ({ key: `domain:d${i}`, name: `d${i}`, systems: [] }));
+    return { nodes, edges, groups };
+  };
+  type Rect = { key: string; x: number; y: number; width: number; height: number };
+  const overlaps = (rects: Rect[]) =>
+    rects.flatMap((a, i) => rects.slice(i + 1).filter((b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height).map((b) => [a.key, b.key]));
+
+  test.each([
+    [100, 13],
+    [250, 13],
+    [500, 13],
+    [500, 1],
+    [500, 0],
+  ])("%i componentes em %i domínios: todos posicionados, sem sobreposição, sem travar", (n, domains) => {
+    const { nodes, edges, groups } = big(n, domains);
+    const start = performance.now();
+    const out = layout(nodes, edges, groups);
+    // Folgado de propósito: antes, levava dezenas de segundos ou esgotava a memória.
+    expect(performance.now() - start).toBeLessThan(5000);
+    expect(out.nodes).toHaveLength(n);
+    expect(out.nodes.every((x) => Number.isFinite(x.x) && Number.isFinite(x.y))).toBe(true);
+    const cards = out.nodes.map((x) => ({ ...x, ...GRAPH_NODE_SIZE }));
+    expect(overlaps(cards)).toEqual([]);
+    expect(overlaps([...out.groups, ...cards.filter((x) => !x.group)])).toEqual([]);
+    // Mesmo com ciclos, o desenho não vira uma faixa.
+    const width = Math.max(...cards.map((x) => x.x + x.width));
+    const height = Math.max(...cards.map((x) => x.y + x.height));
+    expect(width / height).toBeLessThan(5);
+  });
+
+  test("em colunas, quem depende continua à esquerda", () => {
+    const key = (layer: number, i: number) => `component:l${layer}-${i}`;
+    const nodes = [0, 1, 2].flatMap((l) => Array.from({ length: 30 }, (_, i) => toGraphNode({ key: key(l, i), type: "Component" })));
+    const edges = fromOverview(
+      [0, 1].flatMap((l) => Array.from({ length: 300 }, (_, i) => ({ from: key(l, i % 30), to: key(l + 1, (i * 7 + Math.floor(i / 30)) % 30), via: [{ type: "CONSUMES", node: `api:${l}/${i}`, facts }] }))),
+    );
+    const x = new Map(layout(nodes, edges).nodes.map((n) => [n.key, n.x]));
+    expect(edges.filter((e) => x.get(e.from)! >= x.get(e.to)!)).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { GraphDb } from "../db/neo4j";
-import { COMPONENT_KINDS, NODE_TYPE_NAMES, RELATION_TYPE_NAMES, type NodeType, type RelationType } from "../model/model";
+import { COMPONENT_KIND_ARGS, NODE_TYPE_NAMES, RELATION_TYPE_NAMES, currentComponentKind, type NodeType, type RelationType } from "../model/model";
 import type { QueryService } from "./QueryService";
 import { summarize } from "./brief";
 import * as R from "./responses";
@@ -17,6 +17,8 @@ const NODE_NOTE =
   "Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando " +
   "todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma " +
   "fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM).";
+
+const KIND_NOTE = "`frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`";
 
 const ref = (what: string) => z.string().min(1).describe(`${what}: chave, apelido, nome ou último segmento da chave`);
 const detail = (fallback: "summary" | "full") =>
@@ -91,16 +93,16 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
     {
       name: "architecture_overview",
       description:
-        "Retrato da arquitetura numa chamada: componentes (dono, sistema e o domínio dele, stack, APIs com contagem de endpoints e " +
+        "Retrato da arquitetura numa chamada: componentes (criticidade, dono, sistema e o domínio dele, stack, APIs com contagem de endpoints e " +
         "contratos, recursos com o tipo, o ambiente, a instância em que estão (banco → servidor, com o ambiente dela) e o componente de infraestrutura de que a instância é implantação, datasets que mapeia, lê e escreve, contagem de bibliotecas), dependências entre componentes (por API, endpoint, com o método e o caminho, ou tópico), " +
         "tópicos com quem publica, quem assina e o broker em que estão (com o componente de infraestrutura dele), contagem de nós por tipo (e dos stale ocultos), fontes carregadas e " +
         "`gaps`: o que nenhuma fonte cobre ainda. Bibliotecas vêm só como contagem, exceto as que um componente do grafo gera (um framework " +
         "ou biblioteca interna com repositório): `libraryLinks` liga quem as usa diretamente a esse componente, com o pacote e a versão. Três recortes: nenhum (a " +
-        "organização inteira); `domain` ou `team` (os componentes do recorte e as dependências que entram ou saem " +
+        "organização inteira); `domain` (com os subdomínios) ou `team` (os componentes do recorte e as dependências que entram ou saem " +
         "dele); `component` (a vizinhança técnica: o componente, de quem ele depende e quem depende dele até `depth` " +
         `níveis, com o \`level\` de cada um e as dependências entre todos da vizinhança). Com \`environment\`, só os ` +
         `recursos daquele ambiente (o do recurso ou o da instância em que ele está), em qualquer recorte, e os componentes ` +
-        `na versão implantada nele. ${ENVIRONMENT_NOTE} ${PROVENANCE_NOTE}`,
+        `na versão implantada nele. Vêm até 500 componentes; com \`truncated\`, há mais: use \`domain\` ou \`team\`. ${ENVIRONMENT_NOTE} ${PROVENANCE_NOTE}`,
       inputSchema: {
         domain: ref("Domínio").optional(),
         team: ref("Grupo dono").optional(),
@@ -137,21 +139,21 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
     {
       name: "components_list",
       description:
-        "Lista componentes com o dono de cada um, e filtros combináveis: domínio (pelo sistema), time dono (inclui subgrupos), kind, e " +
+        "Lista componentes com o dono de cada um, e filtros combináveis: domínio (pelo sistema, inclui subdomínios), time dono (inclui subgrupos), kind, e " +
         "tecnologia (pela stack do componente ou pelo motor do banco que ele usa). Cada componente traz `matchedBy`: " +
         "o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use " +
         `architecture_overview. ${NODE_NOTE} ${PROVENANCE_NOTE}`,
       inputSchema: {
         domain: ref("Domínio").optional(),
         team: ref("Grupo dono").optional(),
-        kind: z.enum(COMPONENT_KINDS).optional(),
+        kind: z.enum(COMPONENT_KIND_ARGS).optional().describe(KIND_NOTE),
         technology: ref("Tecnologia (ex.: spring-boot, postgresql)").optional(),
         includeStale,
         detail: detail("summary"),
       },
       output: R.componentsListResult,
       defaultDetail: "summary",
-      execute: (args) => queries.componentsList(args),
+      execute: (args) => queries.componentsList({ ...args, kind: currentComponentKind(args.kind) }),
     },
     {
       name: "api_consumers",
@@ -210,14 +212,14 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
         "Dependências lógicas entre componentes: A depende de B se consome uma API de B, chama um endpoint dela, ou " +
         "assina um tópico que B publica. direction `out` = de que depende, `in` = quem depende dele. Com `kind`, " +
         "o resultado são só os componentes daquele tipo, cada um com os caminhos mais curtos até o componente, no " +
-        "sentido da dependência (ex.: \"quais frontends dependem de X\": direction in, kind frontend, depth 3 para " +
+        "sentido da dependência (ex.: \"quais componentes web dependem de X\": direction in, kind web, depth 3 para " +
         "passar por BFFs). O percurso atravessa componentes de qualquer tipo. Rotas físicas " +
         `(gateway, ingress) não entram: use route_get. ${ENVIRONMENT_NOTE} ${PROVENANCE_NOTE}`,
       inputSchema: {
         component: ref("Componente"),
         direction: z.enum(["out", "in", "both"]).optional().describe("Padrão: out"),
         depth: z.number().int().min(1).max(5).optional().describe("Níveis transitivos (padrão 1, máximo 5)"),
-        kind: z.enum(COMPONENT_KINDS).optional().describe("Só componentes deste tipo, com os caminhos"),
+        kind: z.enum(COMPONENT_KIND_ARGS).optional().describe(`Só componentes deste tipo, com os caminhos. ${KIND_NOTE}`),
         environment,
         includeStale,
         detail: detail("full"),
@@ -226,7 +228,7 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
       defaultDetail: "full",
       execute: ({ component, kind, ...opts }) =>
         kind
-          ? queries.componentDependenciesOfKind(component, { ...opts, kind })
+          ? queries.componentDependenciesOfKind(component, { ...opts, kind: currentComponentKind(kind) })
           : queries.componentDependencies(component, opts),
     },
     {

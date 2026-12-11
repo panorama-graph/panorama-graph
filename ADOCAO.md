@@ -102,7 +102,7 @@ publish_architecture:
   variables: { GIT_STRATEGY: none }
   allow_failure: true
   script:
-    - graph-publish build/architecture --api "$GRAPH_API_URL" --kind frontend   # em MR: --dry-run
+    - graph-publish build/architecture --api "$GRAPH_API_URL" --kind web   # em MR: --dry-run
 ```
 
 Sem a imagem, o mesmo diretório vai por `curl` ao receptor ([graph-receiver](https://github.com/panorama-graph/panorama-graph-adapters#graph-receiver)).

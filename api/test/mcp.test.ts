@@ -121,7 +121,7 @@ describe("MCP por Streamable HTTP", () => {
   });
 
   test("component_dependencies com kind devolve os caminhos; architecture_overview aceita component", async () => {
-    const deps = await call("component_dependencies", { component: K.pca, direction: "in", depth: 2, kind: "frontend" });
+    const deps = await call("component_dependencies", { component: K.pca, direction: "in", depth: 2, kind: "web" });
     expect(deps.body.components.map((c: { key: string }) => c.key)).toEqual([K.web]);
     expect(deps.body.components[0].paths[0]).toHaveLength(2);
     const around = await call("architecture_overview", { component: "product-catalog-api" });

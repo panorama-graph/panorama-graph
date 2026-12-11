@@ -53,8 +53,8 @@ export async function componentDependencies(
 }
 
 /**
- * O mesmo percurso, mas o resultado são só os componentes de um `kind` (ex.: os frontends que dependem de X),
- * cada um com os caminhos mais curtos até a raiz no sentido da dependência (frontend → bff → serviço).
+ * O mesmo percurso, mas o resultado são só os componentes de um `kind` (ex.: os componentes web que dependem de X),
+ * cada um com os caminhos mais curtos até a raiz no sentido da dependência (web → bff → serviço).
  * O percurso passa por componentes de qualquer tipo. Vazio vem com a cobertura daquele kind no grafo.
  */
 export async function componentDependenciesOfKind(

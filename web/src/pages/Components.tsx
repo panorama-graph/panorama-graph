@@ -8,14 +8,15 @@ import { PageHeader, Section } from "@/components/Section";
 import { NodePicker } from "@/components/NodePicker";
 import { NodeLink } from "@/components/NodeLink";
 import { FactsBadge } from "@/components/FactsBadge";
-
-const KINDS = ["service", "bff", "frontend", "job", "library"];
+import { CriticalityChip } from "@/components/CriticalityChip";
+import { COMPONENT_KINDS, currentKind } from "@/lib/kinds";
 
 /** Componentes com o dono, filtrados por domínio, time (com subgrupos), tipo e tecnologia (components_list). */
 export function Components() {
   const [domain, setDomain] = useUrlParam("dominio");
   const [team, setTeam] = useUrlParam("time");
-  const [kind, setKind] = useUrlParam("tipo");
+  const [kindParam, setKind] = useUrlParam("tipo");
+  const kind = currentKind(kindParam);
   const [technology, setTechnology] = useUrlParam("tecnologia");
 
   const query = useGraphQuery<ComponentsList>("components_list", { domain, team, kind, technology });
@@ -28,7 +29,7 @@ export function Components() {
         <NodePicker label="Time" types={["Group"]} value={team} onChange={setTeam} width={240} />
         <TextField select size="small" label="Tipo" value={kind} onChange={(e) => setKind(e.target.value)} sx={{ width: 150 }}>
           <MenuItem value="">Todos</MenuItem>
-          {KINDS.map((k) => (
+          {COMPONENT_KINDS.map((k) => (
             <MenuItem key={k} value={k}>
               {k}
             </MenuItem>
@@ -48,6 +49,7 @@ export function Components() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Componente</TableCell>
+                    <TableCell>Criticidade</TableCell>
                     <TableCell>Dono</TableCell>
                     <TableCell align="right">Existência afirmada por</TableCell>
                   </TableRow>
@@ -57,6 +59,9 @@ export function Components() {
                     <TableRow key={c.key} hover>
                       <TableCell>
                         <NodeLink node={{ key: c.key, name: c.props.name as string, kind: c.props.kind as string }} stale={c.status === "stale"} />
+                      </TableCell>
+                      <TableCell>
+                        <CriticalityChip value={c.props.criticality} />
                       </TableCell>
                       <TableCell>
                         <Stack spacing={0.5}>

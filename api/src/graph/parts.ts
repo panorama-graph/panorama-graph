@@ -29,7 +29,7 @@ export async function partsOf(tx: ManagedTransaction, key: string): Promise<Part
            MATCH (o:Node)-[r2]->(p) WHERE type(r2) = type(r) AND NOT o.key IN $retiring AND ${live("r2")}
          }
        WITH p, min(type(r)) AS via, min(n.key) AS of
-       RETURN {key: p.key, type: p.type, name: p.name, kind: p.kind, version: p.version} AS node, via, of
+       RETURN {key: p.key, type: p.type, name: p.name, kind: p.kind, criticality: p.criticality, version: p.version} AS node, via, of
        ORDER BY p.type, p.key`,
       { frontier, rels: PART_RELATIONS, retiring: [...retiring] },
     );

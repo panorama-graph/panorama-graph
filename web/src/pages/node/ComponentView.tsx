@@ -30,6 +30,8 @@ import { TechIcon } from "@/components/TechIcon";
 import { NodePicker } from "@/components/NodePicker";
 import { LibraryUseTable } from "@/components/LibraryUseTable";
 import { techOf } from "@/lib/tech";
+import { COMPONENT_KINDS, currentKind } from "@/lib/kinds";
+import { CriticalityChip } from "@/components/CriticalityChip";
 import { NodeHeader, Relations, TabBar, nameOf, useTab } from "./common";
 import { LibraryUsers } from "./LibraryView";
 
@@ -68,7 +70,7 @@ export function ComponentView({ nodeKey }: { nodeKey: string }) {
         const tab = tabsOf(data).some((t) => t.id === urlTab) ? urlTab : "ficha";
         return (
           <>
-            <NodeHeader node={data.component} />
+            <NodeHeader node={data.component} extra={<CriticalityChip value={data.component.props.criticality} />} />
             <ViewBar data={data} environment={environment} onEnvironment={setEnvironment} />
             <TabBar tabs={tabsOf(data)} value={tab} onChange={setTab} />
             {tab === "ficha" && <Sheet data={data} onLibraries={() => setTab("bibliotecas")} />}
@@ -523,7 +525,8 @@ function NeighborhoodGraph({ data }: { data: Overview }) {
 function DependenciesTab({ nodeKey, environment }: { nodeKey: string; environment: string }) {
   const [direction, setDirection] = useUrlParam("direcao");
   const [depthParam, setDepth] = useUrlParam("profundidade");
-  const [kind, setKind] = useUrlParam("tipo");
+  const [kindParam, setKind] = useUrlParam("tipo");
+  const kind = currentKind(kindParam);
   const dir = direction || "out";
   const depth = Number(depthParam) || 1;
   const query = useGraphQuery<Dependencies>("component_dependencies", { component: nodeKey, direction: dir, depth, kind, environment });
@@ -544,7 +547,7 @@ function DependenciesTab({ nodeKey, environment }: { nodeKey: string; environmen
         </TextField>
         <TextField select size="small" label="Só do tipo" value={kind} onChange={(e) => setKind(e.target.value)} sx={{ width: 150 }}>
           <MenuItem value="">Todos</MenuItem>
-          {["service", "bff", "frontend", "job"].map((k) => (
+          {COMPONENT_KINDS.map((k) => (
             <MenuItem key={k} value={k}>
               {k}
             </MenuItem>
@@ -567,6 +570,7 @@ function DependencyGraph({ data }: { data: DependencyGraphData }) {
           <TableHead>
             <TableRow>
               <TableCell>Componente</TableCell>
+              <TableCell>Criticidade</TableCell>
               <TableCell>Nível</TableCell>
             </TableRow>
           </TableHead>
@@ -582,6 +586,9 @@ function DependencyGraph({ data }: { data: DependencyGraphData }) {
                         {c.version}
                       </Typography>
                     )}
+                  </TableCell>
+                  <TableCell>
+                    <CriticalityChip value={c.criticality} />
                   </TableCell>
                   <TableCell>{c.level}</TableCell>
                 </TableRow>

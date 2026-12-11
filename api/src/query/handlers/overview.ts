@@ -31,6 +31,7 @@ export async function architectureOverview(
   const s = await resolveView(r, filters);
   const environment = s.environment;
   let keys: string[];
+  let truncated = false;
   let levels: Map<string, number> | null = null;
   let center: string | null = null;
   if (filters.component) {
@@ -39,8 +40,11 @@ export async function architectureOverview(
     keys = [...levels.keys()];
   } else if (scoped) {
     keys = scoped.components.map((c) => c.key);
+    truncated = scoped.truncated;
   } else {
-    keys = await r.componentKeys(s, MAX_LIST);
+    const found = await r.componentKeys(s, MAX_LIST + 1);
+    keys = found.slice(0, MAX_LIST);
+    truncated = found.length > MAX_LIST;
   }
 
   const [views, owners, systems, stack, provides, resources, libraries, publishes, subscribes, data] = await Promise.all([
@@ -133,6 +137,7 @@ export async function architectureOverview(
       key: v.key,
       name: v.props.name,
       kind: v.props.kind,
+      ...(v.props.criticality ? { criticality: v.props.criticality } : {}),
       ...(deployedVersion(s, v.key) ? { version: deployedVersion(s, v.key) } : {}),
       ...(levels ? { level: levels.get(v.key) } : {}),
       ...(v.status !== "current" ? { status: v.status } : {}),
@@ -188,6 +193,7 @@ export async function architectureOverview(
     ...(scoped ? { filters: { domain: filters.domain, team: filters.team } } : {}),
     ...(center ? { center, depth } : {}),
     ...(environment ? { environment } : {}),
+    ...(truncated ? { truncated } : {}),
     components,
     dependencies: [...deps.values()],
     libraryLinks: [...libraryLinks.values()],

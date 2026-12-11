@@ -27,7 +27,8 @@ import { useTo } from "@/lib/nav";
 const KIND_COLORS: Record<string, string> = {
   service: "#2563eb",
   bff: "#7c3aed",
-  frontend: "#059669",
+  web: "#059669",
+  mobile: "#db2777",
   job: "#d97706",
   library: "#64748b",
   infra: "#0f766e",
@@ -466,7 +467,7 @@ export function GraphView({
         nodeTypes={nodeTypes}
         fitView
         fitViewOptions={{ maxZoom: 1 }}
-        minZoom={0.2}
+        minZoom={0.05}
         nodesDraggable={false}
         nodesConnectable={false}
         proOptions={{ hideAttribution: true }}

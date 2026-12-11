@@ -205,6 +205,16 @@
           "kind": {
             "type": "string"
           },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+          },
           "version": {
             "type": "string",
             "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -1238,6 +1248,10 @@
             "type": "string",
             "description": "O ambiente do recorte, quando `environment` foi pedido"
           },
+          "truncated": {
+            "type": "boolean",
+            "description": "Há mais componentes do que os devolvidos (no máximo 500): filtre por domínio ou time"
+          },
           "components": {
             "type": "array",
             "items": {
@@ -1251,6 +1265,16 @@
                 },
                 "kind": {
                   "type": "string"
+                },
+                "criticality": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
                 },
                 "version": {
                   "type": "string",
@@ -2392,11 +2416,14 @@
             "enum": [
               "service",
               "bff",
-              "frontend",
+              "web",
+              "mobile",
               "job",
               "library",
-              "infra"
-            ]
+              "infra",
+              "frontend"
+            ],
+            "description": "`frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`"
           },
           "technology": {
             "type": "string",
@@ -2990,12 +3017,14 @@
             "enum": [
               "service",
               "bff",
-              "frontend",
+              "web",
+              "mobile",
               "job",
               "library",
-              "infra"
+              "infra",
+              "frontend"
             ],
-            "description": "Só componentes deste tipo, com os caminhos"
+            "description": "Só componentes deste tipo, com os caminhos. `frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`"
           },
           "environment": {
             "type": "string",
@@ -3078,6 +3107,16 @@
                     "kind": {
                       "type": "string"
                     },
+                    "criticality": {
+                      "type": "string",
+                      "enum": [
+                        "critical",
+                        "high",
+                        "medium",
+                        "low"
+                      ],
+                      "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+                    },
                     "version": {
                       "type": "string",
                       "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -3138,7 +3177,8 @@
                 "enum": [
                   "service",
                   "bff",
-                  "frontend",
+                  "web",
+                  "mobile",
                   "job",
                   "library",
                   "infra"
@@ -3178,6 +3218,16 @@
                     },
                     "kind": {
                       "type": "string"
+                    },
+                    "criticality": {
+                      "type": "string",
+                      "enum": [
+                        "critical",
+                        "high",
+                        "medium",
+                        "low"
+                      ],
+                      "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
                     },
                     "version": {
                       "type": "string",
@@ -4651,6 +4701,16 @@
                 "kind": {
                   "type": "string"
                 },
+                "criticality": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+                },
                 "version": {
                   "type": "string",
                   "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -4846,6 +4906,16 @@
               "kind": {
                 "type": "string"
               },
+              "criticality": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+              },
               "version": {
                 "type": "string",
                 "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -5026,6 +5096,16 @@
               "kind": {
                 "type": "string"
               },
+              "criticality": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+              },
               "version": {
                 "type": "string",
                 "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
@@ -5080,6 +5160,16 @@
                 },
                 "kind": {
                   "type": "string"
+                },
+                "criticality": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
                 },
                 "version": {
                   "type": "string",
@@ -5571,6 +5661,16 @@
                 },
                 "kind": {
                   "type": "string"
+                },
+                "criticality": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
                 },
                 "version": {
                   "type": "string",
@@ -8579,7 +8679,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Retrato da arquitetura numa chamada: componentes (dono, sistema e o domínio dele, stack, APIs com contagem de endpoints e contratos, recursos com o tipo, o ambiente, a instância em que estão (banco → servidor, com o ambiente dela) e o componente de infraestrutura de que a instância é implantação, datasets que mapeia, lê e escreve, contagem de bibliotecas), dependências entre componentes (por API, endpoint, com o método e o caminho, ou tópico), tópicos com quem publica, quem assina e o broker em que estão (com o componente de infraestrutura dele), contagem de nós por tipo (e dos stale ocultos), fontes carregadas e `gaps`: o que nenhuma fonte cobre ainda. Bibliotecas vêm só como contagem, exceto as que um componente do grafo gera (um framework ou biblioteca interna com repositório): `libraryLinks` liga quem as usa diretamente a esse componente, com o pacote e a versão. Três recortes: nenhum (a organização inteira); `domain` ou `team` (os componentes do recorte e as dependências que entram ou saem dele); `component` (a vizinhança técnica: o componente, de quem ele depende e quem depende dele até `depth` níveis, com o `level` de cada um e as dependências entre todos da vizinhança). Com `environment`, só os recursos daquele ambiente (o do recurso ou o da instância em que ele está), em qualquer recorte, e os componentes na versão implantada nele. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Retrato da arquitetura numa chamada: componentes (criticidade, dono, sistema e o domínio dele, stack, APIs com contagem de endpoints e contratos, recursos com o tipo, o ambiente, a instância em que estão (banco → servidor, com o ambiente dela) e o componente de infraestrutura de que a instância é implantação, datasets que mapeia, lê e escreve, contagem de bibliotecas), dependências entre componentes (por API, endpoint, com o método e o caminho, ou tópico), tópicos com quem publica, quem assina e o broker em que estão (com o componente de infraestrutura dele), contagem de nós por tipo (e dos stale ocultos), fontes carregadas e `gaps`: o que nenhuma fonte cobre ainda. Bibliotecas vêm só como contagem, exceto as que um componente do grafo gera (um framework ou biblioteca interna com repositório): `libraryLinks` liga quem as usa diretamente a esse componente, com o pacote e a versão. Três recortes: nenhum (a organização inteira); `domain` (com os subdomínios) ou `team` (os componentes do recorte e as dependências que entram ou saem dele); `component` (a vizinhança técnica: o componente, de quem ele depende e quem depende dele até `depth` níveis, com o `level` de cada um e as dependências entre todos da vizinhança). Com `environment`, só os recursos daquele ambiente (o do recurso ou o da instância em que ele está), em qualquer recorte, e os componentes na versão implantada nele. Vêm até 500 componentes; com `truncated`, há mais: use `domain` ou `team`. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8680,7 +8780,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Lista componentes com o dono de cada um, e filtros combináveis: domínio (pelo sistema), time dono (inclui subgrupos), kind, e tecnologia (pela stack do componente ou pelo motor do banco que ele usa). Cada componente traz `matchedBy`: o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use architecture_overview. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Lista componentes com o dono de cada um, e filtros combináveis: domínio (pelo sistema, inclui subdomínios), time dono (inclui subgrupos), kind, e tecnologia (pela stack do componente ou pelo motor do banco que ele usa). Cada componente traz `matchedBy`: o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use architecture_overview. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8832,7 +8932,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Dependências lógicas entre componentes: A depende de B se consome uma API de B, chama um endpoint dela, ou assina um tópico que B publica. direction `out` = de que depende, `in` = quem depende dele. Com `kind`, o resultado são só os componentes daquele tipo, cada um com os caminhos mais curtos até o componente, no sentido da dependência (ex.: \"quais frontends dependem de X\": direction in, kind frontend, depth 3 para passar por BFFs). O percurso atravessa componentes de qualquer tipo. Rotas físicas (gateway, ingress) não entram: use route_get. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Dependências lógicas entre componentes: A depende de B se consome uma API de B, chama um endpoint dela, ou assina um tópico que B publica. direction `out` = de que depende, `in` = quem depende dele. Com `kind`, o resultado são só os componentes daquele tipo, cada um com os caminhos mais curtos até o componente, no sentido da dependência (ex.: \"quais componentes web dependem de X\": direction in, kind web, depth 3 para passar por BFFs). O percurso atravessa componentes de qualquer tipo. Rotas físicas (gateway, ingress) não entram: use route_get. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {

@@ -1,5 +1,5 @@
 import { NODE_STATUS_CYPHER } from "../graph/nodeStatus";
-import { RELATION_TYPE_NAMES } from "../model/model";
+import { DEPRECATED_COMPONENT_KINDS, RELATION_TYPE_NAMES } from "../model/model";
 import type { GraphDb } from "./neo4j";
 
 /**
@@ -29,6 +29,19 @@ export function constraintStatements(): string[] {
   return stmts;
 }
 
+/**
+ * Troca o nome de um `Component.kind` no que já está gravado, sem esperar a próxima carga de cada fonte: no nó e, nos
+ * retratos congelados, na afirmação, que guarda as propriedades em JSON e que nenhuma carga regrava.
+ */
+async function renameComponentKind(db: GraphDb, old: string, kind: string): Promise<void> {
+  await db.write("MATCH (c:Component {kind: $old}) SET c.kind = $kind", { old, kind });
+  await db.write(
+    `MATCH (cl:Claim)-[:CLAIMS]->(:Component) WHERE cl.props CONTAINS $old
+     SET cl.props = replace(cl.props, $old, $kind)`,
+    { old: `"kind":${JSON.stringify(old)}`, kind: `"kind":${JSON.stringify(kind)}` },
+  );
+}
+
 const ready = new WeakMap<GraphDb, Promise<void>>();
 
 /** Cria as restrições (e completa a vigência de nós antigos) uma vez por processo. Se falhar (Neo4j fora), tenta de novo na próxima chamada. */
@@ -42,6 +55,7 @@ export function ensureConstraints(db: GraphDb): Promise<void> {
       await db.write(`MATCH (n:Node) WHERE n.status IS NULL ${NODE_STATUS_CYPHER}`);
       // Group.kind saiu na v12 (o nível vem de AT_LEVEL): a carga nova não a regrava, então sai dos grupos antigos.
       await db.write("MATCH (g:Group) WHERE g.kind IS NOT NULL REMOVE g.kind");
+      for (const [old, kind] of Object.entries(DEPRECATED_COMPONENT_KINDS)) await renameComponentKind(db, old, kind);
     })();
     p.catch(() => ready.delete(db));
     ready.set(db, p);

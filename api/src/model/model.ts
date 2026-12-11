@@ -1,12 +1,12 @@
 /**
- * Modelo v12 do grafo: tipos de nó, tipos de relação, pares válidos e propriedades.
+ * Modelo v13 do grafo: tipos de nó, tipos de relação, pares válidos e propriedades.
  *
  * É fechado: a API recusa o que estiver fora. Tipo novo é mudança versionada
  * (este arquivo + MODEL_VERSION + MODELO.md), nunca algo que um adaptador inventa.
  * Module e CONTAINS (banco → dataset) ainda não fazem parte.
  */
 
-export const MODEL_VERSION = 12;
+export const MODEL_VERSION = 13;
 
 export type PropSpec = {
   type: "string" | "number" | "boolean" | "string[]";
@@ -55,16 +55,50 @@ export const DATASET_STORES = ["relational", "document", "key-value", "wide-colu
 /** Estágio do ambiente no caminho até a produção. */
 export const ENVIRONMENT_KINDS = ["development", "test", "staging", "production"] as const;
 
-/** `infra`: infraestrutura implantável do catálogo (servidor de banco, broker, cache), com instâncias por ambiente. */
-export const COMPONENT_KINDS = ["service", "bff", "frontend", "job", "library", "infra"] as const;
+/**
+ * `web`: o que roda no navegador (site, SPA, micro-frontend). `mobile`: aplicativo. `infra`: infraestrutura implantável
+ * do catálogo (servidor de banco, broker, cache), com instâncias por ambiente.
+ */
+export const COMPONENT_KINDS = ["service", "bff", "web", "mobile", "job", "library", "infra"] as const;
+
+/**
+ * Nomes antigos de `Component.kind`, aceitos na carga e nos argumentos das consultas e convertidos para o atual: o
+ * grafo só guarda e só devolve o atual. Na carga, valem até a versão seguinte do modelo.
+ */
+export const DEPRECATED_COMPONENT_KINDS = { frontend: "web" } as const satisfies Record<string, (typeof COMPONENT_KINDS)[number]>;
+
+/** Os valores que um argumento `kind` de consulta aceita: os atuais e os obsoletos. */
+export const COMPONENT_KIND_ARGS = [
+  ...COMPONENT_KINDS,
+  ...(Object.keys(DEPRECATED_COMPONENT_KINDS) as (keyof typeof DEPRECATED_COMPONENT_KINDS)[]),
+] as const;
+
+/** O nome atual de um `Component.kind`. Um valor que não é obsoleto volta como veio. */
+export function currentComponentKind<T>(kind: T): T | (typeof COMPONENT_KINDS)[number] {
+  return typeof kind === "string" && Object.hasOwn(DEPRECATED_COMPONENT_KINDS, kind)
+    ? DEPRECATED_COMPONENT_KINDS[kind as keyof typeof DEPRECATED_COMPONENT_KINDS]
+    : kind;
+}
+
+/** Criticidade do componente para o negócio, da maior para a menor. */
+export const CRITICALITIES = ["critical", "high", "medium", "low"] as const;
 
 export const NODE_TYPES = {
-  Domain: { prefix: "domain", description: "Domínio de negócio", props: {} },
+  Domain: { prefix: "domain", description: "Domínio de negócio, que pode fazer parte de outro (subdomínio)", props: {} },
   System: { prefix: "system", description: "Conjunto de componentes que entregam uma capacidade", props: {} },
   Component: {
     prefix: "component",
     description: "Unidade implantável",
-    props: { kind: kindProp(COMPONENT_KINDS) },
+    props: {
+      kind: kindProp(COMPONENT_KINDS),
+      criticality: {
+        type: "string",
+        enum: CRITICALITIES,
+        description:
+          `Criticidade para o negócio: ${CRITICALITIES.join(", ")}. Uma fonte só a declara (o catálogo): propriedade de ` +
+          "nó guarda o valor da última carga, e a discordância entre fontes não apareceria",
+      },
+    },
   },
   Repository: {
     prefix: "repo",
@@ -150,7 +184,7 @@ export const RELATION_TYPES = {
   PART_OF: {
     description: "Pertence a",
     nature: "estrutura",
-    pairs: [["System", "Domain"], ["Component", "System"], ["Group", "Group"]],
+    pairs: [["System", "Domain"], ["Component", "System"], ["Group", "Group"], ["Domain", "Domain"]],
     props: {},
     identityProps: [],
   },

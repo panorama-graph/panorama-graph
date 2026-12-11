@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   COMPONENT_KINDS,
+  CRITICALITIES,
   FACT_STATES,
   FACT_STATUSES,
   NODE_TYPE_NAMES,
@@ -56,8 +57,17 @@ const nodeRefVersionField = z
       "versão implantada nele (no canário, mais de uma, separadas por vírgula)",
   );
 
+const criticalityField = z.enum(CRITICALITIES).optional().describe("Só em componentes: a criticidade para o negócio, quando o catálogo a declara");
+
 export const nodeRefSchema = z
-  .object({ key: z.string(), type: nodeType, name: z.string().optional(), kind: z.string().optional(), version: nodeRefVersionField })
+  .object({
+    key: z.string(),
+    type: nodeType,
+    name: z.string().optional(),
+    kind: z.string().optional(),
+    criticality: criticalityField,
+    version: nodeRefVersionField,
+  })
   .describe("Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta");
 
 export const edgeSchema = z
@@ -167,11 +177,13 @@ export const architectureOverviewResult = z.object({
   center: z.string().optional(),
   depth: z.number().optional(),
   environment: z.string().optional().describe("O ambiente do recorte, quando `environment` foi pedido"),
+  truncated: z.boolean().optional().describe("Há mais componentes do que os devolvidos (no máximo 500): filtre por domínio ou time"),
   components: z.array(
     z.object({
       key: z.string(),
       name: z.string().optional(),
       kind: z.string().optional(),
+      criticality: criticalityField,
       version: deployedVersionField,
       level: z.number().optional(),
       status: z.string().optional(),

@@ -68,6 +68,11 @@ export type components = {
             type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
             name?: string;
             kind?: string;
+            /**
+             * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+             * @enum {string}
+             */
+            criticality?: "critical" | "high" | "medium" | "low";
             /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
             version?: string;
         };
@@ -373,10 +378,17 @@ export type components = {
             depth?: number;
             /** @description O ambiente do recorte, quando `environment` foi pedido */
             environment?: string;
+            /** @description Há mais componentes do que os devolvidos (no máximo 500): filtre por domínio ou time */
+            truncated?: boolean;
             components: {
                 key: string;
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Só em componentes, no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 level?: number;
@@ -649,8 +661,11 @@ export type components = {
             domain?: string;
             /** @description Grupo dono: chave, apelido, nome ou último segmento da chave */
             team?: string;
-            /** @enum {string} */
-            kind?: "service" | "bff" | "frontend" | "job" | "library" | "infra";
+            /**
+             * @description `frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`
+             * @enum {string}
+             */
+            kind?: "service" | "bff" | "web" | "mobile" | "job" | "library" | "infra" | "frontend";
             /** @description Tecnologia (ex.: spring-boot, postgresql): chave, apelido, nome ou último segmento da chave */
             technology?: string;
             /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
@@ -818,10 +833,10 @@ export type components = {
             /** @description Níveis transitivos (padrão 1, máximo 5) */
             depth?: number;
             /**
-             * @description Só componentes deste tipo, com os caminhos
+             * @description Só componentes deste tipo, com os caminhos. `frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`
              * @enum {string}
              */
-            kind?: "service" | "bff" | "frontend" | "job" | "library" | "infra";
+            kind?: "service" | "bff" | "web" | "mobile" | "job" | "library" | "infra" | "frontend";
             /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
             environment?: string;
             /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
@@ -845,6 +860,11 @@ export type components = {
                 type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 level: number;
@@ -858,13 +878,18 @@ export type components = {
             direction: "out" | "in" | "both";
             depth: number;
             /** @enum {string} */
-            kind: "service" | "bff" | "frontend" | "job" | "library" | "infra";
+            kind: "service" | "bff" | "web" | "mobile" | "job" | "library" | "infra";
             components: {
                 key: string;
                 /** @enum {string} */
                 type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 level: number;
@@ -1273,6 +1298,11 @@ export type components = {
                 type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 /** @enum {string} */
@@ -1317,6 +1347,11 @@ export type components = {
                 type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 /** @enum {string} */
@@ -1361,6 +1396,11 @@ export type components = {
                 type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 /** @enum {string} */
@@ -1373,6 +1413,11 @@ export type components = {
                 type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 /**
@@ -1513,6 +1558,11 @@ export type components = {
                 type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
+                /**
+                 * @description Só em componentes: a criticidade para o negócio, quando o catálogo a declara
+                 * @enum {string}
+                 */
+                criticality?: "critical" | "high" | "medium" | "low";
                 /** @description Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula) */
                 version?: string;
                 /** @enum {string} */

@@ -48,6 +48,8 @@ export const RELATION_GUIDE: Record<RelationType, RelationGuide> = {
     who: "O catálogo de serviços (domínios, sistemas e componentes, fonte `service-catalog`) e o diretório da empresa (a árvore de grupos, fonte `directory`). São fontes diferentes, em retratos diferentes.",
     notes: [
       "`Group PART_OF Group` é a hierarquia da organização: o filho aponta para o pai, no retrato do diretório, com o nível de cada grupo (veja o exemplo de `AT_LEVEL`).",
+      "`Domain PART_OF Domain` é o subdomínio: ele aponta para o domínio de que faz parte, e só um. Os filtros por domínio incluem os subdomínios, até cinco níveis abaixo.",
+      "`criticality` do componente (`critical`, `high`, `medium`, `low`) vem de uma fonte só, o catálogo: propriedade de nó guarda o valor da última carga, e duas fontes que discordassem se sobrescreveriam sem a divergência aparecer.",
       "Um componente pertence a um sistema só; dois `PART_OF` do mesmo componente na mesma fonte são dois sistemas, e as consultas mostram os dois.",
     ],
     source: "service-catalog",
@@ -55,10 +57,12 @@ export const RELATION_GUIDE: Record<RelationType, RelationGuide> = {
     evidenceBase: "https://catalog.example.com/",
     nodes: [
       { key: "domain:catalog", type: "Domain", props: { name: "Catálogo" }, evidence: "domains/catalog" },
+      { key: "domain:catalog/pricing", type: "Domain", props: { name: "Preços" }, evidence: "domains/catalog-pricing" },
       { key: "system:catalog/products", type: "System", props: { name: "Produtos" }, evidence: "systems/catalog-products" },
-      { key: PRODUCT, type: "Component", props: { name: "product-api", kind: "service" }, evidence: "components/product-api" },
+      { key: PRODUCT, type: "Component", props: { name: "product-api", kind: "service", criticality: "high" }, evidence: "components/product-api" },
     ],
     relations: [
+      { type: "PART_OF", from: "domain:catalog/pricing", to: "domain:catalog", evidence: "domains/catalog-pricing" },
       { type: "PART_OF", from: "system:catalog/products", to: "domain:catalog", evidence: "systems/catalog-products" },
       { type: "PART_OF", from: PRODUCT, to: "system:catalog/products", evidence: "components/product-api" },
     ],

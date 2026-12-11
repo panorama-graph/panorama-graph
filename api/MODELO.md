@@ -17,15 +17,15 @@ Um valor que duas fontes podem afirmar diferente (o dono, a versão do framework
 ## Nós, relações e valores fixos
 
 <!-- modelo:inicio -->
-Modelo versão **12**. Formato da chave: `<prefixo>:<identificador>`.
+Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 
 ### Nós
 
 | Tipo | Prefixo | O que é | Propriedades |
 |---|---|---|---|
-| `Domain` | `domain:` | Domínio de negócio | `name`, `description` |
+| `Domain` | `domain:` | Domínio de negócio, que pode fazer parte de outro (subdomínio) | `name`, `description` |
 | `System` | `system:` | Conjunto de componentes que entregam uma capacidade | `name`, `description` |
-| `Component` | `component:` | Unidade implantável | `name`, `description`, `kind` |
+| `Component` | `component:` | Unidade implantável | `name`, `description`, `kind`, `criticality` |
 | `Repository` | `repo:` | Repositório de código | `name`, `description`, `url` |
 | `Api` | `api:` | Interface oferecida. Duas versões que convivem (v1 e v2) são duas APIs | `name`, `description`, `kind`, `version` |
 | `Endpoint` | `endpoint:` | Operação de uma API HTTP | `name`, `description`, `method`, `path`, `operationId`, `contract` |
@@ -44,7 +44,7 @@ Modelo versão **12**. Formato da chave: `<prefixo>:<identificador>`.
 
 | Relação | De → para | O que é | Natureza | Propriedades |
 |---|---|---|---|---|
-| `PART_OF` | System → Domain<br>Component → System<br>Group → Group | Pertence a | estrutura | — |
+| `PART_OF` | System → Domain<br>Component → System<br>Group → Group<br>Domain → Domain | Pertence a | estrutura | — |
 | `OWNED_BY` | Component → Group<br>System → Group<br>Domain → Group<br>Api → Group | É de responsabilidade de | organização | — |
 | `MEMBER_OF` | Person → Group | Pessoa é membro do grupo | organização | `role`, `lead` |
 | `AT_LEVEL` | Group → OrgLevel | Grupo está no nível da estrutura organizacional | organização | — |
@@ -100,7 +100,8 @@ Uma propriedade de **identidade** distingue duas afirmações da mesma fonte ent
 
 | Onde | Valores aceitos |
 |---|---|
-| `Component.kind` | `service`, `bff`, `frontend`, `job`, `library`, `infra` |
+| `Component.kind` | `service`, `bff`, `web`, `mobile`, `job`, `library`, `infra` |
+| `Component.criticality` | `critical`, `high`, `medium`, `low` |
 | `Api.kind` | `http`, `event` |
 | `Topic.kind` | `topic`, `queue` |
 | `Contract.kind` | `openapi`, `asyncapi`, `pact`, `schema` |
@@ -218,7 +219,11 @@ O modelo é fechado: um adaptador nunca cria um tipo de nó, de relação ou de 
 |---|---|
 | Tribo, chapter, diretoria, vertical | `Group` aninhado com `PART_OF`, no `OrgLevel` com esse nome (`AT_LEVEL`) |
 | Função serverless, worker, consumidor de fila | `Component` (`kind: service` ou `job`) |
-| Micro-frontend, app móvel | `Component` (`kind: frontend`) |
+| Site, SPA, micro-frontend | `Component` (`kind: web`) |
+| Aplicativo | `Component` (`kind: mobile`) |
+| Subdomínio, grupo de domínios | `Domain` com `PART_OF` para o domínio de que faz parte |
+| Criticidade, importância do componente | `criticality` do `Component`, declarada por uma fonte só (o catálogo) |
+| Projeto de testes, repositório de documentação | Fora do modelo: `Component` é o que se implanta. O repositório de um componente é o `Repository` dele |
 | API gateway, service mesh, load balancer | `Resource` (`kind: gateway` ou `ingress`), com `ROUTES` |
 | Fila (SQS, RabbitMQ) | `Topic` (`kind: queue`), com `HOSTED_ON` para o broker |
 | Bucket, blob storage | `Resource` (`kind: bucket`) |
@@ -253,6 +258,9 @@ O vocabulário segue o [modelo de entidades do Backstage](https://backstage.io/d
 | 10 | `DEPLOYED_IN` e o retrato congelado por commit (`revision`) |
 | 11 | `version` em `Api` e `Topic` (um nó por versão da interface), `VERSION_OF` e `via` em `DEPENDS_ON` |
 | 12 | `OrgLevel` e `AT_LEVEL` (os níveis da estrutura organizacional como nós), propriedade numérica (`order`) e `Group` sem `kind` |
+| 13 | `kind: web` em `Component`, no lugar de `frontend`, e `kind: mobile`; `criticality` em `Component`; `Domain PART_OF Domain` (subdomínios) |
+
+Na versão 13, `frontend` fica obsoleto. A API converte para `web` o que já estava gravado, na subida, e continua aceitando `frontend` na carga e nos argumentos das consultas, sempre gravando e devolvendo `web`. Na carga, ele deixa de ser aceito na versão 14. Quem usa o SDK precisa da versão dele no modelo 13, porque `assertModel()` recusa uma API em outra versão.
 
 `Module` e `CONTAINS` (banco → dataset) ainda não fazem parte, e entram como mudança versionada.
 

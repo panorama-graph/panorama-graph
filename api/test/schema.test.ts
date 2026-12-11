@@ -15,7 +15,7 @@ describe("GET /schema", () => {
       nodeTypes: { type: string; prefix: string }[];
       relationTypes: { type: string; pairs: { from: string; to: string }[]; identityProps: string[] }[];
     }>();
-    expect(body.modelVersion).toBe(12);
+    expect(body.modelVersion).toBe(13);
     expect(body.nodeTypes.find((t) => t.type === "Component")?.prefix).toBe("component");
     expect(body.nodeTypes.some((t) => t.type === "Module")).toBe(false);
     const consumes = body.relationTypes.find((t) => t.type === "CONSUMES");

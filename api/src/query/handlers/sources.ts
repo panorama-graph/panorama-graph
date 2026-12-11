@@ -93,7 +93,7 @@ export type Divergence = {
  */
 const SINGLE_TARGET: [RelationType, NodeType[]][] = [
   ["OWNED_BY", ["Component", "System", "Domain", "Api"]],
-  ["PART_OF", ["Component", "System", "Group"]],
+  ["PART_OF", ["Component", "System", "Group", "Domain"]],
   ["HOSTED_IN", ["Component"]],
 ];
 
