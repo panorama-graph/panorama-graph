@@ -115,6 +115,9 @@ Fontes diferentes só falam do mesmo nó se usarem a mesma chave. O formato é `
 | `Environment` | `env:<ambiente>` | O mesmo nome do primeiro segmento da chave do recurso |
 | `Domain`, `System`, `Group` | `domain:<id>`, `system:<id>`, `group:<id>` | O identificador curto na fonte |
 | `OrgLevel` | `level:<nível>` | O nome do nível na organização: `level:tribo` |
+| `DomainLevel` | `domain-level:<nível>` | O nome do nível de domínio na organização: `domain-level:negocio` |
+| `ComponentType` | `component-type:<tipo>` | O nome do tipo na organização: `component-type:bff` |
+| `Channel`, `ChannelType` | `channel:<canal>`, `channel-type:<tipo>` | O nome do canal e o do tipo de canal na organização: `channel:app`, `channel-type:mobile` |
 | `Person` | `person:<login>` | O login no diretório |
 
 **Versão de API e tópico.** A versão de uma interface é só a maior, no formato `v<N>`: `1`, `v1` e `V01` são `v1`; `1.2.0` não é versão de interface. A fonte que sabe a versão a declara; sem declaração, valem as convenções:

@@ -2,10 +2,14 @@ import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  channelKey,
+  channelTypeKey,
   componentKey,
+  componentTypeKey,
   contractKey,
   datasetKey,
   domainKey,
+  domainLevelKey,
   endpointKey,
   environmentKey,
   groupKey,
@@ -47,6 +51,10 @@ const RECIPES: Record<string, (i: Input) => string> = {
   system: (i) => systemKey(s(i.id)),
   group: (i) => groupKey(s(i.id)),
   level: (i) => levelKey(s(i.id)),
+  domainLevel: (i) => domainLevelKey(s(i.id)),
+  componentType: (i) => componentTypeKey(s(i.id)),
+  channel: (i) => channelKey(s(i.id)),
+  channelType: (i) => channelTypeKey(s(i.id)),
   person: (i) => personKey(s(i.login)),
   resource: (i) => resourceKey(s(i.environment), ...(i.names as string[])),
   environment: (i) => environmentKey(s(i.name)),
