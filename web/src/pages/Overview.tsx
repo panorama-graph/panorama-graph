@@ -4,7 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { useGraphQuery } from "@/lib/queries";
 import type { DomainMap, Overview as OverviewT } from "@/lib/types";
 import { overviewGraph } from "@/lib/graphLayout";
-import { DIRECTIONS, levelOptions, parseDirection, pathOf, type Direction } from "@/lib/domainMap";
+import { DIRECTIONS, domainFilters, filterOf, filterOptions, levelLabel, parseDirection, pathOf, type Direction } from "@/lib/domainMap";
 import { displayName } from "@/lib/nodes";
 import { useSetUrlParams, useUrlParam } from "@/lib/nav";
 import { QueryView } from "@/components/QueryView";
@@ -94,17 +94,20 @@ export function Overview() {
   );
 }
 
-/** Um filtro por nível de domínio, com o nome do nível; escolher num nível restringe os de baixo. */
+/** Um filtro por nível de domínio, com o nome que a organização usa; escolher num nível restringe os de baixo. */
 function DomainFilters({ map, domain, onChange }: { map: DomainMap; domain: string; onChange: (key: string) => void }) {
   const path = useMemo(() => (domain ? pathOf(map.domains, map.focus?.key ?? domain) : []), [map, domain]);
+  const filters = useMemo(() => domainFilters(map), [map]);
+  const byKey = useMemo(() => new Map(map.domains.map((d) => [d.key, d])), [map]);
   return (
     <>
-      {map.levels.map(({ level, name }) => {
-        const options = levelOptions(map.domains, level, path);
-        const value = map.domains.find((d) => d.key === path[level - 1]) ?? null;
+      {filters.map((f) => {
+        const options = filterOptions(map.domains, f, path, filters);
+        const at = path.findIndex((k) => byKey.has(k) && filterOf(byKey.get(k)!) === f.key);
+        const value = at >= 0 ? byKey.get(path[at])! : null;
         return (
           <Autocomplete
-            key={level}
+            key={f.key || "sem-nivel"}
             size="small"
             sx={{ width: 220 }}
             options={options}
@@ -112,8 +115,8 @@ function DomainFilters({ map, domain, onChange }: { map: DomainMap; domain: stri
             disabled={options.length === 0 && !value}
             isOptionEqualToValue={(a, b) => a.key === b.key}
             getOptionLabel={(o) => displayName(o)}
-            onChange={(_, v) => onChange(v?.key ?? path[level - 2] ?? "")}
-            renderInput={(params) => <TextField {...params} label={name} />}
+            onChange={(_, v) => onChange(v?.key ?? path[at - 1] ?? "")}
+            renderInput={(params) => <TextField {...params} label={f.label} title={value ? displayName(value) : undefined} />}
           />
         );
       })}
@@ -123,7 +126,7 @@ function DomainFilters({ map, domain, onChange }: { map: DomainMap; domain: stri
 
 function DomainSection({ data, direction, onEnter }: { data: DomainMap; direction: Direction; onEnter: (key: string) => void }) {
   const inside = data.items.filter((i) => !i.outside);
-  const focusLevel = data.focus ? data.levels.find((l) => l.level === data.focus!.level)?.name : undefined;
+  const focusLevel = data.focus ? levelLabel(data.levels, data.focus) : undefined;
   return (
     <Section
       title={data.focus ? `${focusLevel ?? "Domínio"} ${displayName(data.focus)}` : "Domínios"}

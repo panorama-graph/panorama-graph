@@ -37,7 +37,7 @@ async function bootstrap() {
         : "sem SSO e sem INGEST_TOKEN: leitura e escrita abertas a quem alcança a API (identidade anônima)",
     );
   }
-  const app = await buildApp({ db, logger, docs: env.NODE_ENV !== "production", corsOrigins: env.CORS_ORIGINS, auth, domainLevels: env.DOMAIN_LEVELS });
+  const app = await buildApp({ db, logger, docs: env.NODE_ENV !== "production", corsOrigins: env.CORS_ORIGINS, auth });
 
   // Retenção: retratos congelados que saíram dos ambientes e histórico de deploys antigo.
   const retention = new RetentionService(db, {

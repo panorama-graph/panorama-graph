@@ -6,6 +6,7 @@ import {
   groupKey,
   httpApiKey,
   levelKey,
+  domainLevelKey,
   libraryKey,
   nodeTypeFromKey,
   normalizeInterfaceVersion,
@@ -38,6 +39,8 @@ describe("receitas de chave", () => {
     expect(nodeTypeFromKey(groupKey("team-a"))).toBe("Group");
     expect(levelKey("tribo")).toBe("level:tribo");
     expect(nodeTypeFromKey(levelKey("tribo"))).toBe("OrgLevel");
+    expect(domainLevelKey("negocio")).toBe("domain-level:negocio");
+    expect(nodeTypeFromKey(domainLevelKey("negocio"))).toBe("DomainLevel");
     expect(nodeTypeFromKey(personKey("ana.silva"))).toBe("Person");
     expect(nodeTypeFromKey("repo:host/a/b")).toBe("Repository");
     expect(nodeTypeFromKey("desconhecido:x")).toBeUndefined();

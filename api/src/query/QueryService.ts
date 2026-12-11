@@ -25,11 +25,7 @@ import type { GraphReader } from "./reader";
  * classe só abre a transação e entrega o leitor: é aqui que outro banco entraria.
  */
 export class QueryService {
-  /** `domainLevels`: o nome de cada nível de domínio, de cima para baixo (DOMAIN_LEVELS). */
-  constructor(
-    private readonly db: GraphDb,
-    private readonly opts: { domainLevels?: string[] } = {},
-  ) {}
+  constructor(private readonly db: GraphDb) {}
 
   private read<T>(work: (r: GraphReader) => Promise<T>): Promise<T> {
     return this.db.readTx((tx) => work(neo4jReader(tx)));
@@ -88,7 +84,7 @@ export class QueryService {
   }
 
   domainMap(opts: { domain?: string; team?: string; environment?: string } & StaleOpt = {}) {
-    return this.read((r) => domainMap(r, opts, this.opts.domainLevels));
+    return this.read((r) => domainMap(r, opts));
   }
 
   architectureOverview(filters: { domain?: string; team?: string; component?: string; depth?: number; environment?: string } & StaleOpt = {}) {

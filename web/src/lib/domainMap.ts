@@ -48,12 +48,56 @@ export function pathOf(domains: Domain[], key: string): string[] {
   return path;
 }
 
-/** As opções do filtro de um nível: os domínios dele, só os de dentro do escolhido no nível de cima, se houver. */
-export function levelOptions(domains: Domain[], level: number, path: string[]): Domain[] {
-  const above = path[level - 2];
+/** Um filtro da visão geral: um nível de domínio do grafo, ou os domínios sem nível, pela posição na árvore. */
+export type DomainFilter = { key: string; label: string; order: number };
+
+/**
+ * Os domínios sem nível afirmado: "Domínio" no topo e "Subdomínio" abaixo, depois dos níveis do grafo. As chaves
+ * não colidem com as dos níveis, que têm prefixo.
+ */
+export const NO_LEVEL = {
+  top: { key: "", label: "Domínio", order: Number.MAX_SAFE_INTEGER - 1 },
+  sub: { key: "sub", label: "Subdomínio", order: Number.MAX_SAFE_INTEGER },
+} as const;
+
+/** O filtro do domínio: o nível afirmado ou, sem ele, o dos sem nível pela posição. */
+export function filterOf(d: { level?: string; depth?: number }): string {
+  return d.level ?? ((d.depth ?? 1) <= 1 ? NO_LEVEL.top.key : NO_LEVEL.sub.key);
+}
+
+/**
+ * Um filtro por nível citado nos domínios, de cima para baixo (`order`); na mesma posição, o que tem mais domínios.
+ * Nenhum nome vem do código, a não ser o dos domínios sem nível.
+ */
+export function domainFilters(map: Pick<DomainMap, "domains" | "levels">): DomainFilter[] {
+  const count = new Map<string, number>();
+  for (const d of map.domains) count.set(filterOf(d), (count.get(filterOf(d)) ?? 0) + 1);
+  const out: DomainFilter[] = map.levels
+    .filter((l) => count.has(l.key))
+    .map((l) => ({ key: l.key, label: l.name ?? l.key.replace(/^domain-level:/, ""), order: l.order ?? Number.MAX_SAFE_INTEGER - 2 }));
+  for (const n of [NO_LEVEL.top, NO_LEVEL.sub]) if (count.has(n.key)) out.push({ ...n });
+  return out.sort((a, b) => a.order - b.order || count.get(b.key)! - count.get(a.key)! || a.label.localeCompare(b.label, "pt-BR"));
+}
+
+/** O nome do nível de um domínio (ou do bloco de domínio), como o filtro o mostra. */
+export function levelLabel(levels: DomainMap["levels"], d: { level?: string; depth?: number }): string {
+  const key = filterOf(d);
+  const level = levels.find((l) => l.key === key);
+  if (level) return level.name ?? key.replace(/^domain-level:/, "");
+  return key === NO_LEVEL.sub.key ? NO_LEVEL.sub.label : NO_LEVEL.top.label;
+}
+
+/**
+ * As opções de um filtro, dado o caminho escolhido: os domínios do nível que ficam abaixo do domínio mais fundo do
+ * caminho que está num nível de cima (com `order` menor). Sem esse domínio, todos os do nível.
+ */
+export function filterOptions(domains: Domain[], filter: DomainFilter, path: string[], filters: DomainFilter[]): Domain[] {
+  const orders = new Map(filters.map((f) => [f.key, f.order]));
+  const byKey = new Map(domains.map((d) => [d.key, d]));
+  const anchor = [...path].reverse().find((k) => byKey.has(k) && (orders.get(filterOf(byKey.get(k)!)) ?? Infinity) < filter.order);
   return domains
-    .filter((d) => d.level === level && (!above || pathOf(domains, d.key)[level - 2] === above))
-    .sort((a, b) => displayName(a).localeCompare(displayName(b)));
+    .filter((d) => filterOf(d) === filter.key && (!anchor || (d.key !== anchor && pathOf(domains, d.key).includes(anchor))))
+    .sort((a, b) => displayName(a).localeCompare(displayName(b), "pt-BR"));
 }
 
 /** Nome do bloco: o do nó ou, nos sem domínio, o que ele junta. */
@@ -63,9 +107,9 @@ export function itemName(i: DomainMapItem): string {
   return displayName(i);
 }
 
-/** Nome do nível de um bloco de domínio, como a instância o configura. */
+/** Nome do nível de um bloco de domínio, com o nome que a organização usa. */
 export function itemLevel(i: DomainMapItem, levels: DomainMap["levels"]): string | undefined {
-  return i.type === "Domain" ? levels.find((l) => l.level === i.level)?.name : undefined;
+  return i.type === "Domain" ? levelLabel(levels, i) : undefined;
 }
 
 /**

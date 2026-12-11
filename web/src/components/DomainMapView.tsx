@@ -16,7 +16,7 @@ import ReactFlow, {
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography, alpha, useTheme } from "@mui/material";
 import { ArrowRight } from "lucide-react";
 import type { DomainMap, DomainMapItem, DomainMapLink } from "@/lib/types";
-import { BLOCK, curvedPath, itemLevel, itemName, linkHint, linkLabel, mapLayout, mapSelection, type Direction, type MapBlock } from "@/lib/domainMap";
+import { BLOCK, curvedPath, itemLevel, itemName, levelLabel, linkHint, linkLabel, mapLayout, mapSelection, type Direction, type MapBlock } from "@/lib/domainMap";
 import { displayName, nodePath } from "@/lib/nodes";
 import { useTo } from "@/lib/nav";
 import { NodeLink } from "./NodeLink";
@@ -182,7 +182,7 @@ export function DomainMapView({ map, direction, onEnter }: { map: DomainMap; dir
     if (!hover) return null;
     return new Set([hover, ...[...links.values()].flatMap((l) => (l.from === hover ? [l.to] : l.to === hover ? [l.from] : []))]);
   }, [hover, links]);
-  const focusLevel = map.focus ? map.levels.find((l) => l.level === map.focus!.level)?.name : undefined;
+  const focusLevel = map.focus ? levelLabel(map.levels, map.focus) : undefined;
   const center = (key: string) => {
     const p = positions.get(key)!;
     return { x: p.x + BLOCK.width / 2, y: p.y + BLOCK.height / 2 };

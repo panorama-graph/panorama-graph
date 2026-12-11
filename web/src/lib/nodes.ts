@@ -11,6 +11,7 @@ export const NODE_TYPES: Record<string, { prefix: string; label: string; plural:
   Resource: { prefix: "resource", label: "Recurso", plural: "Recursos" },
   Group: { prefix: "group", label: "Grupo", plural: "Grupos" },
   OrgLevel: { prefix: "level", label: "Nível", plural: "Níveis" },
+  DomainLevel: { prefix: "domain-level", label: "Nível de domínio", plural: "Níveis de domínio" },
   Person: { prefix: "person", label: "Pessoa", plural: "Pessoas" },
   Technology: { prefix: "tech", label: "Tecnologia", plural: "Tecnologias" },
   Library: { prefix: "lib", label: "Biblioteca", plural: "Bibliotecas" },

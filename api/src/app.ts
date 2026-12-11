@@ -26,12 +26,10 @@ export type AppDeps = {
   corsOrigins?: string[];
   /** Sem SSO, a instância roda no modo anônimo. */
   auth?: AuthConfig;
-  /** O nome de cada nível de domínio, de cima para baixo (DOMAIN_LEVELS). */
-  domainLevels?: string[];
 };
 
 /** Monta a aplicação sem abrir porta: o main escuta, os testes usam inject(). */
-export async function buildApp({ db, logger, docs = false, corsOrigins = [], auth: authConfig = {}, domainLevels = [] }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ db, logger, docs = false, corsOrigins = [], auth: authConfig = {} }: AppDeps): Promise<FastifyInstance> {
   const app = fastify({
     logger: false,
     disableRequestLogging: true,
@@ -84,7 +82,7 @@ export async function buildApp({ db, logger, docs = false, corsOrigins = [], aut
   if (docs) await app.register(fastifySwaggerUi, { routePrefix: "/docs" });
 
   await app.register(healthRoutes(db));
-  const queries = new QueryService(db, { domainLevels });
+  const queries = new QueryService(db);
   const services = { ingest: new IngestService(db), nodes: new NodeService(db), curation: new CurationService(db) };
   await app.register(restApi({ ...services, queries, db, auth, apiKeys, logger }), {
     prefix: API_PREFIX,

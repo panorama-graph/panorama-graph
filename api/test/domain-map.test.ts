@@ -13,6 +13,8 @@ import { createTestDb, resetDatabase, silentLogger } from "./setup";
  *   x: sem sistema; m: nos sistemas a e c (sem ancestral comum); k: nos sistemas a e b (ancestral comum: grupo)
  *
  *   a1 → b1 (API), c1 → a1 (evento), a2 → x (API), a1 → a2 (API, dentro de pagamentos)
+ *
+ * Níveis (AT_LEVEL): grupo e outro em "Grupo de domínio"; pagamentos e cartoes em "Domínio de negócio"; fiscal sem nível.
  */
 
 const db = createTestDb();
@@ -20,16 +22,25 @@ let app: FastifyInstance;
 
 const D = { grupo: "domain:grupo", pag: "domain:grupo/pagamentos", car: "domain:grupo/cartoes", outro: "domain:outro", fiscal: "domain:outro/fiscal" };
 const c = (n: string) => `component:${n}`;
+const L = { grupo: "domain-level:grupo", negocio: "domain-level:negocio", servico: "domain-level:servico" };
 
 beforeAll(async () => {
-  app = await buildApp({ db, logger: silentLogger, domainLevels: ["Grupo de domínio", "Domínio de negócio"] });
+  app = await buildApp({ db, logger: silentLogger });
   await resetDatabase(db);
   const nodes = [
     ...Object.values(D).map((key) => ({ key, type: "Domain", props: { name: key.split(/[:/]/).pop() } })),
+    { key: L.grupo, type: "DomainLevel", props: { name: "Grupo de domínio", order: 1 } },
+    { key: L.negocio, type: "DomainLevel", props: { name: "Domínio de negócio", order: 2 } },
+    { key: L.servico, type: "DomainLevel", props: { name: "Domínio de serviço", order: 3 } }, // nenhum domínio nele
     ...["a1", "a2", "b1", "c1", "d1", "x", "m", "k"].map((n) => ({ key: c(n), type: "Component", props: { name: n, kind: "service" } })),
   ];
   const partOf = (from: string, to: string) => ({ type: "PART_OF", from, to });
+  const atLevel = (from: string, to: string) => ({ type: "AT_LEVEL", from, to });
   const relations = [
+    atLevel(D.grupo, L.grupo),
+    atLevel(D.outro, L.grupo),
+    atLevel(D.pag, L.negocio),
+    atLevel(D.car, L.negocio),
     partOf(D.pag, D.grupo),
     partOf(D.car, D.grupo),
     partOf(D.fiscal, D.outro),
@@ -62,19 +73,28 @@ type Link = { from: string; to: string; dependencies: number; api: number; event
 async function map(args: Record<string, unknown> = {}) {
   const res = await app.inject({ method: "POST", url: "/v1/queries/domain_map", payload: args });
   expect(res.statusCode, res.body).toBe(200);
-  return res.json<{ levels: { level: number; name: string }[]; domains: { key: string; level: number; parent?: string; components: number }[]; focus?: { path: string[] }; items: Item[]; links: Link[] }>();
+  return res.json<{
+    levels: { key: string; name?: string; order?: number }[];
+    domains: { key: string; level?: string; depth: number; parent?: string; components: number }[];
+    focus?: { path: string[]; level?: string; depth: number };
+    items: (Item & { level?: string; depth?: number })[];
+    links: Link[];
+  }>();
 }
 const blocks = (items: Item[]) => Object.fromEntries(items.map((i) => [i.key, { outside: i.outside, components: i.components }]));
 const links = (ls: Link[]) => ls.map((l) => `${l.from} -> ${l.to} (${l.api} api, ${l.events} eventos)`).sort();
 
 describe("domain_map", () => {
-  test("sem recorte: os domínios do topo, os blocos sem domínio e os nomes dos níveis da instância", async () => {
+  test("sem recorte: os domínios do topo, os blocos sem domínio e os níveis que os domínios citam", async () => {
     const m = await map();
+    // O nível sem domínio não vem; o domínio sem nível não cita nenhum.
     expect(m.levels).toEqual([
-      { level: 1, name: "Grupo de domínio" },
-      { level: 2, name: "Domínio de negócio" },
+      { key: L.grupo, name: "Grupo de domínio", order: 1 },
+      { key: L.negocio, name: "Domínio de negócio", order: 2 },
     ]);
-    expect(m.domains.find((d) => d.key === D.pag)).toMatchObject({ level: 2, parent: D.grupo, components: 2 });
+    expect(m.domains.find((d) => d.key === D.pag)).toEqual({ key: D.pag, name: "pagamentos", level: L.negocio, depth: 2, parent: D.grupo, components: 2 });
+    expect(m.domains.find((d) => d.key === D.fiscal)).toEqual({ key: D.fiscal, name: "fiscal", depth: 2, parent: D.outro, components: 1 });
+    expect(m.items.find((i) => i.key === D.grupo)).toMatchObject({ level: L.grupo, depth: 1 });
     expect(blocks(m.items)).toEqual({
       [D.grupo]: { outside: false, components: 5 }, // a1, a2, b1, d1 e k (no ancestral comum)
       [D.outro]: { outside: false, components: 1 },
@@ -105,7 +125,7 @@ describe("domain_map", () => {
 
   test("no último nível, os componentes; o irmão aparece como domínio de fora, e o par vem na ligação", async () => {
     const m = await map({ domain: "pagamentos" });
-    expect(m.focus?.path).toEqual([D.grupo, D.pag]);
+    expect(m.focus).toMatchObject({ path: [D.grupo, D.pag], level: L.negocio, depth: 2 });
     expect(blocks(m.items)).toEqual({
       [c("a1")]: { outside: false, components: 1 },
       [c("a2")]: { outside: false, components: 1 },

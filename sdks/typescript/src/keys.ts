@@ -101,6 +101,9 @@ export const groupKey = (slug: string) => key("Group", slug);
 /** Nível da estrutura organizacional pelo nome que a organização usa (ex.: `level:tribo`). */
 export const levelKey = (slug: string) => key("OrgLevel", slug);
 
+/** Nível da árvore de domínios pelo nome que a organização usa (ex.: `domain-level:negocio`). */
+export const domainLevelKey = (slug: string) => key("DomainLevel", slug);
+
 /** Pessoa pelo login no diretório (ex.: `ana.silva`). */
 export const personKey = (login: string) => key("Person", login);
 

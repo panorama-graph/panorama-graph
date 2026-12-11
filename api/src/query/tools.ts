@@ -93,7 +93,8 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
     {
       name: "domain_map",
       description:
-        "Mapa de domínios: a árvore de domínios (PART_OF entre domínios), com o nome de cada nível na organização, e as dependências " +
+        "Mapa de domínios: a árvore de domínios (PART_OF entre domínios), com o nível de cada um (AT_LEVEL, com o nome que a " +
+        "organização usa), e as dependências " +
         "entre componentes (por API, endpoint ou evento) contadas entre blocos. Sem `domain`, os blocos são os domínios do topo; com " +
         "`domain`, o que está dentro dele (subdomínios e os componentes ligados direto a ele) e, de fora, só os blocos com ligação " +
         "(o domínio mais alto que não contém o recorte). O componente fica no domínio do seu sistema; em mais de um, no ancestral " +

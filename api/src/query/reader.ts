@@ -11,6 +11,9 @@ import type { Vis } from "./view";
  * retrato `vis` (a regra está em `view.ts`), e os nós, quando o método recebe `vis`, também; nós e afirmações saem
  * como os registros guardados (`RawNode`, `RawRel`), sem converter. Os tipos de nó e de relação vêm só do modelo.
  */
+/** Um nível de domínio (DomainLevel) afirmado por AT_LEVEL. */
+export type DomainLevelRow = { key: string; name?: string; order?: number };
+
 export interface GraphReader {
   // Nós e relações, usados por todas as ferramentas.
 
@@ -49,7 +52,7 @@ export interface GraphReader {
   // Mapa de domínios.
 
   /** Os domínios vivos no retrato, em ordem de chave, cada um com os domínios de que faz parte (PART_OF). */
-  domainRows(vis: Vis): Promise<{ key: string; name?: string; parents: string[] }[]>;
+  domainRows(vis: Vis): Promise<{ key: string; name?: string; parents: string[]; levels: DomainLevelRow[] }[]>;
   /** Os componentes vivos no retrato, em ordem de chave, cada um com os domínios a que chega pelo sistema (PART_OF → PART_OF). */
   componentDomainRows(vis: Vis): Promise<{ key: string; name?: string; kind?: string; domains: string[] }[]>;
   /** Todas as dependências entre componentes (as vias do `dependencyRows`), uma linha por par, com os tipos de via. */

@@ -85,6 +85,15 @@ export const CRITICALITIES = ["critical", "high", "medium", "low"] as const;
 
 export const NODE_TYPES = {
   Domain: { prefix: "domain", description: "Domínio de negócio, que pode fazer parte de outro (subdomínio)", props: {} },
+  DomainLevel: {
+    prefix: "domain-level",
+    description:
+      "Nível da árvore de domínios, no vocabulário da organização (grupo de domínio, domínio de negócio). Cada domínio " +
+      "diz o seu nível por AT_LEVEL",
+    props: {
+      order: { type: "number", description: "Posição de cima para baixo na árvore (1 é o topo)" },
+    },
+  },
   System: { prefix: "system", description: "Conjunto de componentes que entregam uma capacidade", props: {} },
   Component: {
     prefix: "component",
@@ -206,9 +215,9 @@ export const RELATION_TYPES = {
     identityProps: [],
   },
   AT_LEVEL: {
-    description: "Grupo está no nível da estrutura organizacional",
+    description: "Grupo está no nível da estrutura organizacional; domínio está no nível da árvore de domínios",
     nature: "organização",
-    pairs: [["Group", "OrgLevel"]],
+    pairs: [["Group", "OrgLevel"], ["Domain", "DomainLevel"]],
     props: {},
     identityProps: [],
   },

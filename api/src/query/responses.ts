@@ -174,21 +174,31 @@ const environmentField = z
 
 export const domainMapResult = z.object({
   levels: z
-    .array(z.object({ level: z.number(), name: z.string() }))
-    .describe("O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura"),
+    .array(z.object({ key: z.string(), name: z.string().optional(), order: z.number().optional() }))
+    .describe(
+      "Os níveis citados pelos domínios (DomainLevel, por AT_LEVEL), de cima para baixo: `order` é a posição, e `name` o nome " +
+        "do nível na organização. Domínio sem nível afirmado não cita nenhum",
+    ),
   domains: z
     .array(
       z.object({
         key: z.string(),
         name: z.string().optional(),
         parent: z.string().optional().describe("O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro"),
-        level: z.number(),
+        level: z.string().optional().describe("Chave do nível do domínio (AT_LEVEL), um dos `levels`; com mais de um afirmado, o primeiro"),
+        depth: z.number().describe("Profundidade na árvore (1 é o topo); não precisa seguir o `order` do nível"),
         components: z.number().describe("Componentes nele e nos domínios abaixo (só os do time, com `team`)"),
       }),
     )
     .describe("A árvore inteira de domínios, para os filtros por nível"),
   focus: z
-    .object({ key: z.string(), name: z.string().optional(), level: z.number(), path: z.array(z.string()).describe("Do topo até o recorte") })
+    .object({
+      key: z.string(),
+      name: z.string().optional(),
+      level: z.string().optional(),
+      depth: z.number(),
+      path: z.array(z.string()).describe("Do topo até o recorte"),
+    })
     .optional()
     .describe("O domínio do recorte, quando `domain` foi pedido"),
   team: z.string().optional(),
@@ -200,7 +210,8 @@ export const domainMapResult = z.object({
         type: z.enum(["Domain", "Component", "Unassigned"]),
         name: z.string().optional(),
         kind: z.string().optional().describe("Só em componentes"),
-        level: z.number().optional().describe("Só em domínios"),
+        level: z.string().optional().describe("Só em domínios: a chave do nível, um dos `levels`"),
+        depth: z.number().optional().describe("Só em domínios: a profundidade na árvore"),
         outside: z.boolean().describe("Fora do recorte: aparece por ter ligação com o que está dentro"),
         components: z.number(),
       }),

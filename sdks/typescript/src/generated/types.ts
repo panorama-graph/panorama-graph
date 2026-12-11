@@ -65,7 +65,7 @@ export type components = {
         NodeRef: {
             key: string;
             /** @enum {string} */
-            type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+            type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
             name?: string;
             kind?: string;
             /**
@@ -96,7 +96,7 @@ export type components = {
         NodeView: {
             key: string;
             /** @enum {string} */
-            type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+            type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
             /**
              * @description current enquanto alguma fonte afirma o nó ou uma relação current chega nele
              * @enum {string}
@@ -203,7 +203,7 @@ export type components = {
         OrgNode: {
             key: string;
             /** @enum {string} */
-            type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+            type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
             /**
              * @description current enquanto alguma fonte afirma o nó ou uma relação current chega nele
              * @enum {string}
@@ -257,7 +257,7 @@ export type components = {
             node?: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
             };
             /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
             relation?: {
@@ -361,10 +361,11 @@ export type components = {
             includeStale?: boolean;
         };
         DomainMapResult: {
-            /** @description O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura */
+            /** @description Os níveis citados pelos domínios (DomainLevel, por AT_LEVEL), de cima para baixo: `order` é a posição, e `name` o nome do nível na organização. Domínio sem nível afirmado não cita nenhum */
             levels: {
-                level: number;
-                name: string;
+                key: string;
+                name?: string;
+                order?: number;
             }[];
             /** @description A árvore inteira de domínios, para os filtros por nível */
             domains: {
@@ -372,7 +373,10 @@ export type components = {
                 name?: string;
                 /** @description O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro */
                 parent?: string;
-                level: number;
+                /** @description Chave do nível do domínio (AT_LEVEL), um dos `levels`; com mais de um afirmado, o primeiro */
+                level?: string;
+                /** @description Profundidade na árvore (1 é o topo); não precisa seguir o `order` do nível */
+                depth: number;
                 /** @description Componentes nele e nos domínios abaixo (só os do time, com `team`) */
                 components: number;
             }[];
@@ -380,7 +384,8 @@ export type components = {
             focus?: {
                 key: string;
                 name?: string;
-                level: number;
+                level?: string;
+                depth: number;
                 /** @description Do topo até o recorte */
                 path: string[];
             };
@@ -396,8 +401,10 @@ export type components = {
                 name?: string;
                 /** @description Só em componentes */
                 kind?: string;
-                /** @description Só em domínios */
-                level?: number;
+                /** @description Só em domínios: a chave do nível, um dos `levels` */
+                level?: string;
+                /** @description Só em domínios: a profundidade na árvore */
+                depth?: number;
                 /** @description Fora do recorte: aparece por ter ligação com o que está dentro */
                 outside: boolean;
                 components: number;
@@ -766,7 +773,7 @@ export type components = {
             components: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 /**
                  * @description current enquanto alguma fonte afirma o nó ou uma relação current chega nele
                  * @enum {string}
@@ -941,7 +948,7 @@ export type components = {
             components: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
                 /**
@@ -966,7 +973,7 @@ export type components = {
             components: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
                 /**
@@ -1226,7 +1233,7 @@ export type components = {
             people: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 /**
                  * @description current enquanto alguma fonte afirma o nó ou uma relação current chega nele
                  * @enum {string}
@@ -1271,7 +1278,7 @@ export type components = {
             library: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 /**
                  * @description current enquanto alguma fonte afirma o nó ou uma relação current chega nele
                  * @enum {string}
@@ -1365,7 +1372,7 @@ export type components = {
             /** @description Texto procurado no nome, na chave ou num apelido */
             text?: string;
             /** @description Só nós destes tipos */
-            types?: ("Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment")[];
+            types?: ("Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment")[];
             /** @description Só nós que nenhuma fonte declarou */
             referencedOnly?: boolean;
             /** @description Máximo de nós (padrão 50) */
@@ -1379,7 +1386,7 @@ export type components = {
             nodes: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
                 /**
@@ -1428,7 +1435,7 @@ export type components = {
             node: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
                 /**
@@ -1460,7 +1467,7 @@ export type components = {
                 /** @description O que mais o escopo afirma hoje (nós declarados e pontas de relação), por tipo, com alguns de cada */
                 others: {
                     /** @enum {string} */
-                    type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                    type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                     count: number;
                     sample: components["schemas"]["NodeRef"][];
                 }[];
@@ -1477,7 +1484,7 @@ export type components = {
             node: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
                 /**
@@ -1494,7 +1501,7 @@ export type components = {
             parts: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
                 /**
@@ -1639,7 +1646,7 @@ export type components = {
             nodes: {
                 key: string;
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 name?: string;
                 kind?: string;
                 /**
@@ -1662,7 +1669,7 @@ export type components = {
                 node?: {
                     key: string;
                     /** @enum {string} */
-                    type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                    type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 };
                 /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
                 relation?: {
@@ -1857,7 +1864,7 @@ export type components = {
                 node?: {
                     key: string;
                     /** @enum {string} */
-                    type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                    type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 };
                 /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
                 relation?: {
@@ -1946,7 +1953,7 @@ export type components = {
                     node?: {
                         key: string;
                         /** @enum {string} */
-                        type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                        type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                     };
                     /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
                     relation?: {
@@ -2101,7 +2108,7 @@ export type components = {
             keyFormat: string;
             nodeTypes: {
                 /** @enum {string} */
-                type: "Domain" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
+                type: "Domain" | "DomainLevel" | "System" | "Component" | "Repository" | "Api" | "Endpoint" | "Topic" | "Contract" | "Resource" | "Group" | "OrgLevel" | "Person" | "Technology" | "Library" | "Dataset" | "Environment";
                 prefix: string;
                 description: string;
                 props: {

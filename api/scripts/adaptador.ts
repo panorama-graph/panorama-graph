@@ -49,6 +49,7 @@ export const RELATION_GUIDE: Record<RelationType, RelationGuide> = {
     notes: [
       "`Group PART_OF Group` é a hierarquia da organização: o filho aponta para o pai, no retrato do diretório, com o nível de cada grupo (veja o exemplo de `AT_LEVEL`).",
       "`Domain PART_OF Domain` é o subdomínio: ele aponta para o domínio de que faz parte, e só um. Os filtros por domínio incluem os subdomínios, até cinco níveis abaixo.",
+      "O nível de cada domínio (grupo de domínio, domínio de negócio) vai no mesmo retrato: um `DomainLevel` com o nome que a organização usa e o `order` (1 é o topo), e `Domain AT_LEVEL DomainLevel`. O console mostra um filtro por nível, com esse nome. A hierarquia é a do `PART_OF`, nunca a do `order`.",
       "`criticality` do componente (`critical`, `high`, `medium`, `low`) vem de uma fonte só, o catálogo: propriedade de nó guarda o valor da última carga, e duas fontes que discordassem se sobrescreveriam sem a divergência aparecer.",
       "Um componente pertence a um sistema só; dois `PART_OF` do mesmo componente na mesma fonte são dois sistemas, e as consultas mostram os dois.",
     ],
@@ -58,11 +59,15 @@ export const RELATION_GUIDE: Record<RelationType, RelationGuide> = {
     nodes: [
       { key: "domain:catalog", type: "Domain", props: { name: "Catálogo" }, evidence: "domains/catalog" },
       { key: "domain:catalog/pricing", type: "Domain", props: { name: "Preços" }, evidence: "domains/catalog-pricing" },
+      { key: "domain-level:business", type: "DomainLevel", props: { name: "Domínio de negócio", order: 1 }, evidence: "domain-levels/business" },
+      { key: "domain-level:subdomain", type: "DomainLevel", props: { name: "Subdomínio", order: 2 }, evidence: "domain-levels/subdomain" },
       { key: "system:catalog/products", type: "System", props: { name: "Produtos" }, evidence: "systems/catalog-products" },
       { key: PRODUCT, type: "Component", props: { name: "product-api", kind: "service", criticality: "high" }, evidence: "components/product-api" },
     ],
     relations: [
       { type: "PART_OF", from: "domain:catalog/pricing", to: "domain:catalog", evidence: "domains/catalog-pricing" },
+      { type: "AT_LEVEL", from: "domain:catalog", to: "domain-level:business", evidence: "domains/catalog" },
+      { type: "AT_LEVEL", from: "domain:catalog/pricing", to: "domain-level:subdomain", evidence: "domains/catalog-pricing" },
       { type: "PART_OF", from: "system:catalog/products", to: "domain:catalog", evidence: "systems/catalog-products" },
       { type: "PART_OF", from: PRODUCT, to: "system:catalog/products", evidence: "components/product-api" },
     ],
@@ -98,7 +103,7 @@ export const RELATION_GUIDE: Record<RelationType, RelationGuide> = {
     ],
   },
   AT_LEVEL: {
-    who: "O diretório da empresa (fonte `directory`), no mesmo retrato dos grupos.",
+    who: "O diretório da empresa (fonte `directory`), no mesmo retrato dos grupos. O nível dos domínios vem do catálogo, no retrato dos domínios (veja o exemplo de `PART_OF`).",
     notes: [
       "Os níveis são nós com o nome que a organização usa. `order` é a posição de cima para baixo (1 é o topo) e `team: true` marca os níveis cujos grupos são times.",
       "A hierarquia é a do `PART_OF` entre grupos, nunca a do `order`: um time pode ficar direto sob a diretoria.",

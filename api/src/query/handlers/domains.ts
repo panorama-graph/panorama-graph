@@ -3,9 +3,6 @@ import { resolveRef } from "../resolveRef";
 import { resolveView } from "../view";
 import { MAX_DEPTH, type StaleOpt } from "./shared";
 
-/** Nome de cada nível de domínio, de cima para baixo, quando a instância não configura (DOMAIN_LEVELS). */
-export const DEFAULT_DOMAIN_LEVELS = ["Domínio", "Subdomínio"];
-
 /** Quantos pares de componentes cada ligação lista; a contagem é sempre a de todos. */
 export const MAX_LINK_PAIRS = 50;
 
@@ -13,17 +10,11 @@ export const MAX_LINK_PAIRS = 50;
 export const UNASSIGNED = { none: "unassigned:none", many: "unassigned:many" } as const;
 
 type ItemType = "Domain" | "Component" | "Unassigned";
-type Item = { key: string; type: ItemType; name?: string; kind?: string; level?: number; outside: boolean; components: number };
+type Item = { key: string; type: ItemType; name?: string; kind?: string; level?: string; depth?: number; outside: boolean; components: number };
 type Link = { from: string; to: string; dependencies: number; api: number; events: number; pairs: { from: string; to: string; via: string[] }[]; pairsTruncated?: boolean };
 
-/** O nome do nível (1 é o topo): o configurado ou, além dele, o último configurado com o número. */
-export function levelName(level: number, names: string[]): string {
-  const list = names.length > 0 ? names : DEFAULT_DOMAIN_LEVELS;
-  return list[level - 1] ?? `${list[list.length - 1]} (nível ${level})`;
-}
-
 /**
- * Mapa de domínios: a árvore (PART_OF entre domínios, com o nome de cada nível) e as dependências entre componentes
+ * Mapa de domínios: a árvore (PART_OF entre domínios, com o nível de cada um, AT_LEVEL) e as dependências entre componentes
  * contadas entre blocos. Sem `domain`, os blocos são os domínios do topo; com `domain`, o que está dentro dele (os
  * subdomínios e os componentes ligados direto a ele) e, de fora, só os blocos com ligação: o domínio mais alto que
  * não contém o recorte. O componente fica no domínio do seu sistema; em mais de um, no ancestral comum deles, ou no
@@ -33,13 +24,14 @@ export function levelName(level: number, names: string[]): string {
 export async function domainMap(
   r: GraphReader,
   opts: { domain?: string; team?: string; environment?: string } & StaleOpt = {},
-  levelNames: string[] = [],
 ) {
   const s = await resolveView(r, opts);
   const [domainRows, componentRows, pairRows] = await Promise.all([r.domainRows(s), r.componentDomainRows(s), r.dependencyPairRows(s)]);
 
   // A árvore: o pai é o primeiro domínio afirmado (dois pais são divergência, em fact_divergences). Ciclo vira raiz.
   const byKey = new Map(domainRows.map((d) => [d.key, d]));
+  // O nível do domínio: com fontes que discordam, o primeiro (a divergência aparece no node_get).
+  const levelOf = new Map(domainRows.map((d) => [d.key, d.levels[0]?.key]));
   const parentOf = new Map(domainRows.map((d) => [d.key, d.parents.find((p) => byKey.has(p) && p !== d.key)]));
   const pathCache = new Map<string, string[]>();
   const pathOf = (key: string): string[] => {
@@ -128,7 +120,8 @@ export async function domainMap(
     key,
     type: "Domain",
     ...(byKey.get(key)?.name ? { name: byKey.get(key)!.name } : {}),
-    level: pathOf(key).length,
+    ...(levelOf.get(key) ? { level: levelOf.get(key) } : {}),
+    depth: pathOf(key).length,
     outside,
     components: perDomain.get(key) ?? 0,
   });
@@ -154,18 +147,34 @@ export async function domainMap(
     add(l.to, outside.get(l.to)!);
   }
 
-  const deepest = Math.max(0, ...domainRows.map((d) => pathOf(d.key).length));
+  // Os níveis citados pelos domínios, de cima para baixo; na mesma posição, o que tem mais domínios.
+  const levelCount = new Map<string, number>();
+  for (const k of levelOf.values()) if (k) levelCount.set(k, (levelCount.get(k) ?? 0) + 1);
+  const levels = [...new Map(domainRows.flatMap((d) => d.levels).map((l) => [l.key, l])).values()]
+    .filter((l) => levelCount.has(l.key))
+    .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || levelCount.get(b.key)! - levelCount.get(a.key)! || a.key.localeCompare(b.key));
   const typeRank: Record<ItemType, number> = { Domain: 0, Component: 1, Unassigned: 2 };
   return {
-    levels: Array.from({ length: deepest }, (_, i) => ({ level: i + 1, name: levelName(i + 1, levelNames) })),
+    levels,
     domains: domainRows.map((d) => ({
       key: d.key,
       ...(d.name ? { name: d.name } : {}),
       ...(parentOf.get(d.key) && pathOf(d.key).length > 1 ? { parent: parentOf.get(d.key) } : {}),
-      level: pathOf(d.key).length,
+      ...(levelOf.get(d.key) ? { level: levelOf.get(d.key) } : {}),
+      depth: pathOf(d.key).length,
       components: perDomain.get(d.key) ?? 0,
     })),
-    ...(focus ? { focus: { key: focus, ...(byKey.get(focus)?.name ? { name: byKey.get(focus)!.name } : {}), level: focusPath.length, path: focusPath } } : {}),
+    ...(focus
+      ? {
+          focus: {
+            key: focus,
+            ...(byKey.get(focus)?.name ? { name: byKey.get(focus)!.name } : {}),
+            ...(levelOf.get(focus) ? { level: levelOf.get(focus) } : {}),
+            depth: focusPath.length,
+            path: focusPath,
+          },
+        }
+      : {}),
     ...(team ? { team } : {}),
     ...(s.environment ? { environment: s.environment } : {}),
     items: [...items.values()].sort(

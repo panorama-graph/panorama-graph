@@ -10,11 +10,22 @@ export const domainReads = (tx: ManagedTransaction): Reads => ({
     const res = await tx.run(
       `MATCH (d:Domain) WHERE ${liveNode("d", vis)}
        OPTIONAL MATCH (d)-[r:PART_OF]->(p:Domain) WHERE ${live("r")} AND ${liveNode("p", vis)}
-       RETURN d.key AS key, d.name AS name, [k IN collect(DISTINCT p.key) WHERE k IS NOT NULL] AS parents
+       WITH d, [k IN collect(DISTINCT p.key) WHERE k IS NOT NULL] AS parents
+       RETURN d.key AS key, d.name AS name, parents,
+              [(d)-[a:AT_LEVEL]->(l:DomainLevel) WHERE ${live("a")} AND ${liveNode("l", vis)} | {key: l.key, name: l.name, order: l.order}] AS levels
        ORDER BY key`,
       { ...visParams(vis) },
     );
-    return res.records.map((r) => ({ key: r.get("key"), name: r.get("name") ?? undefined, parents: (r.get("parents") as string[]).sort() }));
+    type Level = { key: string; name: string | null; order: number | null };
+    return res.records.map((r) => ({
+      key: r.get("key"),
+      name: r.get("name") ?? undefined,
+      parents: (r.get("parents") as string[]).sort(),
+      levels: (r.get("levels") as Level[])
+        .map((l) => ({ key: l.key, ...(l.name != null ? { name: l.name } : {}), ...(l.order != null ? { order: l.order } : {}) }))
+        .filter((l, i, all) => all.findIndex((x) => x.key === l.key) === i)
+        .sort((a, b) => a.key.localeCompare(b.key)),
+    }));
   },
 
   async componentDomainRows(vis) {

@@ -859,6 +859,7 @@
           "type": "string",
           "enum": [
             "Domain",
+            "DomainLevel",
             "System",
             "Component",
             "Repository",
@@ -980,6 +981,7 @@
           "type": "string",
           "enum": [
             "Domain",
+            "DomainLevel",
             "System",
             "Component",
             "Repository",
@@ -1352,6 +1354,7 @@
           "type": "string",
           "enum": [
             "Domain",
+            "DomainLevel",
             "System",
             "Component",
             "Repository",
@@ -1527,6 +1530,7 @@
               "type": "string",
               "enum": [
                 "Domain",
+                "DomainLevel",
                 "System",
                 "Component",
                 "Repository",
@@ -1856,20 +1860,22 @@
           "items": {
             "type": "object",
             "properties": {
-              "level": {
-                "type": "number"
+              "key": {
+                "type": "string"
               },
               "name": {
                 "type": "string"
+              },
+              "order": {
+                "type": "number"
               }
             },
             "required": [
-              "level",
-              "name"
+              "key"
             ],
             "additionalProperties": false
           },
-          "description": "O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura"
+          "description": "Os níveis citados pelos domínios (DomainLevel, por AT_LEVEL), de cima para baixo: `order` é a posição, e `name` o nome do nível na organização. Domínio sem nível afirmado não cita nenhum"
         },
         "domains": {
           "type": "array",
@@ -1887,7 +1893,12 @@
                 "description": "O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro"
               },
               "level": {
-                "type": "number"
+                "type": "string",
+                "description": "Chave do nível do domínio (AT_LEVEL), um dos `levels`; com mais de um afirmado, o primeiro"
+              },
+              "depth": {
+                "type": "number",
+                "description": "Profundidade na árvore (1 é o topo); não precisa seguir o `order` do nível"
               },
               "components": {
                 "type": "number",
@@ -1896,7 +1907,7 @@
             },
             "required": [
               "key",
-              "level",
+              "depth",
               "components"
             ],
             "additionalProperties": false
@@ -1913,6 +1924,9 @@
               "type": "string"
             },
             "level": {
+              "type": "string"
+            },
+            "depth": {
               "type": "number"
             },
             "path": {
@@ -1925,7 +1939,7 @@
           },
           "required": [
             "key",
-            "level",
+            "depth",
             "path"
           ],
           "additionalProperties": false,
@@ -1963,8 +1977,12 @@
                 "description": "Só em componentes"
               },
               "level": {
+                "type": "string",
+                "description": "Só em domínios: a chave do nível, um dos `levels`"
+              },
+              "depth": {
                 "type": "number",
-                "description": "Só em domínios"
+                "description": "Só em domínios: a profundidade na árvore"
               },
               "outside": {
                 "type": "boolean",
@@ -3273,6 +3291,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -3753,6 +3772,7 @@
                     "type": "string",
                     "enum": [
                       "Domain",
+                      "DomainLevel",
                       "System",
                       "Component",
                       "Repository",
@@ -3865,6 +3885,7 @@
                     "type": "string",
                     "enum": [
                       "Domain",
+                      "DomainLevel",
                       "System",
                       "Component",
                       "Repository",
@@ -4676,6 +4697,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -4777,6 +4799,7 @@
               "type": "string",
               "enum": [
                 "Domain",
+                "DomainLevel",
                 "System",
                 "Component",
                 "Repository",
@@ -5034,6 +5057,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -5199,6 +5223,7 @@
               "type": "string",
               "enum": [
                 "Domain",
+                "DomainLevel",
                 "System",
                 "Component",
                 "Repository",
@@ -5304,6 +5329,7 @@
                       "type": "string",
                       "enum": [
                         "Domain",
+                        "DomainLevel",
                         "System",
                         "Component",
                         "Repository",
@@ -5375,6 +5401,7 @@
               "type": "string",
               "enum": [
                 "Domain",
+                "DomainLevel",
                 "System",
                 "Component",
                 "Repository",
@@ -5440,6 +5467,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -5900,6 +5928,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -5979,6 +6008,7 @@
                     "type": "string",
                     "enum": [
                       "Domain",
+                      "DomainLevel",
                       "System",
                       "Component",
                       "Repository",

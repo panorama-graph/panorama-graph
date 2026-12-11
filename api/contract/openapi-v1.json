@@ -182,6 +182,7 @@
             "type": "string",
             "enum": [
               "Domain",
+              "DomainLevel",
               "System",
               "Component",
               "Repository",
@@ -303,6 +304,7 @@
             "type": "string",
             "enum": [
               "Domain",
+              "DomainLevel",
               "System",
               "Component",
               "Repository",
@@ -673,6 +675,7 @@
             "type": "string",
             "enum": [
               "Domain",
+              "DomainLevel",
               "System",
               "Component",
               "Repository",
@@ -848,6 +851,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -1212,20 +1216,22 @@
             "items": {
               "type": "object",
               "properties": {
-                "level": {
-                  "type": "number"
+                "key": {
+                  "type": "string"
                 },
                 "name": {
                   "type": "string"
+                },
+                "order": {
+                  "type": "number"
                 }
               },
               "required": [
-                "level",
-                "name"
+                "key"
               ],
               "additionalProperties": false
             },
-            "description": "O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura"
+            "description": "Os níveis citados pelos domínios (DomainLevel, por AT_LEVEL), de cima para baixo: `order` é a posição, e `name` o nome do nível na organização. Domínio sem nível afirmado não cita nenhum"
           },
           "domains": {
             "type": "array",
@@ -1243,7 +1249,12 @@
                   "description": "O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro"
                 },
                 "level": {
-                  "type": "number"
+                  "type": "string",
+                  "description": "Chave do nível do domínio (AT_LEVEL), um dos `levels`; com mais de um afirmado, o primeiro"
+                },
+                "depth": {
+                  "type": "number",
+                  "description": "Profundidade na árvore (1 é o topo); não precisa seguir o `order` do nível"
                 },
                 "components": {
                   "type": "number",
@@ -1252,7 +1263,7 @@
               },
               "required": [
                 "key",
-                "level",
+                "depth",
                 "components"
               ],
               "additionalProperties": false
@@ -1269,6 +1280,9 @@
                 "type": "string"
               },
               "level": {
+                "type": "string"
+              },
+              "depth": {
                 "type": "number"
               },
               "path": {
@@ -1281,7 +1295,7 @@
             },
             "required": [
               "key",
-              "level",
+              "depth",
               "path"
             ],
             "additionalProperties": false,
@@ -1319,8 +1333,12 @@
                   "description": "Só em componentes"
                 },
                 "level": {
+                  "type": "string",
+                  "description": "Só em domínios: a chave do nível, um dos `levels`"
+                },
+                "depth": {
                   "type": "number",
-                  "description": "Só em domínios"
+                  "description": "Só em domínios: a profundidade na árvore"
                 },
                 "outside": {
                   "type": "boolean",
@@ -2751,6 +2769,7 @@
                   "type": "string",
                   "enum": [
                     "Domain",
+                    "DomainLevel",
                     "System",
                     "Component",
                     "Repository",
@@ -3369,6 +3388,7 @@
                       "type": "string",
                       "enum": [
                         "Domain",
+                        "DomainLevel",
                         "System",
                         "Component",
                         "Repository",
@@ -3481,6 +3501,7 @@
                       "type": "string",
                       "enum": [
                         "Domain",
+                        "DomainLevel",
                         "System",
                         "Component",
                         "Repository",
@@ -4446,6 +4467,7 @@
                   "type": "string",
                   "enum": [
                     "Domain",
+                    "DomainLevel",
                     "System",
                     "Component",
                     "Repository",
@@ -4586,6 +4608,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -4906,6 +4929,7 @@
               "type": "string",
               "enum": [
                 "Domain",
+                "DomainLevel",
                 "System",
                 "Component",
                 "Repository",
@@ -4963,6 +4987,7 @@
                   "type": "string",
                   "enum": [
                     "Domain",
+                    "DomainLevel",
                     "System",
                     "Component",
                     "Repository",
@@ -5168,6 +5193,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -5273,6 +5299,7 @@
                         "type": "string",
                         "enum": [
                           "Domain",
+                          "DomainLevel",
                           "System",
                           "Component",
                           "Repository",
@@ -5358,6 +5385,7 @@
                 "type": "string",
                 "enum": [
                   "Domain",
+                  "DomainLevel",
                   "System",
                   "Component",
                   "Repository",
@@ -5423,6 +5451,7 @@
                   "type": "string",
                   "enum": [
                     "Domain",
+                    "DomainLevel",
                     "System",
                     "Component",
                     "Repository",
@@ -5924,6 +5953,7 @@
                   "type": "string",
                   "enum": [
                     "Domain",
+                    "DomainLevel",
                     "System",
                     "Component",
                     "Repository",
@@ -6003,6 +6033,7 @@
                       "type": "string",
                       "enum": [
                         "Domain",
+                        "DomainLevel",
                         "System",
                         "Component",
                         "Repository",
@@ -6709,6 +6740,7 @@
                       "type": "string",
                       "enum": [
                         "Domain",
+                        "DomainLevel",
                         "System",
                         "Component",
                         "Repository",
@@ -7003,6 +7035,7 @@
                             "type": "string",
                             "enum": [
                               "Domain",
+                              "DomainLevel",
                               "System",
                               "Component",
                               "Repository",
@@ -7640,6 +7673,7 @@
                   "type": "string",
                   "enum": [
                     "Domain",
+                    "DomainLevel",
                     "System",
                     "Component",
                     "Repository",
@@ -8964,7 +8998,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Mapa de domínios: a árvore de domínios (PART_OF entre domínios), com o nome de cada nível na organização, e as dependências entre componentes (por API, endpoint ou evento) contadas entre blocos. Sem `domain`, os blocos são os domínios do topo; com `domain`, o que está dentro dele (subdomínios e os componentes ligados direto a ele) e, de fora, só os blocos com ligação (o domínio mais alto que não contém o recorte). O componente fica no domínio do seu sistema; em mais de um, no ancestral comum, ou no bloco unassigned:many; sem domínio, no unassigned:none. `team` conta só os componentes do time e as ligações em que um dos lados é dele. Cada ligação traz até 50 pares de componentes; as afirmações de cada par estão em component_dependencies ou architecture_overview. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal.",
+        "description": "Mapa de domínios: a árvore de domínios (PART_OF entre domínios), com o nível de cada um (AT_LEVEL, com o nome que a organização usa), e as dependências entre componentes (por API, endpoint ou evento) contadas entre blocos. Sem `domain`, os blocos são os domínios do topo; com `domain`, o que está dentro dele (subdomínios e os componentes ligados direto a ele) e, de fora, só os blocos com ligação (o domínio mais alto que não contém o recorte). O componente fica no domínio do seu sistema; em mais de um, no ancestral comum, ou no bloco unassigned:many; sem domínio, no unassigned:none. `team` conta só os componentes do time e as ligações em que um dos lados é dele. Cada ligação traz até 50 pares de componentes; as afirmações de cada par estão em component_dependencies ou architecture_overview. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal.",
         "requestBody": {
           "content": {
             "application/json": {

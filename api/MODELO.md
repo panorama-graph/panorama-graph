@@ -24,6 +24,7 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 | Tipo | Prefixo | O que é | Propriedades |
 |---|---|---|---|
 | `Domain` | `domain:` | Domínio de negócio, que pode fazer parte de outro (subdomínio) | `name`, `description` |
+| `DomainLevel` | `domain-level:` | Nível da árvore de domínios, no vocabulário da organização (grupo de domínio, domínio de negócio). Cada domínio diz o seu nível por AT_LEVEL | `name`, `description`, `order` |
 | `System` | `system:` | Conjunto de componentes que entregam uma capacidade | `name`, `description` |
 | `Component` | `component:` | Unidade implantável | `name`, `description`, `kind`, `criticality` |
 | `Repository` | `repo:` | Repositório de código | `name`, `description`, `url` |
@@ -47,7 +48,7 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 | `PART_OF` | System → Domain<br>Component → System<br>Group → Group<br>Domain → Domain | Pertence a | estrutura | — |
 | `OWNED_BY` | Component → Group<br>System → Group<br>Domain → Group<br>Api → Group | É de responsabilidade de | organização | — |
 | `MEMBER_OF` | Person → Group | Pessoa é membro do grupo | organização | `role`, `lead` |
-| `AT_LEVEL` | Group → OrgLevel | Grupo está no nível da estrutura organizacional | organização | — |
+| `AT_LEVEL` | Group → OrgLevel<br>Domain → DomainLevel | Grupo está no nível da estrutura organizacional; domínio está no nível da árvore de domínios | organização | — |
 | `HOSTED_IN` | Component → Repository | Código do componente está no repositório | estrutura | — |
 | `PROVIDES` | Component → Api | Componente oferece a API | lógica | — |
 | `HAS_ENDPOINT` | Api → Endpoint | API tem a operação | estrutura | — |
@@ -121,7 +122,7 @@ Os pares são validados pelo tipo do nó, e não pelo `kind`: `ROUTES` exige um 
 **Fixo**, porque as consultas, o console e o SDK dependem dele:
 
 - os tipos de nó, os tipos de relação e os pares válidos;
-- as propriedades de cada tipo: uma propriedade fora da tabela recusa o retrato inteiro. Os valores são texto, booleano, lista de textos ou, em `OrgLevel.order`, número;
+- as propriedades de cada tipo: uma propriedade fora da tabela recusa o retrato inteiro. Os valores são texto, booleano, lista de textos ou, em `OrgLevel.order` e `DomainLevel.order`, número;
 - os valores das propriedades com lista fechada (tabela [Valores fixos](#valores-fixos)): `Component.kind`, `Environment.kind` e os demais;
 - o formato da chave e o prefixo de cada tipo;
 - os formatos dos artefatos de build lidos pelo `graph-publish` (manifesto, clientes HTTP, acesso a dados), especificados em [panorama-graph-adapters/schemas/](https://github.com/panorama-graph/panorama-graph-adapters/tree/main/schemas).
@@ -131,6 +132,7 @@ Os pares são validados pelo tipo do nó, e não pelo `kind`: `ROUTES` exige um 
 - **os identificadores:** os nomes dos ambientes (`env:dev`, `env:hml`, `env:prod`, quantos houver), dos domínios, sistemas, times, pessoas, componentes, tecnologias e bibliotecas. O ambiente tem nome livre e um estágio fixo (`kind`), que dá a ordem até a produção. O nome do componente é único na organização: dois times com um `notification-service` cada precisam de nomes diferentes (`pagamentos-notification-service`);
 - **as fontes:** o nome da `source` (minúsculas, dígitos e hífen) e as chaves e valores do `scope`;
 - **a organização em grupos:** `Group PART_OF Group` aninha quantos níveis houver, e os níveis (`OrgLevel`) têm o nome que a organização usa (veja [Estrutura organizacional](#estrutura-organizacional));
+- **a árvore de domínios:** `Domain PART_OF Domain` aninha os domínios, e os níveis (`DomainLevel`) têm o nome que a organização usa (veja [Níveis de domínio](#níveis-de-domínio));
 - **os textos:** `name` e `description` de qualquer nó, `role` em `MEMBER_OF`.
 
 ### Receitas de chave
@@ -152,6 +154,7 @@ Fontes diferentes só falam do mesmo nó se usarem a mesma chave. O [SDK](../sdk
 | `Environment` | `env:<ambiente>`, o mesmo nome do primeiro segmento da chave do recurso | `env:dev` |
 | `Domain`, `System`, `Group` | o identificador curto na fonte | `domain:catalog`, `system:catalog/products`, `group:catalog-team` |
 | `OrgLevel` | o nome do nível na organização | `level:tribo`, `level:time` |
+| `DomainLevel` | o nome do nível na organização | `domain-level:grupo`, `domain-level:negocio` |
 | `Person` | o login no diretório | `person:maria.silva` |
 
 ### Estrutura organizacional
@@ -182,6 +185,22 @@ relations:
 
 A posição na árvore não precisa seguir a ordem dos níveis: um time pode ficar direto sob a diretoria. O nível vem da mesma fonte que os grupos (o diretório), e a hierarquia é a do `PART_OF`, nunca a do `order`.
 
+### Níveis de domínio
+
+Os domínios seguem a mesma ideia: aninham-se com `Domain PART_OF Domain`, e cada um diz o seu nível com `AT_LEVEL` para um `DomainLevel`, com o nome que a organização usa (grupo de domínio, domínio de negócio, domínio de serviço) e o `order` (1 é o topo). O console mostra um filtro por nível, com esse nome, na visão geral. O nível vem da mesma fonte que os domínios (o catálogo), e a hierarquia é a do `PART_OF`: um domínio de negócio pode ficar direto no topo, sem grupo acima. Domínio sem nível afirmado aparece no console como "Domínio" no topo e "Subdomínio" abaixo.
+
+```yaml
+nodes:
+  - { key: domain-level:grupo, name: Grupo de domínio, order: 1, evidence: domain-levels/grupo }
+  - { key: domain-level:negocio, name: Domínio de negócio, order: 2, evidence: domain-levels/negocio }
+  - { key: domain:varejo, name: Varejo, evidence: domains/varejo }
+  - { key: domain:varejo/pagamentos, name: Pagamentos, evidence: domains/varejo-pagamentos }
+relations:
+  - { type: AT_LEVEL, from: domain:varejo, to: domain-level:grupo, evidence: domains/varejo }
+  - { type: AT_LEVEL, from: domain:varejo/pagamentos, to: domain-level:negocio, evidence: domains/varejo-pagamentos }
+  - { type: PART_OF, from: domain:varejo/pagamentos, to: domain:varejo, evidence: domains/varejo-pagamentos }
+```
+
 ### Versões de APIs e tópicos
 
 Uma API ou um tópico com duas versões que convivem (a v1 ainda servida enquanto os consumidores migram para a v2) são dois nós, cada um com `version` (`v1`, `v2`): quem consome uma versão é quem aponta para o nó dela. A versão é só a maior, no formato `v<N>`; a interface sem versão não tem `version`, e a chave é a de sempre. A release do componente (1.4.0, 2.0.0) não é versão da interface: é a versão implantada (`DEPLOYED_IN`).
@@ -202,8 +221,8 @@ Uma chave diferente para a mesma coisa vira um nó duplicado. Ele se resolve com
 
 | Assunto | Nós e relações | Quem publica |
 |---|---|---|
-| Organização | `Group`, `OrgLevel`, `Person`, `PART_OF` entre grupos, `AT_LEVEL`, `MEMBER_OF` | O diretório da empresa. Sem adaptador do produto: um adaptador próprio (o `example-seed` é o modelo) ou o `graph-seed` |
-| Catálogo | `Domain`, `System`, `PART_OF`, `OWNED_BY`, os componentes de infraestrutura (`kind: infra`) | O catálogo de serviços. Sem adaptador: `graph-seed` |
+| Organização | `Group`, `OrgLevel`, `Person`, `PART_OF` entre grupos, `AT_LEVEL` entre grupo e nível, `MEMBER_OF` | O diretório da empresa. Sem adaptador do produto: um adaptador próprio (o `example-seed` é o modelo) ou o `graph-seed` |
+| Catálogo | `Domain`, `DomainLevel`, `System`, `PART_OF`, `AT_LEVEL` entre domínio e nível, `OWNED_BY`, os componentes de infraestrutura (`kind: infra`) | O catálogo de serviços. Sem adaptador: `graph-seed` |
 | Build de cada componente | `Component`, `Repository`, `HOSTED_IN`, `BUILT_WITH`, `DEPENDS_ON`, `Api`, `Endpoint`, `PROVIDES`, `HAS_ENDPOINT`, `CONSUMES`, `CALLS`, `Topic`, `PUBLISHES`, `SUBSCRIBES`, `Contract`, `SPECIFIED_BY`, `Dataset`, `OWNS_DATA`, `READS`, `WRITES` | `graph-publish`, no CI de cada componente, a partir dos artefatos do build |
 | O que roda em cada ambiente | `Environment`, `DEPLOYED_IN` | `graph-deployments`, que lê o cluster Kubernetes |
 | Infraestrutura | `Environment`, `Resource`, `IN_ENVIRONMENT`, `RUNS`, `INSTANCE_OF`, `ROUTES`, `REACHES_VIA` | Os manifestos do cluster. Sem adaptador do produto: um adaptador próprio (o `example-seed` é o modelo) ou o `graph-seed` |
@@ -221,7 +240,7 @@ O modelo é fechado: um adaptador nunca cria um tipo de nó, de relação ou de 
 | Função serverless, worker, consumidor de fila | `Component` (`kind: service` ou `job`) |
 | Site, SPA, micro-frontend | `Component` (`kind: web`) |
 | Aplicativo | `Component` (`kind: mobile`) |
-| Subdomínio, grupo de domínios, domínio de negócio | `Domain` com `PART_OF` para o domínio de que faz parte. O nome de cada nível (Domínio, Domínio de negócio) não é fato do grafo: é a configuração `DOMAIN_LEVELS` da instância, pela posição na árvore |
+| Subdomínio, grupo de domínios, domínio de negócio | `Domain` com `PART_OF` para o domínio de que faz parte, no `DomainLevel` com esse nome (`AT_LEVEL`) |
 | Criticidade, importância do componente | `criticality` do `Component`, declarada por uma fonte só (o catálogo) |
 | Projeto de testes, repositório de documentação | Fora do modelo: `Component` é o que se implanta. O repositório de um componente é o `Repository` dele |
 | API gateway, service mesh, load balancer | `Resource` (`kind: gateway` ou `ingress`), com `ROUTES` |
@@ -258,7 +277,7 @@ O vocabulário segue o [modelo de entidades do Backstage](https://backstage.io/d
 | 10 | `DEPLOYED_IN` e o retrato congelado por commit (`revision`) |
 | 11 | `version` em `Api` e `Topic` (um nó por versão da interface), `VERSION_OF` e `via` em `DEPENDS_ON` |
 | 12 | `OrgLevel` e `AT_LEVEL` (os níveis da estrutura organizacional como nós), propriedade numérica (`order`) e `Group` sem `kind` |
-| 13 | `kind: web` em `Component`, no lugar de `frontend`, e `kind: mobile`; `criticality` em `Component`; `Domain PART_OF Domain` (subdomínios) |
+| 13 | `kind: web` em `Component`, no lugar de `frontend`, e `kind: mobile`; `criticality` em `Component`; `Domain PART_OF Domain` (subdomínios); `DomainLevel` e `Domain AT_LEVEL DomainLevel` (os níveis de domínio como nós) |
 
 Na versão 13, `frontend` fica obsoleto. A API converte para `web` o que já estava gravado, na subida, e continua aceitando `frontend` na carga e nos argumentos das consultas, sempre gravando e devolvendo `web`. Na carga, ele deixa de ser aceito na versão 14. Quem usa o SDK precisa da versão dele no modelo 13, porque `assertModel()` recusa uma API em outra versão.
 

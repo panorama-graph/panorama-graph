@@ -51,6 +51,11 @@ describe("modelo", () => {
     expect(isValidPair("AT_LEVEL", "Group", "OrgLevel")).toBe(true);
     expect(isValidPair("AT_LEVEL", "Person", "OrgLevel")).toBe(false);
     expect(checkKey("level:tribo")).toEqual({ ok: true, type: "OrgLevel" });
+    expect(validateProps(nodeProps("DomainLevel"), { name: "Domínio de negócio", order: 2 }, "n")).toEqual([]);
+    expect(isValidPair("AT_LEVEL", "Domain", "DomainLevel")).toBe(true);
+    expect(isValidPair("AT_LEVEL", "Domain", "OrgLevel")).toBe(false);
+    expect(isValidPair("AT_LEVEL", "Group", "DomainLevel")).toBe(false);
+    expect(checkKey("domain-level:negocio")).toEqual({ ok: true, type: "DomainLevel" });
   });
 
   test("escopo canônico independe da ordem", () => {

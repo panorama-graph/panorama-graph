@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BLOCK, curvedPath, filterMap, itemCaption, levelOptions, linkHint, linkLabel, mapLayout, mapSelection, parseDirection, pathOf } from "../src/lib/domainMap";
+import { BLOCK, curvedPath, filterMap, domainFilters, filterOptions, itemCaption, levelLabel, linkHint, linkLabel, mapLayout, mapSelection, parseDirection, pathOf } from "../src/lib/domainMap";
 import { overviewGraph } from "../src/lib/graphLayout";
 import type { DomainMap, Overview, OverviewComponent } from "../src/lib/types";
 
@@ -9,27 +9,30 @@ const C = "domain:grupo/cartoes";
 const O = "domain:outro";
 const F = "domain:outro/fiscal";
 
+const LG = "domain-level:grupo";
+const LN = "domain-level:negocio";
+
 const link = (from: string, to: string, api: number, events: number) => ({ from, to, dependencies: api + events, api, events, pairs: [] });
 
-/** O recorte em pagamentos: a1 e a2 dentro; cartões e outro fora. */
+/** O recorte em pagamentos: a1 e a2 dentro; cartões e outro fora. Fiscal não tem nível afirmado. */
 const map: DomainMap = {
   levels: [
-    { level: 1, name: "Grupo de domínio" },
-    { level: 2, name: "Domínio de negócio" },
+    { key: LG, name: "Grupo de domínio", order: 1 },
+    { key: LN, name: "Domínio de negócio", order: 2 },
   ],
   domains: [
-    { key: G, name: "Grupo", level: 1, components: 4 },
-    { key: P, name: "Pagamentos", parent: G, level: 2, components: 2 },
-    { key: C, name: "Cartões", parent: G, level: 2, components: 1 },
-    { key: O, name: "Outro", level: 1, components: 1 },
-    { key: F, name: "Fiscal", parent: O, level: 2, components: 1 },
+    { key: G, name: "Grupo", level: LG, depth: 1, components: 4 },
+    { key: P, name: "Pagamentos", parent: G, level: LN, depth: 2, components: 2 },
+    { key: C, name: "Cartões", parent: G, level: LN, depth: 2, components: 1 },
+    { key: O, name: "Outro", level: LG, depth: 1, components: 1 },
+    { key: F, name: "Fiscal", parent: O, depth: 2, components: 1 },
   ],
-  focus: { key: P, name: "Pagamentos", level: 2, path: [G, P] },
+  focus: { key: P, name: "Pagamentos", level: LN, depth: 2, path: [G, P] },
   items: [
     { key: "component:a1", type: "Component", name: "a1", kind: "service", outside: false, components: 1 },
     { key: "component:a2", type: "Component", name: "a2", kind: "job", outside: false, components: 1 },
-    { key: C, type: "Domain", name: "Cartões", level: 2, outside: true, components: 1 },
-    { key: O, type: "Domain", name: "Outro", level: 1, outside: true, components: 1 },
+    { key: C, type: "Domain", name: "Cartões", level: LN, depth: 2, outside: true, components: 1 },
+    { key: O, type: "Domain", name: "Outro", level: LG, depth: 1, outside: true, components: 1 },
   ],
   links: [link("component:a1", "component:a2", 1, 0), link("component:a1", C, 1, 0), link(O, "component:a1", 0, 1)],
 };
@@ -48,11 +51,32 @@ describe("mapa de domínios", () => {
     expect(parseDirection("qualquer")).toBe("");
   });
 
-  test("filtros por nível: o caminho até o domínio e as opções de baixo restritas ao de cima", () => {
+  test("filtros por nível: os níveis do grafo, em ordem, e o domínio sem nível pela posição", () => {
+    const filters = domainFilters(map);
+    expect(filters.map((f) => f.label)).toEqual(["Grupo de domínio", "Domínio de negócio", "Subdomínio"]);
+    const [grupo, negocio, sub] = filters;
     expect(pathOf(map.domains, P)).toEqual([G, P]);
-    expect(levelOptions(map.domains, 1, []).map((d) => d.key)).toEqual([G, O]);
-    expect(levelOptions(map.domains, 2, []).map((d) => d.key)).toEqual([C, F, P]);
-    expect(levelOptions(map.domains, 2, [O]).map((d) => d.key)).toEqual([F]);
+    const keys = (f: typeof grupo, path: string[]) => filterOptions(map.domains, f, path, filters).map((d) => d.key);
+    expect(keys(grupo, [])).toEqual([G, O]);
+    expect(keys(negocio, [])).toEqual([C, P]);
+    expect(keys(negocio, [G])).toEqual([C, P]);
+    expect(keys(negocio, [O])).toEqual([]);
+    expect(keys(sub, [O])).toEqual([F]);
+    expect(levelLabel(map.levels, map.domains[4])).toBe("Subdomínio");
+  });
+
+  test("sem nível nenhum no grafo: Domínio no topo e Subdomínio abaixo", () => {
+    const domains = map.domains.map(({ level: _, ...d }) => d);
+    const filters = domainFilters({ levels: [], domains });
+    expect(filters.map((f) => f.label)).toEqual(["Domínio", "Subdomínio"]);
+    expect(filterOptions(domains, filters[1], [G], filters).map((d) => d.key)).toEqual([C, P]);
+  });
+
+  test("níveis na mesma posição: o que tem mais domínios primeiro; a hierarquia não depende do order", () => {
+    // Um domínio de negócio direto no topo, sem grupo acima.
+    const domains = [...map.domains, { key: "domain:solto", name: "Solto", level: LN, depth: 1, components: 0 }];
+    const filters = domainFilters({ levels: map.levels, domains });
+    expect(filterOptions(domains, filters[1], [], filters).map((d) => d.key)).toEqual([C, P, "domain:solto"]);
   });
 
   test("legendas: o nome do nível e a contagem; a seta com API e evento", () => {

@@ -22,6 +22,24 @@ export const NODE_TYPES = {
       }
     }
   },
+  "DomainLevel": {
+    "prefix": "domain-level",
+    "description": "Nível da árvore de domínios, no vocabulário da organização (grupo de domínio, domínio de negócio). Cada domínio diz o seu nível por AT_LEVEL",
+    "props": {
+      "name": {
+        "type": "string",
+        "description": "Nome legível"
+      },
+      "description": {
+        "type": "string",
+        "description": "Descrição curta"
+      },
+      "order": {
+        "type": "number",
+        "description": "Posição de cima para baixo na árvore (1 é o topo)"
+      }
+    }
+  },
   "System": {
     "prefix": "system",
     "description": "Conjunto de componentes que entregam uma capacidade",
@@ -445,12 +463,16 @@ export const RELATION_TYPES = {
     "identityProps": []
   },
   "AT_LEVEL": {
-    "description": "Grupo está no nível da estrutura organizacional",
+    "description": "Grupo está no nível da estrutura organizacional; domínio está no nível da árvore de domínios",
     "nature": "organização",
     "pairs": [
       {
         "from": "Group",
         "to": "OrgLevel"
+      },
+      {
+        "from": "Domain",
+        "to": "DomainLevel"
       }
     ],
     "props": {},

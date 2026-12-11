@@ -18,8 +18,6 @@ const schema = z
     NEO4J_DATABASE: z.string().min(1).default("neo4j"),
     /** Origens liberadas para as consultas REST no navegador, separadas por vírgula. */
     CORS_ORIGINS: list,
-    /** O nome de cada nível de domínio, de cima para baixo, separados por vírgula (ex.: Domínio,Domínio de Negócio). */
-    DOMAIN_LEVELS: list,
     /** Dias que o retrato congelado de um commit fica depois de sair de todos os ambientes. */
     FROZEN_RETENTION_DAYS: z.coerce.number().positive().default(30),
     /** Dias que uma implantação que saiu do ambiente fica como histórico (fora de produção). */
