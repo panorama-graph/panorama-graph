@@ -123,7 +123,7 @@ Cada operação responde a um tipo de pergunta, já aplicando vigência, ambient
 
 | Para responder | Operações |
 |---|---|
-| Visão geral e busca | `architecture_overview`, `nodes_find`, `node_get` |
+| Visão geral e busca | `domain_map`, `architecture_overview`, `nodes_find`, `node_get` |
 | Times e pessoas | `org_structure`, `people_list` |
 | Componentes | `components_list`, `component_get`, `component_dependencies`, `component_compare`, `component_libraries` |
 | Quem usa o quê | `api_consumers`, `contract_get`, `topic_get`, `dataset_get`, `library_usage`, `route_get` |

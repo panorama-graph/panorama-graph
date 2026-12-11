@@ -195,7 +195,7 @@ Uma linguagem diferente de TypeScript também serve: o contrato é o `POST /v1/i
 | Cada adaptador antes do primeiro envio | `--dry-run` (no plugin, `-PpanoramaGraph.dryRun`): monta os retratos, mostra o resumo e não grava |
 | A carga é estável | Envie duas vezes seguidas: a segunda só tem `unchanged` |
 | De onde vem cada fato, e o que nenhuma fonte cobre | Página **Fontes** do console, ou a consulta `sources_status` |
-| As convenções fecharam | Na ficha de um componente do piloto, o dono, o sistema, os consumidores (pelo Pact e pelos clientes HTTP), os bancos e o ambiente aparecem, cada um com o selo da sua fonte |
+| As convenções fecharam | Na ficha de um componente do piloto, o dono, o sistema, os consumidores (pelo Pact e pelos clientes HTTP), os bancos e o ambiente aparecem, cada um com a sua fonte em "Ver fontes" |
 | O consumidor encontrou o provedor | `api_consumers` do provedor lista o consumidor. Se não listar, os dois usam nomes de serviço diferentes |
 
 ## Problemas comuns

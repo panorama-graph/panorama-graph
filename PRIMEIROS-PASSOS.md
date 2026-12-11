@@ -48,11 +48,11 @@ O exemplo nunca sobrescreve dados mais novos. As afirmações dele têm uma data
 
 Abra <http://localhost:5180>.
 
-- **Visão geral:** os componentes, quem chama quem e os recursos de cada um. Filtre por domínio, time ou ambiente.
+- **Visão geral:** os domínios e quantas dependências há entre eles; clique num domínio para ver o que está dentro, e em Componentes, quem chama quem e os recursos de cada um. Filtre por domínio (um filtro por nível) e, em "Mais filtros", por time ou ambiente.
 - **Ficha de um componente:** busque `product-catalog-api`. A ficha mostra o dono, o sistema, a stack, os endpoints, os consumidores, as coleções e os bancos.
 - **Fontes:** de onde vêm os fatos (as cargas do exemplo aparecem como `directory`, `service-catalog`, `k8s-infra`, `build-manifest`, `pact`...) e o que nenhuma fonte cobre.
 
-Em toda relação, o selo de fontes abre as afirmações: fonte, evidência, estado e data.
+Em toda relação, o botão "Ver fontes" abre as afirmações: fonte, evidência, estado e data.
 
 ## 4. Consultar pelo MCP
 
@@ -169,7 +169,7 @@ docker compose run --rm carga             # envia; a API valida cada retrato con
 - **Cada envio substitui o retrato anterior da mesma fonte e escopo.** Apagar uma linha do arquivo e enviar de novo deixa o fato `stale` (fora das consultas, mas no histórico). Um retrato mais antigo que o último do escopo é recusado (`outdated`).
 - **Use as mesmas chaves que os adaptadores.** O componente é `component:<nome de serviço>` e a API é `api:<serviço>/http`, para que os builds publicados (pelo receptor ou pelo `graph-publish`) caiam nos mesmos nós. As receitas estão no [MODELO.md](api/MODELO.md#receitas-de-chave).
 
-Abra o console e busque `product-api`: a ficha mostra o dono, o consumidor e o banco, e o selo de fontes mostra as três fontes. Quando um adaptador passar a cobrir um assunto, o retrato correspondente sai do YAML (com as listas vazias, enviado uma última vez) e os fatos manuais viram `stale`.
+Abra o console e busque `product-api`: a ficha mostra o dono, o consumidor e o banco, e o botão "Ver fontes" mostra as três fontes. Quando um adaptador passar a cobrir um assunto, o retrato correspondente sai do YAML (com as listas vazias, enviado uma última vez) e os fatos manuais viram `stale`.
 
 Sem o `graph-seed`, o mesmo retrato vai em JSON para `POST /v1/ingest`: o [ADAPTADOR.md](api/ADAPTADOR.md) mostra o formato e um exemplo de carga para cada relação.
 

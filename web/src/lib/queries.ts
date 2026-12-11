@@ -9,6 +9,7 @@ import { runQuery } from "./api";
  */
 const TOOL_OPTS: Partial<Record<QueryName, { stale: boolean; detail: boolean }>> = {
   architecture_overview: { stale: true, detail: true },
+  domain_map: { stale: true, detail: false },
   component_get: { stale: true, detail: true },
   components_list: { stale: true, detail: true },
   api_consumers: { stale: true, detail: true },

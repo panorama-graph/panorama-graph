@@ -1179,6 +1179,249 @@
         "additionalProperties": false,
         "description": "Relação de um tópico; juntando as versões, diz de qual versão é"
       },
+      "DomainMapArgs": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Domínio do recorte: chave, apelido, nome ou último segmento da chave"
+          },
+          "team": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Grupo dono: chave, apelido, nome ou último segmento da chave"
+          },
+          "environment": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave"
+          },
+          "includeStale": {
+            "type": "boolean",
+            "description": "Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DomainMapResult": {
+        "type": "object",
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "level",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "parent": {
+                  "type": "string",
+                  "description": "O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro"
+                },
+                "level": {
+                  "type": "number"
+                },
+                "components": {
+                  "type": "number",
+                  "description": "Componentes nele e nos domínios abaixo (só os do time, com `team`)"
+                }
+              },
+              "required": [
+                "key",
+                "level",
+                "components"
+              ],
+              "additionalProperties": false
+            },
+            "description": "A árvore inteira de domínios, para os filtros por nível"
+          },
+          "focus": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "level": {
+                "type": "number"
+              },
+              "path": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Do topo até o recorte"
+              }
+            },
+            "required": [
+              "key",
+              "level",
+              "path"
+            ],
+            "additionalProperties": false,
+            "description": "O domínio do recorte, quando `domain` foi pedido"
+          },
+          "team": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "description": "O ambiente do recorte, quando `environment` foi pedido: os componentes implantados nele aparecem na versão implantada"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "Chave do domínio ou do componente; unassigned:none (sem domínio) ou unassigned:many (em domínios sem ancestral comum)"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Domain",
+                    "Component",
+                    "Unassigned"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Só em componentes"
+                },
+                "level": {
+                  "type": "number",
+                  "description": "Só em domínios"
+                },
+                "outside": {
+                  "type": "boolean",
+                  "description": "Fora do recorte: aparece por ter ligação com o que está dentro"
+                },
+                "components": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "key",
+                "type",
+                "outside",
+                "components"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Os blocos do mapa: dentro do recorte (ou os domínios do topo, sem recorte) e, de fora, só os que têm ligação"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "description": "Bloco que depende"
+                },
+                "to": {
+                  "type": "string",
+                  "description": "Bloco de que ele depende"
+                },
+                "dependencies": {
+                  "type": "number",
+                  "description": "Pares de componentes com dependência (por API, endpoint ou evento)"
+                },
+                "api": {
+                  "type": "number",
+                  "description": "Pares em que a dependência é por API ou endpoint"
+                },
+                "events": {
+                  "type": "number",
+                  "description": "Pares em que a dependência é por evento (assina o que o outro publica)"
+                },
+                "pairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "type": "string"
+                      },
+                      "via": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "CONSUMES",
+                            "CALLS",
+                            "SUBSCRIBES"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to",
+                      "via"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Os pares, até 50; as afirmações estão em component_dependencies"
+                },
+                "pairsTruncated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "from",
+                "to",
+                "dependencies",
+                "api",
+                "events",
+                "pairs"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Dependências entre componentes, contadas entre blocos"
+          }
+        },
+        "required": [
+          "levels",
+          "domains",
+          "items",
+          "links"
+        ],
+        "additionalProperties": false
+      },
       "ArchitectureOverviewArgs": {
         "type": "object",
         "properties": {
@@ -1617,6 +1860,48 @@
               ],
               "additionalProperties": false
             }
+          },
+          "outside": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "domains": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Os domínios do componente, pelo sistema"
+                }
+              },
+              "required": [
+                "key",
+                "domains"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Num recorte por domínio ou time: os componentes de fora que estão do outro lado de uma dependência"
           },
           "dependencies": {
             "type": "array",
@@ -8673,13 +8958,63 @@
         }
       }
     },
+    "/v1/queries/domain_map": {
+      "post": {
+        "summary": "Mesma consulta da ferramenta MCP domain_map",
+        "tags": [
+          "consulta"
+        ],
+        "description": "Mapa de domínios: a árvore de domínios (PART_OF entre domínios), com o nome de cada nível na organização, e as dependências entre componentes (por API, endpoint ou evento) contadas entre blocos. Sem `domain`, os blocos são os domínios do topo; com `domain`, o que está dentro dele (subdomínios e os componentes ligados direto a ele) e, de fora, só os blocos com ligação (o domínio mais alto que não contém o recorte). O componente fica no domínio do seu sistema; em mais de um, no ancestral comum, ou no bloco unassigned:many; sem domínio, no unassigned:none. `team` conta só os componentes do time e as ligações em que um dos lados é dele. Cada ligação traz até 50 pares de componentes; as afirmações de cada par estão em component_dependencies ou architecture_overview. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainMapArgs"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainMapResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/queries/architecture_overview": {
       "post": {
         "summary": "Mesma consulta da ferramenta MCP architecture_overview",
         "tags": [
           "consulta"
         ],
-        "description": "Retrato da arquitetura numa chamada: componentes (criticidade, dono, sistema e o domínio dele, stack, APIs com contagem de endpoints e contratos, recursos com o tipo, o ambiente, a instância em que estão (banco → servidor, com o ambiente dela) e o componente de infraestrutura de que a instância é implantação, datasets que mapeia, lê e escreve, contagem de bibliotecas), dependências entre componentes (por API, endpoint, com o método e o caminho, ou tópico), tópicos com quem publica, quem assina e o broker em que estão (com o componente de infraestrutura dele), contagem de nós por tipo (e dos stale ocultos), fontes carregadas e `gaps`: o que nenhuma fonte cobre ainda. Bibliotecas vêm só como contagem, exceto as que um componente do grafo gera (um framework ou biblioteca interna com repositório): `libraryLinks` liga quem as usa diretamente a esse componente, com o pacote e a versão. Três recortes: nenhum (a organização inteira); `domain` (com os subdomínios) ou `team` (os componentes do recorte e as dependências que entram ou saem dele); `component` (a vizinhança técnica: o componente, de quem ele depende e quem depende dele até `depth` níveis, com o `level` de cada um e as dependências entre todos da vizinhança). Com `environment`, só os recursos daquele ambiente (o do recurso ou o da instância em que ele está), em qualquer recorte, e os componentes na versão implantada nele. Vêm até 500 componentes; com `truncated`, há mais: use `domain` ou `team`. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Retrato da arquitetura numa chamada: componentes (criticidade, dono, sistema e o domínio dele, stack, APIs com contagem de endpoints e contratos, recursos com o tipo, o ambiente, a instância em que estão (banco → servidor, com o ambiente dela) e o componente de infraestrutura de que a instância é implantação, datasets que mapeia, lê e escreve, contagem de bibliotecas), dependências entre componentes (por API, endpoint, com o método e o caminho, ou tópico), tópicos com quem publica, quem assina e o broker em que estão (com o componente de infraestrutura dele), contagem de nós por tipo (e dos stale ocultos), fontes carregadas e `gaps`: o que nenhuma fonte cobre ainda. Bibliotecas vêm só como contagem, exceto as que um componente do grafo gera (um framework ou biblioteca interna com repositório): `libraryLinks` liga quem as usa diretamente a esse componente, com o pacote e a versão. Três recortes: nenhum (a organização inteira); `domain` (com os subdomínios) ou `team` (os componentes do recorte e as dependências que entram ou saem dele); `component` (a vizinhança técnica: o componente, de quem ele depende e quem depende dele até `depth` níveis, com o `level` de cada um e as dependências entre todos da vizinhança). Num recorte por domínio ou time, `outside` traz os componentes do outro lado de uma dependência, com o domínio de cada um. Com `environment`, só os recursos daquele ambiente (o do recurso ou o da instância em que ele está), em qualquer recorte, e os componentes na versão implantada nele. Vêm até 500 componentes; com `truncated`, há mais: use `domain` ou `team`. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {

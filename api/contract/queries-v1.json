@@ -341,6 +341,32 @@
       }
     },
     {
+      "name": "domain_map",
+      "since": 1,
+      "stability": "stable",
+      "args": {
+        "domain": {
+          "type": "string",
+          "required": false
+        },
+        "environment": {
+          "type": "string",
+          "required": false
+        },
+        "includeStale": {
+          "type": "boolean",
+          "required": false
+        },
+        "team": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "output": {
+        "$ref": "#/definitions/DomainMapResult"
+      }
+    },
+    {
       "name": "fact_divergences",
       "since": 1,
       "stability": "stable",
@@ -1822,6 +1848,224 @@
       "additionalProperties": false,
       "description": "Relação de um tópico; juntando as versões, diz de qual versão é"
     },
+    "DomainMapResult": {
+      "type": "object",
+      "properties": {
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "description": "O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura"
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "string",
+                "description": "O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro"
+              },
+              "level": {
+                "type": "number"
+              },
+              "components": {
+                "type": "number",
+                "description": "Componentes nele e nos domínios abaixo (só os do time, com `team`)"
+              }
+            },
+            "required": [
+              "key",
+              "level",
+              "components"
+            ],
+            "additionalProperties": false
+          },
+          "description": "A árvore inteira de domínios, para os filtros por nível"
+        },
+        "focus": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "level": {
+              "type": "number"
+            },
+            "path": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Do topo até o recorte"
+            }
+          },
+          "required": [
+            "key",
+            "level",
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "O domínio do recorte, quando `domain` foi pedido"
+        },
+        "team": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string",
+          "description": "O ambiente do recorte, quando `environment` foi pedido: os componentes implantados nele aparecem na versão implantada"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Chave do domínio ou do componente; unassigned:none (sem domínio) ou unassigned:many (em domínios sem ancestral comum)"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Domain",
+                  "Component",
+                  "Unassigned"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "description": "Só em componentes"
+              },
+              "level": {
+                "type": "number",
+                "description": "Só em domínios"
+              },
+              "outside": {
+                "type": "boolean",
+                "description": "Fora do recorte: aparece por ter ligação com o que está dentro"
+              },
+              "components": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "key",
+              "type",
+              "outside",
+              "components"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Os blocos do mapa: dentro do recorte (ou os domínios do topo, sem recorte) e, de fora, só os que têm ligação"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "Bloco que depende"
+              },
+              "to": {
+                "type": "string",
+                "description": "Bloco de que ele depende"
+              },
+              "dependencies": {
+                "type": "number",
+                "description": "Pares de componentes com dependência (por API, endpoint ou evento)"
+              },
+              "api": {
+                "type": "number",
+                "description": "Pares em que a dependência é por API ou endpoint"
+              },
+              "events": {
+                "type": "number",
+                "description": "Pares em que a dependência é por evento (assina o que o outro publica)"
+              },
+              "pairs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "via": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CONSUMES",
+                          "CALLS",
+                          "SUBSCRIBES"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "via"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Os pares, até 50; as afirmações estão em component_dependencies"
+              },
+              "pairsTruncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "dependencies",
+              "api",
+              "events",
+              "pairs"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Dependências entre componentes, contadas entre blocos"
+        }
+      },
+      "required": [
+        "levels",
+        "domains",
+        "items",
+        "links"
+      ],
+      "additionalProperties": false
+    },
     "ArchitectureOverviewResult": {
       "type": "object",
       "properties": {
@@ -2216,6 +2460,48 @@
             ],
             "additionalProperties": false
           }
+        },
+        "outside": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "domains": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Os domínios do componente, pelo sistema"
+              }
+            },
+            "required": [
+              "key",
+              "domains"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Num recorte por domínio ou time: os componentes de fora que estão do outro lado de uma dependência"
         },
         "dependencies": {
           "type": "array",

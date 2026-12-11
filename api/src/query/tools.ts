@@ -91,6 +91,26 @@ export async function runQueryTool(tool: QueryTool, args: Record<string, unknown
 export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
   return [
     {
+      name: "domain_map",
+      description:
+        "Mapa de domínios: a árvore de domínios (PART_OF entre domínios), com o nome de cada nível na organização, e as dependências " +
+        "entre componentes (por API, endpoint ou evento) contadas entre blocos. Sem `domain`, os blocos são os domínios do topo; com " +
+        "`domain`, o que está dentro dele (subdomínios e os componentes ligados direto a ele) e, de fora, só os blocos com ligação " +
+        "(o domínio mais alto que não contém o recorte). O componente fica no domínio do seu sistema; em mais de um, no ancestral " +
+        "comum, ou no bloco unassigned:many; sem domínio, no unassigned:none. `team` conta só os componentes do time e as " +
+        "ligações em que um dos lados é dele. Cada ligação traz até 50 pares de componentes; as afirmações de cada par estão " +
+        `em component_dependencies ou architecture_overview. ${ENVIRONMENT_NOTE}`,
+      inputSchema: {
+        domain: ref("Domínio do recorte").optional(),
+        team: ref("Grupo dono").optional(),
+        environment,
+        includeStale,
+      },
+      output: R.domainMapResult,
+      defaultDetail: "full",
+      execute: (args) => queries.domainMap(args),
+    },
+    {
       name: "architecture_overview",
       description:
         "Retrato da arquitetura numa chamada: componentes (criticidade, dono, sistema e o domínio dele, stack, APIs com contagem de endpoints e " +
@@ -100,7 +120,7 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
         "ou biblioteca interna com repositório): `libraryLinks` liga quem as usa diretamente a esse componente, com o pacote e a versão. Três recortes: nenhum (a " +
         "organização inteira); `domain` (com os subdomínios) ou `team` (os componentes do recorte e as dependências que entram ou saem " +
         "dele); `component` (a vizinhança técnica: o componente, de quem ele depende e quem depende dele até `depth` " +
-        `níveis, com o \`level\` de cada um e as dependências entre todos da vizinhança). Com \`environment\`, só os ` +
+        `níveis, com o \`level\` de cada um e as dependências entre todos da vizinhança). Num recorte por domínio ou time, \`outside\` traz os componentes do outro lado de uma dependência, com o domínio de cada um. Com \`environment\`, só os ` +
         `recursos daquele ambiente (o do recurso ou o da instância em que ele está), em qualquer recorte, e os componentes ` +
         `na versão implantada nele. Vêm até 500 componentes; com \`truncated\`, há mais: use \`domain\` ou \`team\`. ${ENVIRONMENT_NOTE} ${PROVENANCE_NOTE}`,
       inputSchema: {

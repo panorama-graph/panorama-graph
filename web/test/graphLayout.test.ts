@@ -108,3 +108,15 @@ describe("componente no recorte de um ambiente", () => {
     expect(toGraphNode({ key: A, type: "Component", kind: "service" })).not.toHaveProperty("caption");
   });
 });
+
+describe("caixas sem ligação", () => {
+  test("vão numa grade abaixo das ligadas, e não numa coluna só", () => {
+    const nodes = ["a", "b", ...Array.from({ length: 12 }, (_, i) => `s${i}`)].map((k) => toGraphNode({ key: `component:${k}` }));
+    const edges = fromOverview([{ from: "component:a", to: "component:b", via: [{ type: "CONSUMES", node: "api:b", facts }] }]);
+    const out = layout(nodes, edges);
+    const loose = out.nodes.filter((n) => n.key.startsWith("component:s"));
+    expect(new Set(loose.map((n) => n.x)).size).toBeGreaterThan(2);
+    const tiedBottom = Math.max(...out.nodes.filter((n) => !n.key.startsWith("component:s")).map((n) => n.y));
+    expect(Math.min(...loose.map((n) => n.y))).toBeGreaterThan(tiedBottom);
+  });
+});

@@ -172,6 +172,55 @@ const environmentField = z
   .optional()
   .describe("O ambiente do recorte, quando `environment` foi pedido: os componentes implantados nele aparecem na versão implantada");
 
+export const domainMapResult = z.object({
+  levels: z
+    .array(z.object({ level: z.number(), name: z.string() }))
+    .describe("O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura"),
+  domains: z
+    .array(
+      z.object({
+        key: z.string(),
+        name: z.string().optional(),
+        parent: z.string().optional().describe("O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro"),
+        level: z.number(),
+        components: z.number().describe("Componentes nele e nos domínios abaixo (só os do time, com `team`)"),
+      }),
+    )
+    .describe("A árvore inteira de domínios, para os filtros por nível"),
+  focus: z
+    .object({ key: z.string(), name: z.string().optional(), level: z.number(), path: z.array(z.string()).describe("Do topo até o recorte") })
+    .optional()
+    .describe("O domínio do recorte, quando `domain` foi pedido"),
+  team: z.string().optional(),
+  environment: environmentField,
+  items: z
+    .array(
+      z.object({
+        key: z.string().describe("Chave do domínio ou do componente; unassigned:none (sem domínio) ou unassigned:many (em domínios sem ancestral comum)"),
+        type: z.enum(["Domain", "Component", "Unassigned"]),
+        name: z.string().optional(),
+        kind: z.string().optional().describe("Só em componentes"),
+        level: z.number().optional().describe("Só em domínios"),
+        outside: z.boolean().describe("Fora do recorte: aparece por ter ligação com o que está dentro"),
+        components: z.number(),
+      }),
+    )
+    .describe("Os blocos do mapa: dentro do recorte (ou os domínios do topo, sem recorte) e, de fora, só os que têm ligação"),
+  links: z
+    .array(
+      z.object({
+        from: z.string().describe("Bloco que depende"),
+        to: z.string().describe("Bloco de que ele depende"),
+        dependencies: z.number().describe("Pares de componentes com dependência (por API, endpoint ou evento)"),
+        api: z.number().describe("Pares em que a dependência é por API ou endpoint"),
+        events: z.number().describe("Pares em que a dependência é por evento (assina o que o outro publica)"),
+        pairs: z.array(z.object({ from: z.string(), to: z.string(), via: z.array(dependencyVia) })).describe("Os pares, até 50; as afirmações estão em component_dependencies"),
+        pairsTruncated: z.boolean().optional(),
+      }),
+    )
+    .describe("Dependências entre componentes, contadas entre blocos"),
+});
+
 export const architectureOverviewResult = z.object({
   filters: z.object({ domain: z.string().optional(), team: z.string().optional() }).optional(),
   center: z.string().optional(),
@@ -217,6 +266,17 @@ export const architectureOverviewResult = z.object({
       libraries: z.number(),
     }),
   ),
+  outside: z
+    .array(
+      z.object({
+        key: z.string(),
+        name: z.string().optional(),
+        kind: z.string().optional(),
+        domains: z.array(z.object({ key: z.string(), name: z.string().optional() })).describe("Os domínios do componente, pelo sistema"),
+      }),
+    )
+    .optional()
+    .describe("Num recorte por domínio ou time: os componentes de fora que estão do outro lado de uma dependência"),
   dependencies: z.array(
     z.object({
       from: z.string(),

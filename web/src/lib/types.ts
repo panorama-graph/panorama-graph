@@ -13,6 +13,7 @@ import type {
   ComponentsListResult,
   ContractGetResult,
   DatasetGetResult,
+  DomainMapResult,
   FactDivergencesResult,
   LibraryUsageResult,
   LoadGetResult,
@@ -40,6 +41,11 @@ export type {
   NodeView,
   OrgNode,
 } from "@panorama-graph/sdk";
+
+/** Mapa de domínios: a árvore, os blocos do recorte e as dependências contadas entre eles. */
+export type DomainMap = DomainMapResult;
+export type DomainMapItem = DomainMap["items"][number];
+export type DomainMapLink = DomainMap["links"][number];
 
 export type Overview = ArchitectureOverviewResult;
 export type OverviewComponent = Overview["components"][number];

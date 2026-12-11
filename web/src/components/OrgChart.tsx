@@ -4,7 +4,6 @@ import ReactFlow, {
   Background,
   BaseEdge,
   Controls,
-  EdgeLabelRenderer,
   Handle,
   Position,
   ReactFlowProvider,
@@ -122,7 +121,6 @@ function GroupNode({ data }: NodeProps<CardData>) {
           <Typography variant="body2" sx={{ flex: 1, minWidth: 0, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {name}
           </Typography>
-          {!g.referenced && <FactsBadge size="dense" facts={g.facts} title={name} subtitle="Afirmações de existência" />}
         </Stack>
       </Box>
 
@@ -185,7 +183,6 @@ function GroupNode({ data }: NodeProps<CardData>) {
                   </Typography>
                 )}
               </Box>
-              <FactsBadge size="dense" facts={m.facts} title={`${person} é membro de ${name}`} />
             </Stack>
           );
         })
@@ -223,7 +220,6 @@ function GroupNode({ data }: NodeProps<CardData>) {
                           <NodeLink node={{ key: e.node.key, name: e.node.name, type: e.node.type }} />
                         </Stop>
                       </Box>
-                      <FactsBadge size="dense" facts={e.facts} title={`${name} é dono de ${displayName(e.node)}`} />
                     </Stack>
                   ))}
               </Box>
@@ -242,30 +238,16 @@ function GroupNode({ data }: NodeProps<CardData>) {
   );
 }
 
-type LinkData = { link: OrgLink; title: string; dimmed: boolean };
+type LinkData = { link: OrgLink; dimmed: boolean };
 
-/** Ligação com o pai, com o selo das afirmações do PART_OF: no barramento, ou no tronco quando o filho está empilhado. */
+/**
+ * Ligação com o pai, sem selo: as afirmações do PART_OF ficam no painel do grupo ("Faz parte de" e "Subgrupos").
+ * O filho empilhado liga pelo tronco, à esquerda.
+ */
 function PartOfEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style, data }: EdgeProps<LinkData>) {
   const stack = data?.link.kind === "stack";
-  const [path, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 8, offset: stack ? 8 : 20 });
-  const x = stack ? sourceX : labelX;
-  const y = stack ? targetY : labelY;
-  return (
-    <>
-      <BaseEdge id={id} path={path} style={{ ...style, opacity: data?.dimmed ? 0.35 : 1 }} />
-      {data && data.link.facts.length > 0 && (
-        <EdgeLabelRenderer>
-          <Box
-            className="nodrag nopan"
-            onClick={(e) => e.stopPropagation()}
-            sx={{ position: "absolute", transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`, pointerEvents: "all", opacity: data.dimmed ? 0.35 : 1 }}
-          >
-            <FactsBadge size="count" facts={data.link.facts} title={data.title} subtitle="Afirmações de que o grupo faz parte do outro (PART_OF)" />
-          </Box>
-        </EdgeLabelRenderer>
-      )}
-    </>
-  );
+  const [path] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 8, offset: stack ? 8 : 20 });
+  return <BaseEdge id={id} path={path} style={{ ...style, opacity: data?.dimmed ? 0.35 : 1 }} />;
 }
 
 // "group" é um tipo embutido do reactflow, com estilo próprio: o nome aqui é outro.
@@ -367,8 +349,8 @@ function GroupPanel({ card, parent, styles, onClose }: { card: OrgCard; parent?:
   );
 }
 
-/** Centraliza nos grupos destacados quando o destaque muda. */
-function FitOn({ keys }: { keys: string[] }) {
+/** Centraliza nos grupos destacados quando o destaque muda, ou no desenho todo quando o recorte (`scope`) muda. */
+function FitOn({ keys, scope }: { keys: string[]; scope: string }) {
   const flow = useReactFlow();
   // O efeito depende das chaves, não do array novo a cada render.
   const id = keys.join(",");
@@ -378,14 +360,15 @@ function FitOn({ keys }: { keys: string[] }) {
       else flow.fitView({ maxZoom: 1, duration: 400 });
     }, 50);
     return () => clearTimeout(t);
-  }, [id]);
+  }, [id, scope]);
   return null;
 }
 
 /**
  * Organograma: os grupos de cima para baixo, com os membros (papel, quem lidera e quem está em mais de um grupo) e o
- * que cada grupo possui no cartão, um tipo por linha, que abre para mostrar os itens. Toda ligação tem o selo das
- * afirmações: a filiação, no membro; a posse, no item; o PART_OF, na aresta. O clique no cartão abre o painel do grupo. `highlight` (pessoa ou grupo) esmaece o resto.
+ * que cada grupo possui no cartão, um tipo por linha, que abre para mostrar os itens. O cartão não tem os selos das
+ * afirmações, para caber mais grupos legíveis: o clique nele abre o painel do grupo, com as afirmações da existência,
+ * do nível, do PART_OF, da filiação de cada membro e de cada posse. `highlight` (pessoa ou grupo) esmaece o resto.
  */
 export function OrgChart({
   roots,
@@ -439,7 +422,7 @@ export function OrgChart({
     sourceHandle: l.kind === "stack" ? "stack" : "bottom",
     targetHandle: l.kind === "stack" ? "left" : "top",
     type: "partOf",
-    data: { link: l, title: `${names.get(l.to) ?? displayName({ key: l.to })} faz parte de ${names.get(l.from) ?? displayName({ key: l.from })}`, dimmed: dim(l.from) && dim(l.to) },
+    data: { link: l, dimmed: dim(l.from) && dim(l.to) },
     style: { strokeWidth: 1.5, stroke: "#94a3b8" },
   }));
 
@@ -463,7 +446,7 @@ export function OrgChart({
         >
           <Background gap={20} size={1} />
           <Controls showInteractive={false} />
-          <FitOn keys={[...marked]} />
+          <FitOn keys={[...marked]} scope={roots.map((r) => r.key).join(",")} />
         </ReactFlow>
       </Box>
       <Drawer anchor="right" open={!!card} onClose={() => setOpen(null)} sx={{ zIndex: (t) => t.zIndex.modal }} slotProps={{ paper: { sx: { width: { xs: "100%", sm: 560 } } } }}>

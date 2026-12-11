@@ -256,18 +256,18 @@ function DomainNode({ data }: NodeProps<PositionedGroup>) {
         borderStyle: "dashed",
         borderColor: alpha(color, 0.45),
         borderRadius: 2,
-        bgcolor: alpha(theme.palette.primary.main, 0.035),
+        bgcolor: data.outside ? "transparent" : alpha(theme.palette.primary.main, 0.035),
         pointerEvents: "none",
       }}
     >
       <Typography
         variant="caption"
-        title={`Domínio ${data.name}. Sistemas: ${data.systems.join(", ")}`}
+        title={data.outside ? `Domínio ${data.name}, fora do recorte` : `Domínio ${data.name}. Sistemas: ${data.systems.join(", ")}`}
         sx={{ pointerEvents: "auto", cursor: "pointer", display: "inline-block", px: 1.25, pt: 0.5, fontWeight: 600, color, "&:hover": { textDecoration: "underline" } }}
       >
         {data.name}
         <Box component="span" sx={{ fontWeight: 400, ml: 0.75 }}>
-          domínio
+          {data.outside ? "domínio · fora do recorte" : "domínio"}
         </Box>
       </Typography>
     </Box>

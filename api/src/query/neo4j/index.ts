@@ -3,6 +3,7 @@ import type { GraphReader } from "../reader";
 import { apiReads } from "./apis";
 import { componentReads } from "./components";
 import { dependencyReads } from "./dependencies";
+import { domainReads } from "./domains";
 import { graphReads } from "./graph";
 import { nodeReads } from "./nodes";
 import { orgReads } from "./org";
@@ -14,6 +15,7 @@ export function neo4jReader(tx: ManagedTransaction): GraphReader {
     ...graphReads(tx),
     ...componentReads(tx),
     ...dependencyReads(tx),
+    ...domainReads(tx),
     ...apiReads(tx),
     ...orgReads(tx),
     ...nodeReads(tx),

@@ -39,6 +39,7 @@ async function loadIds(): Promise<Args[]> {
 
 const CASES: Record<string, Args[] | (() => Promise<Args[]>)> = {
   architecture_overview: [{}, { detail: "full" }, { domain: K.domain }, { team: K.dept }, { component: K.pca, depth: 2, includeStale: true }],
+  domain_map: [{}, { domain: K.domain }, { team: K.dept, includeStale: true }, { environment: "dev" }],
   component_get: [
     { component: K.pca },
     { component: K.lsa, detail: "summary" },

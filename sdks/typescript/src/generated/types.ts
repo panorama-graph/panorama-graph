@@ -350,6 +350,79 @@ export type components = {
             /** @description Com todas as versões: a versão do tópico da relação */
             version?: string;
         };
+        DomainMapArgs: {
+            /** @description Domínio do recorte: chave, apelido, nome ou último segmento da chave */
+            domain?: string;
+            /** @description Grupo dono: chave, apelido, nome ou último segmento da chave */
+            team?: string;
+            /** @description Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave */
+            environment?: string;
+            /** @description Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê) */
+            includeStale?: boolean;
+        };
+        DomainMapResult: {
+            /** @description O nome de cada nível de domínio que a árvore tem, de cima para baixo (1 é o topo), como a instância o configura */
+            levels: {
+                level: number;
+                name: string;
+            }[];
+            /** @description A árvore inteira de domínios, para os filtros por nível */
+            domains: {
+                key: string;
+                name?: string;
+                /** @description O domínio de que faz parte (PART_OF); com mais de um afirmado, o primeiro */
+                parent?: string;
+                level: number;
+                /** @description Componentes nele e nos domínios abaixo (só os do time, com `team`) */
+                components: number;
+            }[];
+            /** @description O domínio do recorte, quando `domain` foi pedido */
+            focus?: {
+                key: string;
+                name?: string;
+                level: number;
+                /** @description Do topo até o recorte */
+                path: string[];
+            };
+            team?: string;
+            /** @description O ambiente do recorte, quando `environment` foi pedido: os componentes implantados nele aparecem na versão implantada */
+            environment?: string;
+            /** @description Os blocos do mapa: dentro do recorte (ou os domínios do topo, sem recorte) e, de fora, só os que têm ligação */
+            items: {
+                /** @description Chave do domínio ou do componente; unassigned:none (sem domínio) ou unassigned:many (em domínios sem ancestral comum) */
+                key: string;
+                /** @enum {string} */
+                type: "Domain" | "Component" | "Unassigned";
+                name?: string;
+                /** @description Só em componentes */
+                kind?: string;
+                /** @description Só em domínios */
+                level?: number;
+                /** @description Fora do recorte: aparece por ter ligação com o que está dentro */
+                outside: boolean;
+                components: number;
+            }[];
+            /** @description Dependências entre componentes, contadas entre blocos */
+            links: {
+                /** @description Bloco que depende */
+                from: string;
+                /** @description Bloco de que ele depende */
+                to: string;
+                /** @description Pares de componentes com dependência (por API, endpoint ou evento) */
+                dependencies: number;
+                /** @description Pares em que a dependência é por API ou endpoint */
+                api: number;
+                /** @description Pares em que a dependência é por evento (assina o que o outro publica) */
+                events: number;
+                /** @description Os pares, até 50; as afirmações estão em component_dependencies */
+                pairs: {
+                    from: string;
+                    to: string;
+                    via: ("CONSUMES" | "CALLS" | "SUBSCRIBES")[];
+                }[];
+                pairsTruncated?: boolean;
+            }[];
+        };
         ArchitectureOverviewArgs: {
             /** @description Domínio: chave, apelido, nome ou último segmento da chave */
             domain?: string;
@@ -469,6 +542,17 @@ export type components = {
                 }[];
                 data: components["schemas"]["DataUse"][];
                 libraries: number;
+            }[];
+            /** @description Num recorte por domínio ou time: os componentes de fora que estão do outro lado de uma dependência */
+            outside?: {
+                key: string;
+                name?: string;
+                kind?: string;
+                /** @description Os domínios do componente, pelo sistema */
+                domains: {
+                    key: string;
+                    name?: string;
+                }[];
             }[];
             dependencies: {
                 from: string;
@@ -2196,6 +2280,8 @@ export type FactChange = components["schemas"]["FactChange"];
 export type LibraryUse = components["schemas"]["LibraryUse"];
 export type InterfaceVersion = components["schemas"]["InterfaceVersion"];
 export type TopicEdge = components["schemas"]["TopicEdge"];
+export type DomainMapArgs = components["schemas"]["DomainMapArgs"];
+export type DomainMapResult = components["schemas"]["DomainMapResult"];
 export type ArchitectureOverviewArgs = components["schemas"]["ArchitectureOverviewArgs"];
 export type ArchitectureOverviewResult = components["schemas"]["ArchitectureOverviewResult"];
 export type ComponentGetArgs = components["schemas"]["ComponentGetArgs"];
@@ -2272,6 +2358,7 @@ export const API_PREFIX = "/v1";
 
 /** As consultas, servidas igual pelo REST (`POST /v1/queries/<nome>`) e pelo MCP. */
 export const QUERY_NAMES = [
+  "domain_map",
   "architecture_overview",
   "component_get",
   "components_list",
@@ -2300,6 +2387,7 @@ export type QueryName = (typeof QUERY_NAMES)[number];
 
 /** Argumentos de cada consulta. */
 export type QueryArgs = {
+  domain_map: DomainMapArgs;
   architecture_overview: ArchitectureOverviewArgs;
   component_get: ComponentGetArgs;
   components_list: ComponentsListArgs;
@@ -2326,6 +2414,7 @@ export type QueryArgs = {
 
 /** Resposta de cada consulta (com detail full; em summary, as afirmações vêm resumidas). */
 export type QueryResults = {
+  domain_map: DomainMapResult;
   architecture_overview: ArchitectureOverviewResult;
   component_get: ComponentGetResult;
   components_list: ComponentsListResult;

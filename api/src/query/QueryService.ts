@@ -4,6 +4,7 @@ import { apiConsumers, contractGet } from "./handlers/apis";
 import { componentCompare } from "./handlers/compare";
 import { componentGet, componentsList } from "./handlers/components";
 import { datasetGet } from "./handlers/datasets";
+import { domainMap } from "./handlers/domains";
 import { componentDependencies, componentDependenciesOfKind } from "./handlers/dependencies";
 import { componentLibraries, libraryUsage } from "./handlers/libraries";
 import { nodeGet, nodesFind } from "./handlers/nodes";
@@ -24,7 +25,11 @@ import type { GraphReader } from "./reader";
  * classe só abre a transação e entrega o leitor: é aqui que outro banco entraria.
  */
 export class QueryService {
-  constructor(private readonly db: GraphDb) {}
+  /** `domainLevels`: o nome de cada nível de domínio, de cima para baixo (DOMAIN_LEVELS). */
+  constructor(
+    private readonly db: GraphDb,
+    private readonly opts: { domainLevels?: string[] } = {},
+  ) {}
 
   private read<T>(work: (r: GraphReader) => Promise<T>): Promise<T> {
     return this.db.readTx((tx) => work(neo4jReader(tx)));
@@ -80,6 +85,10 @@ export class QueryService {
 
   routeGet(host: string, opts: { path?: string } & StaleOpt = {}) {
     return this.read((r) => routeGet(r, host, opts));
+  }
+
+  domainMap(opts: { domain?: string; team?: string; environment?: string } & StaleOpt = {}) {
+    return this.read((r) => domainMap(r, opts, this.opts.domainLevels));
   }
 
   architectureOverview(filters: { domain?: string; team?: string; component?: string; depth?: number; environment?: string } & StaleOpt = {}) {

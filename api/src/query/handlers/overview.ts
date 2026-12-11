@@ -123,6 +123,26 @@ export async function architectureOverview(
     });
   }
 
+  // Num recorte, quem está do outro lado de uma dependência: o nome, o tipo e o domínio (pelo sistema), para o desenho
+  // agrupá-lo como fora do recorte.
+  const listed = new Set(keys);
+  const outsideKeys = scoped ? [...new Set([...deps.values()].flatMap((d) => [d.from, d.to]).filter((k) => !listed.has(k)))].sort() : [];
+  const [outsideViews, outsideSystems] = await Promise.all([nodeViews(r, outsideKeys, s), edgesOf(r, outsideKeys, "PART_OF", "out", s)]);
+  const outsideSystemKeys = [...new Set([...outsideSystems.values()].flat().filter((e) => e.node.type === "System").map((e) => e.node.key))];
+  const outsideDomains = await edgesOf(r, outsideSystemKeys, "PART_OF", "out", s);
+  const outside = outsideViews.map((v) => {
+    const domains = new Map<string, string | undefined>();
+    for (const sys of (outsideSystems.get(v.key) ?? []).filter((e) => e.node.type === "System")) {
+      for (const d of (outsideDomains.get(sys.node.key) ?? []).filter((e) => e.node.type === "Domain")) domains.set(d.node.key, d.node.name);
+    }
+    return {
+      key: v.key,
+      ...(v.props.name ? { name: v.props.name as string } : {}),
+      ...(v.props.kind ? { kind: v.props.kind as string } : {}),
+      domains: [...domains].sort().map(([key, name]) => ({ key, ...(name ? { name } : {}) })),
+    };
+  });
+
   // Uso das bibliotecas que um componente do grafo gera: o que o recorte usa e, num recorte por domínio ou time
   // ou na vizinhança, também quem usa o que o recorte gera.
   const libraryLinks = new Map<string, LibraryLink>();
@@ -195,6 +215,7 @@ export async function architectureOverview(
     ...(environment ? { environment } : {}),
     ...(truncated ? { truncated } : {}),
     components,
+    ...(scoped ? { outside } : {}),
     dependencies: [...deps.values()],
     libraryLinks: [...libraryLinks.values()],
     topics,

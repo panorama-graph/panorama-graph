@@ -3,6 +3,7 @@ import type { DependencyEdge, DependencyFacts, EndpointRef, Fact, InstanceOf, No
 import { channelWords, displayName, environmentsOf } from "./nodes";
 import { COMPONENT_LAYERS, resourceLayer } from "./layers";
 import { isFamilyLibrary, techInfo, techOf, type TechRole } from "./tech";
+import { passes, type Direction } from "./domainMap";
 
 /**
  * Nó no desenho: componente, tópico ou recurso. O recurso junta os ambientes (`keys`: uma chave por ambiente, a
@@ -141,8 +142,11 @@ export function fromDependencyEdges(edges: DependencyEdge[]): GraphEdge[] {
 const accessOf = (uses: { facts: Fact[] }[]) =>
   [...new Set(uses.flatMap((u) => u.facts.map((f) => f.props?.access)).filter((a): a is string => typeof a === "string"))].join(" · ");
 
-/** Contorno de um domínio no desenho, com os sistemas que o ligam aos componentes de dentro. */
-export type GraphGroup = { key: string; name: string; systems: string[] };
+/**
+ * Contorno de um domínio no desenho, com os sistemas que o ligam aos componentes de dentro. `outside`: o domínio de
+ * quem está fora do recorte, desenhado à parte.
+ */
+export type GraphGroup = { key: string; name: string; systems: string[]; outside?: boolean };
 
 export type GraphSelection = { nodes: GraphNode[]; edges: GraphEdge[]; groups?: GraphGroup[] };
 
@@ -163,9 +167,10 @@ const byEnv = (a: { key: string; env: Env }, b: { key: string; env: Env }) => a.
  * marcados (o centro e os sem tipo, sempre), as dependências por API, os tópicos com quem publica e quem assina, e
  * os recursos usados. Toda seta sai de quem usa: componente → componente (API), componente → tópico (publica ou
  * assina) e componente → recurso. Cada recurso vira um nó só, juntando os ambientes pelo tipo, nome e instância.
- * Num recorte por domínio ou time, quem está do outro lado de uma dependência por API entra como nó de fora.
+ * Num recorte por domínio ou time, quem está do outro lado de uma dependência por API entra como nó de fora, no
+ * contorno do domínio dele, e `direction` deixa só as dependências daquela direção (ver `domainMap.ts`).
  */
-export function overviewGraph(data: Overview, layers: Set<string>): GraphSelection {
+export function overviewGraph(data: Overview, layers: Set<string>, direction: Direction = ""): GraphSelection {
   const center = data.center;
   const known = new Set(COMPONENT_LAYERS.map((l) => l.id));
   const visible = data.components.filter((c) => c.key === center || !c.kind || !known.has(c.kind) || layers.has(c.kind));
@@ -187,7 +192,8 @@ export function overviewGraph(data: Overview, layers: Set<string>): GraphSelecti
       .filter((d) => d.via.length > 0);
     edges.push(...fromOverview(deps));
     const outside = new Set(deps.flatMap((d) => [d.from, d.to]).filter((k) => !listed.has(k)));
-    for (const key of outside) nodes.push(toGraphNode({ key, type: "Component" }));
+    const info = new Map((data.outside ?? []).map((o) => [o.key, o]));
+    for (const key of outside) nodes.push(toGraphNode({ key, type: "Component", ...(info.get(key)?.name ? { name: info.get(key)!.name } : {}), ...(info.get(key)?.kind ? { kind: info.get(key)!.kind } : {}) }));
   }
 
   // Com a camada library, quem usa → o componente que gera a biblioteca (um framework ou biblioteca interna com
@@ -391,7 +397,20 @@ export function overviewGraph(data: Overview, layers: Set<string>): GraphSelecti
     hostedEdges(node, servers, "O banco");
   }
 
-  return layers.has("dominios") ? { nodes, edges, groups: groupByDomain(data, nodes, edges) } : { nodes, edges };
+  const kept = data.filters && direction ? byDirection(nodes, edges, listed, direction) : { nodes, edges };
+  return layers.has("dominios") ? { ...kept, groups: groupByDomain(data, kept.nodes, kept.edges) } : kept;
+}
+
+/**
+ * Só as dependências de uma direção, num recorte: as entre componentes (por API e de biblioteca) pela posição das
+ * pontas; as de tópicos e recursos, que só ligam o que está dentro, só em "interno". Os componentes de dentro ficam
+ * sempre; os outros nós, só com alguma seta.
+ */
+export function byDirection(nodes: GraphNode[], edges: GraphEdge[], inside: Set<string>, direction: Direction): { nodes: GraphNode[]; edges: GraphEdge[] } {
+  const between = (e: GraphEdge) => e.via.length > 0 || e.id.startsWith("biblioteca:");
+  const kept = edges.filter((e) => (between(e) ? passes(direction, inside.has(e.from), inside.has(e.to)) : direction === "interno"));
+  const linked = new Set(kept.flatMap((e) => [e.from, e.to]));
+  return { nodes: nodes.filter((n) => inside.has(n.key) || linked.has(n.key)), edges: kept };
 }
 
 /**
@@ -400,7 +419,7 @@ export function overviewGraph(data: Overview, layers: Set<string>): GraphSelecti
  * todos os componentes que os usam no desenho estão nele. Marca `group` nos nós e devolve os contornos.
  */
 function groupByDomain(data: Overview, nodes: GraphNode[], edges: GraphEdge[]): GraphGroup[] {
-  const groups = new Map<string, { name: string; systems: Set<string> }>();
+  const groups = new Map<string, { name: string; systems: Set<string>; outside?: boolean }>();
   const domainOf = new Map<string, string>();
   for (const c of data.components) {
     const domains = new Map<string, { name: string; systems: string[] }>();
@@ -418,6 +437,14 @@ function groupByDomain(data: Overview, nodes: GraphNode[], edges: GraphEdge[]): 
     const g = groups.get(key) ?? { name, systems: new Set<string>() };
     systems.forEach((x) => g.systems.add(x));
     groups.set(key, g);
+  }
+
+  // Quem está fora do recorte, no domínio dele (um só afirmado), num contorno à parte.
+  for (const o of data.outside ?? []) {
+    if (o.domains.length !== 1) continue;
+    const [d] = o.domains;
+    domainOf.set(o.key, d.key);
+    if (!groups.has(d.key)) groups.set(d.key, { name: d.name ?? displayName({ key: d.key }), systems: new Set(), outside: true });
   }
 
   // O "está em" (físico) não conta: o banco e o tópico ficam no domínio de quem os usa.
@@ -440,7 +467,7 @@ function groupByDomain(data: Overview, nodes: GraphNode[], edges: GraphEdge[]): 
   const used = new Set(nodes.map((n) => n.group).filter(Boolean));
   return [...groups]
     .filter(([key]) => used.has(key))
-    .map(([key, g]) => ({ key, name: g.name, systems: [...g.systems].sort() }))
+    .map(([key, g]) => ({ key, name: g.name, systems: [...g.systems].sort(), ...(g.outside ? { outside: true } : {}) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -494,6 +521,18 @@ const STRIP = { width: 8000, aspect: 4 };
 function place(boxes: Box[], links: Link[], gapY = GAP.y): Map<string, Spot> {
   const keys = new Set(boxes.map((b) => b.key));
   const unique = [...new Map(links.filter((l) => keys.has(l.from) && keys.has(l.to) && l.from !== l.to).map((l) => [JSON.stringify([l.from, l.to]), l])).values()];
+  // As caixas sem ligação ficariam todas na mesma coluna: vão numa grade, abaixo das ligadas.
+  const linked = new Set(unique.flatMap((l) => [l.from, l.to]));
+  const loose = boxes.filter((b) => !linked.has(b.key));
+  if (loose.length > 1) {
+    const tied = boxes.filter((b) => linked.has(b.key));
+    const spots = tied.length > 0 ? place(tied, unique, gapY) : new Map<string, Spot>();
+    const top = tied.length > 0 ? Math.max(...tied.map((b) => spots.get(b.key)!.y + b.height)) + gapY * 2 : 0;
+    const cell = { width: Math.max(...loose.map((b) => b.width)) + GAP.x, height: Math.max(...loose.map((b) => b.height)) + gapY };
+    const cols = Math.max(1, Math.ceil(Math.sqrt(loose.length * STRIP.aspect * (cell.height / cell.width))));
+    loose.forEach((b, i) => spots.set(b.key, { x: (i % cols) * cell.width, y: top + Math.floor(i / cols) * cell.height }));
+    return spots;
+  }
   if (unique.length > DAGRE_MAX_LINKS) return columns(boxes, unique, gapY);
   const spots = withDagre(boxes, unique, gapY);
   // Caixas que dependem umas das outras em ciclo viram uma fila, larga demais para ler: em colunas, cabem na tela.

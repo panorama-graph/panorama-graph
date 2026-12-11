@@ -221,7 +221,7 @@ O modelo é fechado: um adaptador nunca cria um tipo de nó, de relação ou de 
 | Função serverless, worker, consumidor de fila | `Component` (`kind: service` ou `job`) |
 | Site, SPA, micro-frontend | `Component` (`kind: web`) |
 | Aplicativo | `Component` (`kind: mobile`) |
-| Subdomínio, grupo de domínios | `Domain` com `PART_OF` para o domínio de que faz parte |
+| Subdomínio, grupo de domínios, domínio de negócio | `Domain` com `PART_OF` para o domínio de que faz parte. O nome de cada nível (Domínio, Domínio de negócio) não é fato do grafo: é a configuração `DOMAIN_LEVELS` da instância, pela posição na árvore |
 | Criticidade, importância do componente | `criticality` do `Component`, declarada por uma fonte só (o catálogo) |
 | Projeto de testes, repositório de documentação | Fora do modelo: `Component` é o que se implanta. O repositório de um componente é o `Repository` dele |
 | API gateway, service mesh, load balancer | `Resource` (`kind: gateway` ou `ingress`), com `ROUTES` |

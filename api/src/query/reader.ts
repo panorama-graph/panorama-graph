@@ -46,6 +46,15 @@ export interface GraphReader {
   /** Por fonte, as afirmações current de um tipo de relação. */
   relationSources(type: RelationType): Promise<SourceRow[]>;
 
+  // Mapa de domínios.
+
+  /** Os domínios vivos no retrato, em ordem de chave, cada um com os domínios de que faz parte (PART_OF). */
+  domainRows(vis: Vis): Promise<{ key: string; name?: string; parents: string[] }[]>;
+  /** Os componentes vivos no retrato, em ordem de chave, cada um com os domínios a que chega pelo sistema (PART_OF → PART_OF). */
+  componentDomainRows(vis: Vis): Promise<{ key: string; name?: string; kind?: string; domains: string[] }[]>;
+  /** Todas as dependências entre componentes (as vias do `dependencyRows`), uma linha por par, com os tipos de via. */
+  dependencyPairRows(vis: Vis): Promise<{ from: string; to: string; kinds: string[] }[]>;
+
   // Componentes.
 
   /** As chaves dos componentes vivos no retrato, em ordem, até `limit`. */

@@ -23,7 +23,7 @@ export function Components() {
 
   return (
     <>
-      <PageHeader title="Componentes" subtitle="Cada componente com o dono e quem afirmou a existência dele." />
+      <PageHeader title="Componentes" subtitle="Cada componente com o tipo, a criticidade e o dono." />
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mb: 2 }}>
         <NodePicker label="Domínio" types={["Domain"]} value={domain} onChange={setDomain} width={220} />
         <NodePicker label="Time" types={["Group"]} value={team} onChange={setTeam} width={240} />
@@ -51,7 +51,7 @@ export function Components() {
                     <TableCell>Componente</TableCell>
                     <TableCell>Criticidade</TableCell>
                     <TableCell>Dono</TableCell>
-                    <TableCell align="right">Existência afirmada por</TableCell>
+                    <TableCell align="right">Fontes</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
