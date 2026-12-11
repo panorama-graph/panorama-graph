@@ -7,6 +7,9 @@ import {
   httpApiKey,
   levelKey,
   domainLevelKey,
+  componentTypeKey,
+  channelKey,
+  channelTypeKey,
   libraryKey,
   nodeTypeFromKey,
   normalizeInterfaceVersion,
@@ -41,6 +44,12 @@ describe("receitas de chave", () => {
     expect(nodeTypeFromKey(levelKey("tribo"))).toBe("OrgLevel");
     expect(domainLevelKey("negocio")).toBe("domain-level:negocio");
     expect(nodeTypeFromKey(domainLevelKey("negocio"))).toBe("DomainLevel");
+    expect(componentTypeKey("bff")).toBe("component-type:bff");
+    expect(nodeTypeFromKey(componentTypeKey("bff"))).toBe("ComponentType");
+    expect(channelKey("app-pf")).toBe("channel:app-pf");
+    expect(nodeTypeFromKey(channelKey("app-pf"))).toBe("Channel");
+    expect(channelTypeKey("atm")).toBe("channel-type:atm");
+    expect(nodeTypeFromKey(channelTypeKey("atm"))).toBe("ChannelType");
     expect(nodeTypeFromKey(personKey("ana.silva"))).toBe("Person");
     expect(nodeTypeFromKey("repo:host/a/b")).toBe("Repository");
     expect(nodeTypeFromKey("desconhecido:x")).toBeUndefined();

@@ -57,10 +57,12 @@ describe("MCP por Streamable HTTP", () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       "api_consumers",
       "architecture_overview",
+      "channel_get",
       "component_compare",
       "component_dependencies",
       "component_get",
       "component_libraries",
+      "component_types",
       "components_list",
       "contract_get",
       "dataset_get",

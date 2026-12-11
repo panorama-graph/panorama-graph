@@ -24,6 +24,18 @@ const PATHS = {
      RETURN c.key AS c,
             [{type: 'OWNED_BY', node: ${nodeRef("g")}, rel: properties(r)}] +
             [x IN relationships(p) | {type: 'PART_OF', node: ${nodeRef("endNode(x)")}, rel: properties(x)}] AS hops`,
+  // O tipo apontado é o alvo ou um tipo abaixo dele (BFF faz parte de External Service).
+  type: (maxDepth: number) =>
+    `MATCH p = (t:ComponentType)-[:PART_OF*0..${maxDepth}]->(x:Node {key: $target})
+     WHERE all(y IN relationships(p) WHERE ${live("y")})
+       AND all(n IN nodes(p) WHERE single(m IN nodes(p) WHERE m = n))
+     MATCH (c:Component)-[r:OF_TYPE]->(t) WHERE ${live("r")}
+     RETURN c.key AS c,
+            [{type: 'OF_TYPE', node: ${nodeRef("t")}, rel: properties(r)}] +
+            [y IN relationships(p) | {type: 'PART_OF', node: ${nodeRef("endNode(y)")}, rel: properties(y)}] AS hops`,
+  channel: () =>
+    `MATCH (c:Component)-[r:COMPOSES]->(t:Node {key: $target}) WHERE ${live("r")}
+     RETURN c.key AS c, [{type: 'COMPOSES', node: ${nodeRef("t")}, rel: properties(r)}] AS hops`,
   technology: () =>
     `CALL {
        MATCH (c:Component)-[r:BUILT_WITH]->(t:Node {key: $target}) WHERE ${live("r")}

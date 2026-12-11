@@ -18,7 +18,10 @@ const NODE_NOTE =
   "todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma " +
   "fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM).";
 
-const KIND_NOTE = "`frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`";
+const KIND_NOTE =
+  "`kind` é a natureza do componente (service, job, web, mobile, terminal, library, infra); o papel (BFF, proxy de " +
+  "fornecedor) é o tipo da organização, no filtro `type`. Nomes obsoletos valem como o atual, e a resposta traz o " +
+  "atual: `frontend` é `web`, `bff` é `service`";
 
 const ref = (what: string) => z.string().min(1).describe(`${what}: chave, apelido, nome ou último segmento da chave`);
 const detail = (fallback: "summary" | "full") =>
@@ -144,6 +147,9 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
         "`packages`: os pacotes que ele gera (num framework ou biblioteca interna; quem usa cada um: library_usage), " +
         `gateways por onde sai, recursos usados até a instância e o motor (banco → servidor → tecnologia e versão), com o ` +
         "ambiente do recurso e o da instância (`environments`), e " +
+        "`types`: o tipo do componente no vocabulário da organização (OF_TYPE), com `path` (os tipos de que ele faz parte, " +
+        "do pai até o topo) e `reach` (quem pode consumir: external, domain ou internal, herdado do tipo acima); " +
+        "`channels`: os canais que ele compõe (COMPOSES), com `role` (base ou module); " +
         "`data`: os datasets (coleções, tabelas) de que ele é dono da estrutura (`owns`), que lê (`reads`) e em que " +
         "escreve (`writes`), lidos do código no build. `revision`: de que commit e versão é o retrato da linha principal. " +
         "`deployments`: onde o componente roda, uma implantação por ambiente e commit, com a versão, desde quando, " +
@@ -160,8 +166,10 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
     {
       name: "components_list",
       description:
-        "Lista componentes com o dono de cada um, e filtros combináveis: domínio (pelo sistema, inclui subdomínios), time dono (inclui subgrupos), kind, e " +
-        "tecnologia (pela stack do componente ou pelo motor do banco que ele usa). Cada componente traz `matchedBy`: " +
+        "Lista componentes com o dono e o tipo da organização de cada um, e filtros combináveis: domínio (pelo sistema, inclui " +
+        "subdomínios), time dono (inclui subgrupos), kind, tecnologia (pela stack do componente ou pelo motor do banco que ele " +
+        "usa), tipo da organização (OF_TYPE, inclui os tipos abaixo: External Service traz os BFFs) e canal (COMPOSES). " +
+        "Cada componente traz `matchedBy`: " +
         "o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use " +
         `architecture_overview. ${NODE_NOTE} ${PROVENANCE_NOTE}`,
       inputSchema: {
@@ -169,12 +177,42 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
         team: ref("Grupo dono").optional(),
         kind: z.enum(COMPONENT_KIND_ARGS).optional().describe(KIND_NOTE),
         technology: ref("Tecnologia (ex.: spring-boot, postgresql)").optional(),
+        type: ref("Tipo de componente da organização (ex.: External Service, BFF); inclui os tipos abaixo dele").optional(),
+        channel: ref("Canal (ex.: app)").optional(),
         includeStale,
         detail: detail("summary"),
       },
       output: R.componentsListResult,
       defaultDetail: "summary",
       execute: (args) => queries.componentsList({ ...args, kind: currentComponentKind(args.kind) }),
+    },
+    {
+      name: "component_types",
+      description:
+        "Os tipos de componente no vocabulário da organização (ComponentType: External Service, BFF, Domain Service), em " +
+        "árvore: cada um depois do tipo de que faz parte (`parent`, `depth`). `declaredReach` é o alcance declarado no " +
+        "tipo; `reach`, o que vale para ele (o próprio ou o do tipo acima): quem pode consumir os componentes do tipo " +
+        "(external: quem está fora; domain: outros domínios; internal: só o próprio domínio). `components`: quantos " +
+        "componentes apontam direto para o tipo. Os componentes de um tipo: components_list com `type`. Vazio vem com " +
+        "`coverage`: a organização ainda não carregou tipos.",
+      inputSchema: { includeStale },
+      output: R.componentTypesResult,
+      defaultDetail: "full",
+      execute: (args) => queries.componentTypes(args),
+    },
+    {
+      name: "channel_get",
+      description:
+        "Um canal (o app, o internet banking, o caixa eletrônico): o tipo e o dono, `components`, os componentes que o " +
+        "compõem (COMPOSES), a base primeiro e depois os módulos, cada um com `role` e o dono, e `behind`, os " +
+        "componentes de que os do canal dependem direto (por API, endpoint ou evento), cada um com o dono e `usedBy`; " +
+        "as afirmações de cada dependência estão em `dependencies`. Para entrar no canal, o normal é um módulo, falando " +
+        "com o dono do canal sobre a base. O público do canal não é fato do grafo. Sem componentes, vem `coverage`. " +
+        `${ENVIRONMENT_NOTE} ${NODE_NOTE} ${PROVENANCE_NOTE}`,
+      inputSchema: { channel: ref("Canal"), environment, includeStale, detail: detail("full") },
+      output: R.channelGetResult,
+      defaultDetail: "full",
+      execute: ({ channel, ...opts }) => queries.channelGet(channel, opts),
     },
     {
       name: "api_consumers",

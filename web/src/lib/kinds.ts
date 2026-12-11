@@ -6,7 +6,7 @@ const props = NODE_TYPES.Component.props;
 export const COMPONENT_KINDS: readonly string[] = props.kind.enum;
 export const CRITICALITIES: readonly string[] = props.criticality.enum;
 
-/** Nomes que o modelo trocou: um link antigo (`?tipo=frontend`, `?camadas=frontend`) abre com o nome atual. */
-const RENAMED: Record<string, string> = { frontend: "web" };
+/** Nomes que o modelo trocou: um link antigo (`?tipo=frontend`, `?camadas=bff`) abre com o nome atual. */
+const RENAMED: Record<string, string> = { frontend: "web", bff: "service" };
 
 export const currentKind = (kind: string): string => RENAMED[kind] ?? kind;

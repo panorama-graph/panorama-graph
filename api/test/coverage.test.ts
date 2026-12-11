@@ -60,7 +60,7 @@ describe("cobertura: vazio sem fonte não é vazio de verdade", () => {
   test("a visão geral lista o que ninguém cobre", async () => {
     const res = await q.architectureOverview();
     expect(res.components.map((c) => c.key)).toEqual([svc]);
-    expect(res.gaps).toHaveLength(9);
+    expect(res.gaps).toHaveLength(11);
     expect(res.sources).toEqual([{ source: "openapi", scopes: 1, lastObservedAt: "2026-09-29T10:00:00.000Z" }]);
   });
 });

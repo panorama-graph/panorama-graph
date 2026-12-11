@@ -88,13 +88,14 @@ export type Divergence = {
 };
 
 /**
- * Relações que deviam ter um alvo só, a partir destes tipos de nó: um componente tem um dono, um sistema e um
- * repositório. Mais de um alvo vigente é divergência entre fontes (ou dentro de uma), não modelagem.
+ * Relações que deviam ter um alvo só, a partir destes tipos de nó: um componente tem um dono, um sistema, um
+ * repositório e um tipo; um canal, um dono e um tipo. Mais de um alvo vigente é divergência entre fontes (ou dentro de uma), não modelagem.
  */
 const SINGLE_TARGET: [RelationType, NodeType[]][] = [
-  ["OWNED_BY", ["Component", "System", "Domain", "Api"]],
-  ["PART_OF", ["Component", "System", "Group", "Domain"]],
+  ["OWNED_BY", ["Component", "System", "Domain", "Api", "Channel"]],
+  ["PART_OF", ["Component", "System", "Group", "Domain", "ComponentType"]],
   ["HOSTED_IN", ["Component"]],
+  ["OF_TYPE", ["Component", "Channel"]],
 ];
 
 /** Propriedades a que as afirmações dão valores diferentes. Afirmação que não fala da propriedade não conta. */

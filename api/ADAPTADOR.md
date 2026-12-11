@@ -136,7 +136,7 @@ Cada relação abaixo tem um retrato de exemplo, pronto para o `POST /v1/ingest`
 
 Pertence a.
 
-- **Liga:** `System` → `Domain`, `Component` → `System`, `Group` → `Group`, `Domain` → `Domain`.
+- **Liga:** `System` → `Domain`, `Component` → `System`, `Group` → `Group`, `Domain` → `Domain`, `ComponentType` → `ComponentType`.
 - **Propriedades:** nenhuma.
 - **Quem afirma:** O catálogo de serviços (domínios, sistemas e componentes, fonte `service-catalog`) e o diretório da empresa (a árvore de grupos, fonte `directory`). São fontes diferentes, em retratos diferentes.
 - `Group PART_OF Group` é a hierarquia da organização: o filho aponta para o pai, no retrato do diretório, com o nível de cada grupo (veja o exemplo de `AT_LEVEL`).
@@ -173,7 +173,7 @@ Pertence a.
 
 É de responsabilidade de.
 
-- **Liga:** `Component` → `Group`, `System` → `Group`, `Domain` → `Group`, `Api` → `Group`.
+- **Liga:** `Component` → `Group`, `System` → `Group`, `Domain` → `Group`, `Api` → `Group`, `Channel` → `Group`.
 - **Propriedades:** nenhuma.
 - **Quem afirma:** O catálogo de serviços (fonte `service-catalog`).
 - O dono é um grupo, normalmente um time (o grupo num nível com `team: true`). As consultas sobem a árvore de grupos a partir dele.
@@ -246,6 +246,72 @@ Grupo está no nível da estrutura organizacional; domínio está no nível da �
     {"type":"AT_LEVEL","from":"group:digital-products","to":"level:diretoria","evidence":"groups/digital-products"},
     {"type":"AT_LEVEL","from":"group:catalog-team","to":"level:time","evidence":"groups/catalog-team"},
     {"type":"PART_OF","from":"group:catalog-team","to":"group:digital-products","evidence":"groups/catalog-team"}
+  ]
+}
+```
+
+### `OF_TYPE`
+
+Componente é do tipo, o mais específico que se conhece (faz parte também dos tipos acima dele); canal é do tipo.
+
+- **Liga:** `Component` → `ComponentType`, `Channel` → `ChannelType`.
+- **Propriedades:** nenhuma.
+- **Quem afirma:** O catálogo de serviços (fonte `service-catalog`): os tipos de componente e de canal que a organização usa, e o tipo de cada componente e de cada canal.
+- Os tipos são nós com o nome que a organização usa. Os de componente formam uma árvore por `PART_OF`: o padrão (BFF, proxy de fornecedor) faz parte da camada (External Service).
+- O componente aponta para o tipo mais específico que se conhece, e só um: um BFF aponta para BFF e faz parte, pela árvore, de External Service. Dois `OF_TYPE` do mesmo componente na carga são recusados.
+- `reach` (`external`, `domain`, `internal`) diz quem pode consumir os componentes do tipo, e vale para os tipos abaixo dele, que não o repetem. Um tipo que declare alcance diferente do tipo de que faz parte, na mesma carga, é recusado.
+- O tipo não substitui o `kind`: o `kind` é a natureza (`service`, `web`, `library`), que o build afirma; o tipo é o papel, que a organização declara. Um BFF é `kind: service` com `OF_TYPE` para o tipo BFF.
+- O canal aponta para o seu tipo da mesma forma (veja o exemplo de `COMPOSES`).
+
+```json
+{
+  "source": "service-catalog",
+  "scope": {"catalog":"example"},
+  "observedAt": "2026-10-01T12:00:00Z",
+  "evidenceBase": "https://catalog.example.com/",
+  "nodes": [
+    {"key":"component-type:external-service","type":"ComponentType","props":{"name":"External Service","reach":"external"},"evidence":"component-types/external-service"},
+    {"key":"component-type:bff","type":"ComponentType","props":{"name":"BFF"},"evidence":"component-types/bff"},
+    {"key":"component-type:domain-service","type":"ComponentType","props":{"name":"Domain Service","reach":"domain"},"evidence":"component-types/domain-service"},
+    {"key":"component:storefront-bff","type":"Component","props":{"name":"storefront-bff","kind":"service"},"evidence":"components/storefront-bff"}
+  ],
+  "relations": [
+    {"type":"PART_OF","from":"component-type:bff","to":"component-type:external-service","evidence":"component-types/bff"},
+    {"type":"OF_TYPE","from":"component:storefront-bff","to":"component-type:bff","evidence":"components/storefront-bff"},
+    {"type":"OF_TYPE","from":"component:product-api","to":"component-type:domain-service","evidence":"components/product-api"}
+  ]
+}
+```
+
+### `COMPOSES`
+
+Componente compõe o canal: é a base dele ou um módulo que entra nele.
+
+- **Liga:** `Component` → `Channel`.
+- **Propriedades:** `role`.
+- **Quem afirma:** O catálogo de serviços (fonte `service-catalog`): os canais, o dono e o tipo de cada um e os componentes que os compõem.
+- `role: base` é a casca do canal (o app, o host dos micro-frontends, o software do terminal); `role: module`, a funcionalidade que entra nela. Um componente pode compor vários canais.
+- Só compõe o canal o que é entregue nele (web, mobile, terminal). Os serviços por trás aparecem pelas dependências (`CONSUMES`, `CALLS`), e o `channel_get` os mostra.
+- O dono do canal (`Channel OWNED_BY`) é quem decide sobre a base; cada módulo continua com o dono dele.
+- O público do canal e como uma mudança chega ao usuário não são fatos do grafo: ficam na documentação do canal.
+
+```json
+{
+  "source": "service-catalog",
+  "scope": {"catalog":"example"},
+  "observedAt": "2026-10-01T12:00:00Z",
+  "evidenceBase": "https://catalog.example.com/",
+  "nodes": [
+    {"key":"channel-type:mobile","type":"ChannelType","props":{"name":"Aplicativo"},"evidence":"channel-types/mobile"},
+    {"key":"channel:app","type":"Channel","props":{"name":"App","description":"Aplicativo dos clientes"},"evidence":"channels/app"},
+    {"key":"component:app-shell","type":"Component","props":{"name":"app-shell","kind":"mobile"},"evidence":"components/app-shell"},
+    {"key":"component:catalog-module","type":"Component","props":{"name":"catalog-module","kind":"library"},"evidence":"components/catalog-module"}
+  ],
+  "relations": [
+    {"type":"OF_TYPE","from":"channel:app","to":"channel-type:mobile","evidence":"channels/app"},
+    {"type":"OWNED_BY","from":"channel:app","to":"group:digital-products","evidence":"channels/app"},
+    {"type":"COMPOSES","from":"component:app-shell","to":"channel:app","props":{"role":"base"},"evidence":"components/app-shell"},
+    {"type":"COMPOSES","from":"component:catalog-module","to":"channel:app","props":{"role":"module"},"evidence":"components/catalog-module"}
   ]
 }
 ```

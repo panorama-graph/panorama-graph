@@ -185,6 +185,9 @@
               "DomainLevel",
               "System",
               "Component",
+              "ComponentType",
+              "Channel",
+              "ChannelType",
               "Repository",
               "Api",
               "Endpoint",
@@ -238,6 +241,8 @@
               "OWNED_BY",
               "MEMBER_OF",
               "AT_LEVEL",
+              "OF_TYPE",
+              "COMPOSES",
               "HOSTED_IN",
               "PROVIDES",
               "HAS_ENDPOINT",
@@ -307,6 +312,9 @@
               "DomainLevel",
               "System",
               "Component",
+              "ComponentType",
+              "Channel",
+              "ChannelType",
               "Repository",
               "Api",
               "Endpoint",
@@ -678,6 +686,9 @@
               "DomainLevel",
               "System",
               "Component",
+              "ComponentType",
+              "Channel",
+              "ChannelType",
               "Repository",
               "Api",
               "Endpoint",
@@ -854,6 +865,9 @@
                   "DomainLevel",
                   "System",
                   "Component",
+                  "ComponentType",
+                  "Channel",
+                  "ChannelType",
                   "Repository",
                   "Api",
                   "Endpoint",
@@ -887,6 +901,8 @@
                   "OWNED_BY",
                   "MEMBER_OF",
                   "AT_LEVEL",
+                  "OF_TYPE",
+                  "COMPOSES",
                   "HOSTED_IN",
                   "PROVIDES",
                   "HAS_ENDPOINT",
@@ -1009,6 +1025,8 @@
               "OWNED_BY",
               "MEMBER_OF",
               "AT_LEVEL",
+              "OF_TYPE",
+              "COMPOSES",
               "HOSTED_IN",
               "PROVIDES",
               "HAS_ENDPOINT",
@@ -1119,6 +1137,8 @@
               "OWNED_BY",
               "MEMBER_OF",
               "AT_LEVEL",
+              "OF_TYPE",
+              "COMPOSES",
               "HOSTED_IN",
               "PROVIDES",
               "HAS_ENDPOINT",
@@ -2307,6 +2327,8 @@
                     "OWNED_BY",
                     "MEMBER_OF",
                     "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
                     "HOSTED_IN",
                     "PROVIDES",
                     "HAS_ENDPOINT",
@@ -2371,6 +2393,175 @@
               "description": "Relação lógica vista de um nó, com uma afirmação por fonte e escopo"
             }
           },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "PART_OF",
+                    "OWNED_BY",
+                    "MEMBER_OF",
+                    "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
+                    "HOSTED_IN",
+                    "PROVIDES",
+                    "HAS_ENDPOINT",
+                    "CONSUMES",
+                    "CALLS",
+                    "PUBLISHES",
+                    "SUBSCRIBES",
+                    "VERSION_OF",
+                    "SPECIFIED_BY",
+                    "USES_RESOURCE",
+                    "HOSTED_ON",
+                    "INSTANCE_OF",
+                    "IN_ENVIRONMENT",
+                    "DEPLOYED_IN",
+                    "RUNS",
+                    "ROUTES",
+                    "REACHES_VIA",
+                    "BUILT_WITH",
+                    "DEPENDS_ON",
+                    "PRODUCES",
+                    "OWNS_DATA",
+                    "READS",
+                    "WRITES"
+                  ]
+                },
+                "node": {
+                  "$ref": "#/components/schemas/NodeRef"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "out",
+                    "in"
+                  ],
+                  "description": "Visto do nó dono: out (dono → node) ou in (node → dono)"
+                },
+                "identity": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "description": "Propriedades que distinguem duas afirmações entre os mesmos nós"
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Fact"
+                  }
+                },
+                "path": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NodeRef"
+                  },
+                  "description": "Os tipos de que este faz parte (PART_OF), do pai até o topo"
+                },
+                "reach": {
+                  "type": "string",
+                  "enum": [
+                    "external",
+                    "domain",
+                    "internal"
+                  ],
+                  "description": "Quem pode consumir os componentes do tipo: external, domain ou internal; o do próprio tipo ou herdado do tipo acima"
+                }
+              },
+              "required": [
+                "type",
+                "node",
+                "facts",
+                "path"
+              ],
+              "additionalProperties": false,
+              "description": "O tipo do componente na organização (OF_TYPE)"
+            },
+            "description": "O tipo da organização (OF_TYPE); mais de um só quando as fontes divergem"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "PART_OF",
+                    "OWNED_BY",
+                    "MEMBER_OF",
+                    "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
+                    "HOSTED_IN",
+                    "PROVIDES",
+                    "HAS_ENDPOINT",
+                    "CONSUMES",
+                    "CALLS",
+                    "PUBLISHES",
+                    "SUBSCRIBES",
+                    "VERSION_OF",
+                    "SPECIFIED_BY",
+                    "USES_RESOURCE",
+                    "HOSTED_ON",
+                    "INSTANCE_OF",
+                    "IN_ENVIRONMENT",
+                    "DEPLOYED_IN",
+                    "RUNS",
+                    "ROUTES",
+                    "REACHES_VIA",
+                    "BUILT_WITH",
+                    "DEPENDS_ON",
+                    "PRODUCES",
+                    "OWNS_DATA",
+                    "READS",
+                    "WRITES"
+                  ]
+                },
+                "node": {
+                  "$ref": "#/components/schemas/NodeRef"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "out",
+                    "in"
+                  ],
+                  "description": "Visto do nó dono: out (dono → node) ou in (node → dono)"
+                },
+                "identity": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "description": "Propriedades que distinguem duas afirmações entre os mesmos nós"
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Fact"
+                  }
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "base",
+                    "module"
+                  ],
+                  "description": "Papel no canal: base (a casca) ou module; base quando alguma fonte diz base"
+                }
+              },
+              "required": [
+                "type",
+                "node",
+                "facts"
+              ],
+              "additionalProperties": false,
+              "description": "Relação lógica vista de um nó, com uma afirmação por fonte e escopo"
+            },
+            "description": "Os canais que o componente compõe (COMPOSES)"
+          },
           "repositories": {
             "type": "array",
             "items": {
@@ -2395,6 +2586,8 @@
                     "OWNED_BY",
                     "MEMBER_OF",
                     "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
                     "HOSTED_IN",
                     "PROVIDES",
                     "HAS_ENDPOINT",
@@ -2484,6 +2677,8 @@
                     "OWNED_BY",
                     "MEMBER_OF",
                     "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
                     "HOSTED_IN",
                     "PROVIDES",
                     "HAS_ENDPOINT",
@@ -2555,6 +2750,8 @@
                           "OWNED_BY",
                           "MEMBER_OF",
                           "AT_LEVEL",
+                          "OF_TYPE",
+                          "COMPOSES",
                           "HOSTED_IN",
                           "PROVIDES",
                           "HAS_ENDPOINT",
@@ -2690,6 +2887,8 @@
           "deployments",
           "owners",
           "systems",
+          "types",
+          "channels",
           "repositories",
           "stack",
           "provides",
@@ -2718,20 +2917,31 @@
             "type": "string",
             "enum": [
               "service",
-              "bff",
+              "job",
               "web",
               "mobile",
-              "job",
+              "terminal",
               "library",
               "infra",
-              "frontend"
+              "frontend",
+              "bff"
             ],
-            "description": "`frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`"
+            "description": "`kind` é a natureza do componente (service, job, web, mobile, terminal, library, infra); o papel (BFF, proxy de fornecedor) é o tipo da organização, no filtro `type`. Nomes obsoletos valem como o atual, e a resposta traz o atual: `frontend` é `web`, `bff` é `service`"
           },
           "technology": {
             "type": "string",
             "minLength": 1,
             "description": "Tecnologia (ex.: spring-boot, postgresql): chave, apelido, nome ou último segmento da chave"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tipo de componente da organização (ex.: External Service, BFF); inclui os tipos abaixo dele: chave, apelido, nome ou último segmento da chave"
+          },
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Canal (ex.: app): chave, apelido, nome ou último segmento da chave"
           },
           "includeStale": {
             "type": "boolean",
@@ -2772,6 +2982,9 @@
                     "DomainLevel",
                     "System",
                     "Component",
+                    "ComponentType",
+                    "Channel",
+                    "ChannelType",
                     "Repository",
                     "Api",
                     "Endpoint",
@@ -2827,6 +3040,13 @@
                     "$ref": "#/components/schemas/Edge"
                   }
                 },
+                "types": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Edge"
+                  },
+                  "description": "O tipo da organização (OF_TYPE); os tipos acima dele: component_get ou component_types"
+                },
                 "matchedBy": {
                   "type": "array",
                   "items": {
@@ -2860,6 +3080,7 @@
                 "aliases",
                 "facts",
                 "owners",
+                "types",
                 "matchedBy"
               ],
               "additionalProperties": false,
@@ -2883,6 +3104,341 @@
           "count",
           "truncated",
           "components"
+        ],
+        "additionalProperties": false
+      },
+      "ComponentTypesArgs": {
+        "type": "object",
+        "properties": {
+          "includeStale": {
+            "type": "boolean",
+            "description": "Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ComponentTypesResult": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parent": {
+                  "type": "string",
+                  "description": "O tipo de que este faz parte (PART_OF)"
+                },
+                "depth": {
+                  "type": "number",
+                  "description": "0 no topo da árvore"
+                },
+                "declaredReach": {
+                  "type": "string",
+                  "enum": [
+                    "external",
+                    "domain",
+                    "internal"
+                  ],
+                  "description": "O alcance declarado no próprio tipo"
+                },
+                "reach": {
+                  "type": "string",
+                  "enum": [
+                    "external",
+                    "domain",
+                    "internal"
+                  ],
+                  "description": "Quem pode consumir os componentes do tipo: external, domain ou internal; o do próprio tipo ou herdado do tipo acima"
+                },
+                "components": {
+                  "type": "number",
+                  "description": "Componentes que apontam direto para o tipo (OF_TYPE)"
+                }
+              },
+              "required": [
+                "key",
+                "depth",
+                "components"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Em árvore: cada tipo depois do pai, irmãos em ordem de nome"
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "types": {
+                "$ref": "#/components/schemas/Coverage"
+              }
+            },
+            "required": [
+              "types"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "additionalProperties": false
+      },
+      "ChannelGetArgs": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Canal: chave, apelido, nome ou último segmento da chave"
+          },
+          "environment": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Ambiente (ex.: env:prd): o retrato das versões implantadas nele: chave, apelido, nome ou último segmento da chave"
+          },
+          "includeStale": {
+            "type": "boolean",
+            "description": "Inclui afirmações stale (que a fonte deixou de fazer), com a data em que foram vistas pela última vez, e as inferidas que uma pessoa rejeitou, com `rejected` (quem e por quê)"
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "full"
+            ],
+            "description": "summary: cada afirmação só com source, evidence e props (status e state quando fogem do comum); full: com scope, observedAt e firstObservedAt. Padrão: full"
+          }
+        },
+        "required": [
+          "channel"
+        ],
+        "additionalProperties": false
+      },
+      "ChannelGetResult": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "description": "O ambiente do recorte, quando `environment` foi pedido: os componentes implantados nele aparecem na versão implantada"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/NodeView"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "description": "O tipo do canal na organização (OF_TYPE)"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "description": "O dono do canal: quem decide sobre a base"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "PART_OF",
+                    "OWNED_BY",
+                    "MEMBER_OF",
+                    "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
+                    "HOSTED_IN",
+                    "PROVIDES",
+                    "HAS_ENDPOINT",
+                    "CONSUMES",
+                    "CALLS",
+                    "PUBLISHES",
+                    "SUBSCRIBES",
+                    "VERSION_OF",
+                    "SPECIFIED_BY",
+                    "USES_RESOURCE",
+                    "HOSTED_ON",
+                    "INSTANCE_OF",
+                    "IN_ENVIRONMENT",
+                    "DEPLOYED_IN",
+                    "RUNS",
+                    "ROUTES",
+                    "REACHES_VIA",
+                    "BUILT_WITH",
+                    "DEPENDS_ON",
+                    "PRODUCES",
+                    "OWNS_DATA",
+                    "READS",
+                    "WRITES"
+                  ]
+                },
+                "node": {
+                  "$ref": "#/components/schemas/NodeRef"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "out",
+                    "in"
+                  ],
+                  "description": "Visto do nó dono: out (dono → node) ou in (node → dono)"
+                },
+                "identity": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "description": "Propriedades que distinguem duas afirmações entre os mesmos nós"
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Fact"
+                  }
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "base",
+                    "module"
+                  ],
+                  "description": "Papel no canal: base (a casca) ou module; base quando alguma fonte diz base"
+                },
+                "owners": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Edge"
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "node",
+                "facts",
+                "owners"
+              ],
+              "additionalProperties": false,
+              "description": "Relação lógica vista de um nó, com uma afirmação por fonte e escopo"
+            },
+            "description": "Os componentes que compõem o canal (COMPOSES), a base primeiro, cada um com o dono"
+          },
+          "behind": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Domain",
+                    "DomainLevel",
+                    "System",
+                    "Component",
+                    "ComponentType",
+                    "Channel",
+                    "ChannelType",
+                    "Repository",
+                    "Api",
+                    "Endpoint",
+                    "Topic",
+                    "Contract",
+                    "Resource",
+                    "Group",
+                    "OrgLevel",
+                    "Person",
+                    "Technology",
+                    "Library",
+                    "Dataset",
+                    "Environment"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "criticality": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "description": "Só em componentes: a criticidade para o negócio, quando o catálogo a declara"
+                },
+                "version": {
+                  "type": "string",
+                  "description": "Em APIs e tópicos versionados, a versão da interface (v1, v2). Em componentes, só no recorte de um ambiente: a versão implantada nele (no canário, mais de uma, separadas por vírgula)"
+                },
+                "owners": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Edge"
+                  }
+                },
+                "usedBy": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Os componentes do canal que dependem dele"
+                }
+              },
+              "required": [
+                "key",
+                "type",
+                "owners",
+                "usedBy"
+              ],
+              "additionalProperties": false,
+              "description": "Ponta de uma relação: o suficiente para identificar o nó e seguir com outra consulta"
+            },
+            "description": "Os componentes de que os do canal dependem direto, fora do canal"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependencyEdge"
+            },
+            "description": "As dependências dos componentes do canal para os de `behind`, com as afirmações"
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Coverage"
+              }
+            },
+            "required": [
+              "components"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "channel",
+          "types",
+          "owners",
+          "components",
+          "behind",
+          "dependencies"
         ],
         "additionalProperties": false
       },
@@ -3070,6 +3626,8 @@
                               "OWNED_BY",
                               "MEMBER_OF",
                               "AT_LEVEL",
+                              "OF_TYPE",
+                              "COMPOSES",
                               "HOSTED_IN",
                               "PROVIDES",
                               "HAS_ENDPOINT",
@@ -3188,6 +3746,8 @@
                         "OWNED_BY",
                         "MEMBER_OF",
                         "AT_LEVEL",
+                        "OF_TYPE",
+                        "COMPOSES",
                         "HOSTED_IN",
                         "PROVIDES",
                         "HAS_ENDPOINT",
@@ -3320,15 +3880,16 @@
             "type": "string",
             "enum": [
               "service",
-              "bff",
+              "job",
               "web",
               "mobile",
-              "job",
+              "terminal",
               "library",
               "infra",
-              "frontend"
+              "frontend",
+              "bff"
             ],
-            "description": "Só componentes deste tipo, com os caminhos. `frontend` é o nome obsoleto de `web`: vale como ele, e a resposta traz `web`"
+            "description": "Só componentes deste tipo, com os caminhos. `kind` é a natureza do componente (service, job, web, mobile, terminal, library, infra); o papel (BFF, proxy de fornecedor) é o tipo da organização, no filtro `type`. Nomes obsoletos valem como o atual, e a resposta traz o atual: `frontend` é `web`, `bff` é `service`"
           },
           "environment": {
             "type": "string",
@@ -3391,6 +3952,9 @@
                         "DomainLevel",
                         "System",
                         "Component",
+                        "ComponentType",
+                        "Channel",
+                        "ChannelType",
                         "Repository",
                         "Api",
                         "Endpoint",
@@ -3481,10 +4045,10 @@
                 "type": "string",
                 "enum": [
                   "service",
-                  "bff",
+                  "job",
                   "web",
                   "mobile",
-                  "job",
+                  "terminal",
                   "library",
                   "infra"
                 ]
@@ -3504,6 +4068,9 @@
                         "DomainLevel",
                         "System",
                         "Component",
+                        "ComponentType",
+                        "Channel",
+                        "ChannelType",
                         "Repository",
                         "Api",
                         "Endpoint",
@@ -4470,6 +5037,9 @@
                     "DomainLevel",
                     "System",
                     "Component",
+                    "ComponentType",
+                    "Channel",
+                    "ChannelType",
                     "Repository",
                     "Api",
                     "Endpoint",
@@ -4611,6 +5181,9 @@
                   "DomainLevel",
                   "System",
                   "Component",
+                  "ComponentType",
+                  "Channel",
+                  "ChannelType",
                   "Repository",
                   "Api",
                   "Endpoint",
@@ -4932,6 +5505,9 @@
                 "DomainLevel",
                 "System",
                 "Component",
+                "ComponentType",
+                "Channel",
+                "ChannelType",
                 "Repository",
                 "Api",
                 "Endpoint",
@@ -4990,6 +5566,9 @@
                     "DomainLevel",
                     "System",
                     "Component",
+                    "ComponentType",
+                    "Channel",
+                    "ChannelType",
                     "Repository",
                     "Api",
                     "Endpoint",
@@ -5101,6 +5680,8 @@
                     "OWNED_BY",
                     "MEMBER_OF",
                     "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
                     "HOSTED_IN",
                     "PROVIDES",
                     "HAS_ENDPOINT",
@@ -5196,6 +5777,9 @@
                   "DomainLevel",
                   "System",
                   "Component",
+                  "ComponentType",
+                  "Channel",
+                  "ChannelType",
                   "Repository",
                   "Api",
                   "Endpoint",
@@ -5302,6 +5886,9 @@
                           "DomainLevel",
                           "System",
                           "Component",
+                          "ComponentType",
+                          "Channel",
+                          "ChannelType",
                           "Repository",
                           "Api",
                           "Endpoint",
@@ -5388,6 +5975,9 @@
                   "DomainLevel",
                   "System",
                   "Component",
+                  "ComponentType",
+                  "Channel",
+                  "ChannelType",
                   "Repository",
                   "Api",
                   "Endpoint",
@@ -5454,6 +6044,9 @@
                     "DomainLevel",
                     "System",
                     "Component",
+                    "ComponentType",
+                    "Channel",
+                    "ChannelType",
                     "Repository",
                     "Api",
                     "Endpoint",
@@ -5496,6 +6089,8 @@
                     "OWNED_BY",
                     "MEMBER_OF",
                     "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
                     "HOSTED_IN",
                     "PROVIDES",
                     "HAS_ENDPOINT",
@@ -5956,6 +6551,9 @@
                     "DomainLevel",
                     "System",
                     "Component",
+                    "ComponentType",
+                    "Channel",
+                    "ChannelType",
                     "Repository",
                     "Api",
                     "Endpoint",
@@ -6036,6 +6634,9 @@
                         "DomainLevel",
                         "System",
                         "Component",
+                        "ComponentType",
+                        "Channel",
+                        "ChannelType",
                         "Repository",
                         "Api",
                         "Endpoint",
@@ -6069,6 +6670,8 @@
                         "OWNED_BY",
                         "MEMBER_OF",
                         "AT_LEVEL",
+                        "OF_TYPE",
+                        "COMPOSES",
                         "HOSTED_IN",
                         "PROVIDES",
                         "HAS_ENDPOINT",
@@ -6235,6 +6838,8 @@
               "OWNED_BY",
               "MEMBER_OF",
               "AT_LEVEL",
+              "OF_TYPE",
+              "COMPOSES",
               "HOSTED_IN",
               "PROVIDES",
               "HAS_ENDPOINT",
@@ -6311,6 +6916,8 @@
                     "OWNED_BY",
                     "MEMBER_OF",
                     "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
                     "HOSTED_IN",
                     "PROVIDES",
                     "HAS_ENDPOINT",
@@ -6743,6 +7350,9 @@
                         "DomainLevel",
                         "System",
                         "Component",
+                        "ComponentType",
+                        "Channel",
+                        "ChannelType",
                         "Repository",
                         "Api",
                         "Endpoint",
@@ -6776,6 +7386,8 @@
                         "OWNED_BY",
                         "MEMBER_OF",
                         "AT_LEVEL",
+                        "OF_TYPE",
+                        "COMPOSES",
                         "HOSTED_IN",
                         "PROVIDES",
                         "HAS_ENDPOINT",
@@ -7038,6 +7650,9 @@
                               "DomainLevel",
                               "System",
                               "Component",
+                              "ComponentType",
+                              "Channel",
+                              "ChannelType",
                               "Repository",
                               "Api",
                               "Endpoint",
@@ -7071,6 +7686,8 @@
                               "OWNED_BY",
                               "MEMBER_OF",
                               "AT_LEVEL",
+                              "OF_TYPE",
+                              "COMPOSES",
                               "HOSTED_IN",
                               "PROVIDES",
                               "HAS_ENDPOINT",
@@ -7427,6 +8044,8 @@
                   "OWNED_BY",
                   "MEMBER_OF",
                   "AT_LEVEL",
+                  "OF_TYPE",
+                  "COMPOSES",
                   "HOSTED_IN",
                   "PROVIDES",
                   "HAS_ENDPOINT",
@@ -7547,6 +8166,8 @@
                       "OWNED_BY",
                       "MEMBER_OF",
                       "AT_LEVEL",
+                      "OF_TYPE",
+                      "COMPOSES",
                       "HOSTED_IN",
                       "PROVIDES",
                       "HAS_ENDPOINT",
@@ -7676,6 +8297,9 @@
                     "DomainLevel",
                     "System",
                     "Component",
+                    "ComponentType",
+                    "Channel",
+                    "ChannelType",
                     "Repository",
                     "Api",
                     "Endpoint",
@@ -7725,6 +8349,8 @@
                     "OWNED_BY",
                     "MEMBER_OF",
                     "AT_LEVEL",
+                    "OF_TYPE",
+                    "COMPOSES",
                     "HOSTED_IN",
                     "PROVIDES",
                     "HAS_ENDPOINT",
@@ -9098,7 +9724,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Um componente: dono, sistema e domínio, repositório, stack (tecnologias e versões), APIs oferecidas com os endpoints, `packages`: os pacotes que ele gera (num framework ou biblioteca interna; quem usa cada um: library_usage), gateways por onde sai, recursos usados até a instância e o motor (banco → servidor → tecnologia e versão), com o ambiente do recurso e o da instância (`environments`), e `data`: os datasets (coleções, tabelas) de que ele é dono da estrutura (`owns`), que lê (`reads`) e em que escreve (`writes`), lidos do código no build. `revision`: de que commit e versão é o retrato da linha principal. `deployments`: onde o componente roda, uma implantação por ambiente e commit, com a versão, desde quando, `sameAsDefault` (é o commit da linha principal) e `frozen` (o grafo tem o retrato daquela versão); com includeStale, também as que saíram (histórico). Para ver o que mudou entre a linha principal e um ambiente, use component_compare. Sem dono, recurso, dataset ou implantação, vem `coverage` daquele tipo de fato. O contrato de cada endpoint vem pelo contract_get. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Um componente: dono, sistema e domínio, repositório, stack (tecnologias e versões), APIs oferecidas com os endpoints, `packages`: os pacotes que ele gera (num framework ou biblioteca interna; quem usa cada um: library_usage), gateways por onde sai, recursos usados até a instância e o motor (banco → servidor → tecnologia e versão), com o ambiente do recurso e o da instância (`environments`), e `types`: o tipo do componente no vocabulário da organização (OF_TYPE), com `path` (os tipos de que ele faz parte, do pai até o topo) e `reach` (quem pode consumir: external, domain ou internal, herdado do tipo acima); `channels`: os canais que ele compõe (COMPOSES), com `role` (base ou module); `data`: os datasets (coleções, tabelas) de que ele é dono da estrutura (`owns`), que lê (`reads`) e em que escreve (`writes`), lidos do código no build. `revision`: de que commit e versão é o retrato da linha principal. `deployments`: onde o componente roda, uma implantação por ambiente e commit, com a versão, desde quando, `sameAsDefault` (é o commit da linha principal) e `frozen` (o grafo tem o retrato daquela versão); com includeStale, também as que saíram (histórico). Para ver o que mudou entre a linha principal e um ambiente, use component_compare. Sem dono, recurso, dataset ou implantação, vem `coverage` daquele tipo de fato. O contrato de cada endpoint vem pelo contract_get. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -9149,7 +9775,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Lista componentes com o dono de cada um, e filtros combináveis: domínio (pelo sistema, inclui subdomínios), time dono (inclui subgrupos), kind, e tecnologia (pela stack do componente ou pelo motor do banco que ele usa). Cada componente traz `matchedBy`: o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use architecture_overview. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Lista componentes com o dono e o tipo da organização de cada um, e filtros combináveis: domínio (pelo sistema, inclui subdomínios), time dono (inclui subgrupos), kind, tecnologia (pela stack do componente ou pelo motor do banco que ele usa), tipo da organização (OF_TYPE, inclui os tipos abaixo: External Service traz os BFFs) e canal (COMPOSES). Cada componente traz `matchedBy`: o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use architecture_overview. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -9166,6 +9792,107 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ComponentsListResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queries/component_types": {
+      "post": {
+        "summary": "Mesma consulta da ferramenta MCP component_types",
+        "tags": [
+          "consulta"
+        ],
+        "description": "Os tipos de componente no vocabulário da organização (ComponentType: External Service, BFF, Domain Service), em árvore: cada um depois do tipo de que faz parte (`parent`, `depth`). `declaredReach` é o alcance declarado no tipo; `reach`, o que vale para ele (o próprio ou o do tipo acima): quem pode consumir os componentes do tipo (external: quem está fora; domain: outros domínios; internal: só o próprio domínio). `components`: quantos componentes apontam direto para o tipo. Os componentes de um tipo: components_list com `type`. Vazio vem com `coverage`: a organização ainda não carregou tipos.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentTypesArgs"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentTypesResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Erro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queries/channel_get": {
+      "post": {
+        "summary": "Mesma consulta da ferramenta MCP channel_get",
+        "tags": [
+          "consulta"
+        ],
+        "description": "Um canal (o app, o internet banking, o caixa eletrônico): o tipo e o dono, `components`, os componentes que o compõem (COMPOSES), a base primeiro e depois os módulos, cada um com `role` e o dono, e `behind`, os componentes de que os do canal dependem direto (por API, endpoint ou evento), cada um com o dono e `usedBy`; as afirmações de cada dependência estão em `dependencies`. Para entrar no canal, o normal é um módulo, falando com o dono do canal sobre a base. O público do canal não é fato do grafo. Sem componentes, vem `coverage`. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelGetArgs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelGetResult"
                 }
               }
             }

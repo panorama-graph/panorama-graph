@@ -32,6 +32,7 @@ import { LibraryUseTable } from "@/components/LibraryUseTable";
 import { techOf } from "@/lib/tech";
 import { COMPONENT_KINDS, currentKind } from "@/lib/kinds";
 import { CriticalityChip } from "@/components/CriticalityChip";
+import { ROLE_LABEL, reachLabel } from "@/lib/componentTypes";
 import { NodeHeader, Relations, TabBar, nameOf, useTab } from "./common";
 import { LibraryUsers } from "./LibraryView";
 
@@ -164,6 +165,56 @@ function Sheet({ data, onLibraries }: { data: ComponentGet; onLibraries: () => v
           }}
         />
       </Section>
+      {data.types.length > 0 && (
+        <Section title="Tipo">
+          <EdgeList
+            edges={data.types}
+            owner={name}
+            detail={false}
+            extra={{
+              header: "Faz parte de",
+              render: (e) => {
+                const t = e as ComponentGet["types"][number];
+                return (
+                  <Stack spacing={0.5}>
+                    {t.path.length > 0 && (
+                      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                        {t.path.map((p, i) => (
+                          <Stack key={p.key} direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                            {i > 0 && <Typography variant="body2" color="text.secondary">›</Typography>}
+                            <NodeLink node={p} />
+                          </Stack>
+                        ))}
+                      </Stack>
+                    )}
+                    {t.reach && (
+                      <Typography variant="caption" color="text.secondary">
+                        {reachLabel(t.reach)}
+                      </Typography>
+                    )}
+                  </Stack>
+                );
+              },
+            }}
+          />
+        </Section>
+      )}
+      {data.channels.length > 0 && (
+        <Section title="Canais" count={data.channels.length}>
+          <EdgeList
+            edges={data.channels}
+            owner={name}
+            detail={false}
+            extra={{
+              header: "Papel",
+              render: (e) => {
+                const role = (e as ComponentGet["channels"][number]).role;
+                return role ? <Chip size="small" variant="outlined" label={ROLE_LABEL[role] ?? role} /> : "—";
+              },
+            }}
+          />
+        </Section>
+      )}
       <Section title="Repositório">
         <EdgeList edges={data.repositories} owner={name} empty="Nenhum repositório afirmado." />
       </Section>

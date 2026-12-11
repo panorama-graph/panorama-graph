@@ -158,6 +158,28 @@ export function relationIdentity(r: { type: RelationType; from: string; to: stri
   return JSON.stringify([r.type, r.from, r.to, ...idProps]);
 }
 
+/**
+ * Regras dos tipos que a carga consegue conferir sozinha: um tipo por componente e por canal (OF_TYPE), e o alcance
+ * de um tipo de componente igual ao do tipo de que ele faz parte, quando os dois estão na carga e o declaram. Entre
+ * cargas, duas afirmações aparecem como divergência (fact_divergences).
+ */
+function typeRules(nodes: NodeFact[], relations: RelationFact[]): string[] {
+  const errors: string[] = [];
+  const typesOf = new Map<string, string[]>();
+  for (const r of relations.filter((x) => x.type === "OF_TYPE")) typesOf.set(r.from, [...(typesOf.get(r.from) ?? []), r.to]);
+  for (const [from, types] of typesOf) {
+    if (types.length > 1) errors.push(`${from}: OF_TYPE para mais de um tipo (${types.join(", ")}); aponte só o mais específico`);
+  }
+  const reach = new Map(nodes.filter((n) => n.type === "ComponentType" && n.props?.reach).map((n) => [n.key, n.props!.reach]));
+  for (const r of relations.filter((x) => x.type === "PART_OF" && x.fromType === "ComponentType")) {
+    const [own, parent] = [reach.get(r.from), reach.get(r.to)];
+    if (own && parent && own !== parent) {
+      errors.push(`${r.from}: reach "${own}" contradiz o de ${r.to} ("${parent}"), de que ele faz parte; o tipo de baixo herda o alcance`);
+    }
+  }
+  return errors;
+}
+
 /** Valida o payload contra o modelo. Tudo ou nada: qualquer erro recusa a carga inteira. */
 export function validateSnapshot(body: IngestBody): Validation {
   const errors: string[] = [];
@@ -232,6 +254,7 @@ export function validateSnapshot(body: IngestBody): Validation {
     relations.push(fact);
   });
 
+  errors.push(...typeRules(nodes, relations));
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,

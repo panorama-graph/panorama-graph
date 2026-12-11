@@ -6,6 +6,8 @@
 import type {
   ApiConsumersResult,
   ArchitectureOverviewResult,
+  ChannelGetResult,
+  ComponentTypesResult,
   ComponentCompareResult,
   ComponentDependenciesResult,
   ComponentGetResult,
@@ -68,6 +70,11 @@ export type ComponentGet = ComponentGetResult;
 export type Deployment = ComponentGet["deployments"][number];
 export type ComponentCompare = ComponentCompareResult;
 export type ComponentsList = ComponentsListResult;
+/** Os tipos de componente da organização, em árvore, com o alcance. */
+export type ComponentTypes = ComponentTypesResult;
+export type ComponentTypeRow = ComponentTypes["types"][number];
+/** Um canal: tipo, dono, a base e os módulos, e os componentes por trás. */
+export type ChannelGet = ChannelGetResult;
 export type ApiConsumers = ApiConsumersResult;
 
 /** Sem endpoint: as APIs, os contratos e os endpoints; com endpoint: o contrato daquela operação. */

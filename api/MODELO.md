@@ -27,6 +27,9 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 | `DomainLevel` | `domain-level:` | Nível da árvore de domínios, no vocabulário da organização (grupo de domínio, domínio de negócio). Cada domínio diz o seu nível por AT_LEVEL | `name`, `description`, `order` |
 | `System` | `system:` | Conjunto de componentes que entregam uma capacidade | `name`, `description` |
 | `Component` | `component:` | Unidade implantável | `name`, `description`, `kind`, `criticality` |
+| `ComponentType` | `component-type:` | Tipo de componente no vocabulário da organização (External Service, BFF, Domain Service). Os tipos formam uma árvore por PART_OF (BFF faz parte de External Service), e cada componente diz o seu por OF_TYPE | `name`, `description`, `reach` |
+| `Channel` | `channel:` | Canal pelo qual o usuário chega à organização (o app, o internet banking, o caixa eletrônico). Os componentes o compõem (COMPOSES), como base ou como módulo | `name`, `description` |
+| `ChannelType` | `channel-type:` | Tipo de canal no vocabulário da organização (web, mobile, caixa eletrônico, URA). Cada canal diz o seu por OF_TYPE | `name`, `description` |
 | `Repository` | `repo:` | Repositório de código | `name`, `description`, `url` |
 | `Api` | `api:` | Interface oferecida. Duas versões que convivem (v1 e v2) são duas APIs | `name`, `description`, `kind`, `version` |
 | `Endpoint` | `endpoint:` | Operação de uma API HTTP | `name`, `description`, `method`, `path`, `operationId`, `contract` |
@@ -45,10 +48,12 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 
 | Relação | De → para | O que é | Natureza | Propriedades |
 |---|---|---|---|---|
-| `PART_OF` | System → Domain<br>Component → System<br>Group → Group<br>Domain → Domain | Pertence a | estrutura | — |
-| `OWNED_BY` | Component → Group<br>System → Group<br>Domain → Group<br>Api → Group | É de responsabilidade de | organização | — |
+| `PART_OF` | System → Domain<br>Component → System<br>Group → Group<br>Domain → Domain<br>ComponentType → ComponentType | Pertence a | estrutura | — |
+| `OWNED_BY` | Component → Group<br>System → Group<br>Domain → Group<br>Api → Group<br>Channel → Group | É de responsabilidade de | organização | — |
 | `MEMBER_OF` | Person → Group | Pessoa é membro do grupo | organização | `role`, `lead` |
 | `AT_LEVEL` | Group → OrgLevel<br>Domain → DomainLevel | Grupo está no nível da estrutura organizacional; domínio está no nível da árvore de domínios | organização | — |
+| `OF_TYPE` | Component → ComponentType<br>Channel → ChannelType | Componente é do tipo, o mais específico que se conhece (faz parte também dos tipos acima dele); canal é do tipo | organização | — |
+| `COMPOSES` | Component → Channel | Componente compõe o canal: é a base dele ou um módulo que entra nele | estrutura | `role` |
 | `HOSTED_IN` | Component → Repository | Código do componente está no repositório | estrutura | — |
 | `PROVIDES` | Component → Api | Componente oferece a API | lógica | — |
 | `HAS_ENDPOINT` | Api → Endpoint | API tem a operação | estrutura | — |
@@ -77,6 +82,7 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 |---|---|
 | `MEMBER_OF.role` | Papel no grupo (string) |
 | `MEMBER_OF.lead` | Lidera o grupo (boolean) |
+| `COMPOSES.role` | Papel no canal: base, module (string) |
 | `USES_RESOURCE.access` | Tipo de acesso (string) |
 | `DEPLOYED_IN.version` | Versão do artefato em execução (rótulo, ex.: 1.4.0 ou 1.5.0-RC.2) (string) |
 | `DEPLOYED_IN.commit` | Commit de que o artefato em execução foi construído (string) |
@@ -101,8 +107,9 @@ Uma propriedade de **identidade** distingue duas afirmações da mesma fonte ent
 
 | Onde | Valores aceitos |
 |---|---|
-| `Component.kind` | `service`, `bff`, `web`, `mobile`, `job`, `library`, `infra` |
+| `Component.kind` | `service`, `job`, `web`, `mobile`, `terminal`, `library`, `infra` |
 | `Component.criticality` | `critical`, `high`, `medium`, `low` |
+| `ComponentType.reach` | `external`, `domain`, `internal` |
 | `Api.kind` | `http`, `event` |
 | `Topic.kind` | `topic`, `queue` |
 | `Contract.kind` | `openapi`, `asyncapi`, `pact`, `schema` |
@@ -110,6 +117,7 @@ Uma propriedade de **identidade** distingue duas afirmações da mesma fonte ent
 | `Dataset.kind` | `collection`, `table`, `view` |
 | `Dataset.store` | `relational`, `document`, `key-value`, `wide-column`, `search`, `graph`, `time-series`, `object` |
 | `Environment.kind` | `development`, `test`, `staging`, `production` |
+| `COMPOSES.role` | `base`, `module` |
 | `USES_RESOURCE.access` | `read`, `write`, `read-write` |
 | `state` de uma afirmação | `observed`, `inferred`, `confirmed` |
 | `status` de uma afirmação | `current`, `stale` |
@@ -123,7 +131,7 @@ Os pares são validados pelo tipo do nó, e não pelo `kind`: `ROUTES` exige um 
 
 - os tipos de nó, os tipos de relação e os pares válidos;
 - as propriedades de cada tipo: uma propriedade fora da tabela recusa o retrato inteiro. Os valores são texto, booleano, lista de textos ou, em `OrgLevel.order` e `DomainLevel.order`, número;
-- os valores das propriedades com lista fechada (tabela [Valores fixos](#valores-fixos)): `Component.kind`, `Environment.kind` e os demais;
+- os valores das propriedades com lista fechada (tabela [Valores fixos](#valores-fixos)): `Component.kind`, `Environment.kind` e os demais. Ficam fixos os valores com que o produto decide alguma coisa: o `kind` do componente é a natureza dele (o que roda no servidor, no navegador, num equipamento, o que é biblioteca), e o alcance (`ComponentType.reach`) diz quem pode consumir;
 - o formato da chave e o prefixo de cada tipo;
 - os formatos dos artefatos de build lidos pelo `graph-publish` (manifesto, clientes HTTP, acesso a dados), especificados em [panorama-graph-adapters/schemas/](https://github.com/panorama-graph/panorama-graph-adapters/tree/main/schemas).
 
@@ -133,6 +141,7 @@ Os pares são validados pelo tipo do nó, e não pelo `kind`: `ROUTES` exige um 
 - **as fontes:** o nome da `source` (minúsculas, dígitos e hífen) e as chaves e valores do `scope`;
 - **a organização em grupos:** `Group PART_OF Group` aninha quantos níveis houver, e os níveis (`OrgLevel`) têm o nome que a organização usa (veja [Estrutura organizacional](#estrutura-organizacional));
 - **a árvore de domínios:** `Domain PART_OF Domain` aninha os domínios, e os níveis (`DomainLevel`) têm o nome que a organização usa (veja [Níveis de domínio](#níveis-de-domínio));
+- **os tipos de componente e os canais:** a árvore de tipos (`ComponentType`, como External Service e BFF), os canais e os tipos de canal (`ChannelType`), com o nome que a organização usa (veja [Tipos de componente e canais](#tipos-de-componente-e-canais));
 - **os textos:** `name` e `description` de qualquer nó, `role` em `MEMBER_OF`.
 
 ### Receitas de chave
@@ -155,6 +164,8 @@ Fontes diferentes só falam do mesmo nó se usarem a mesma chave. O [SDK](../sdk
 | `Domain`, `System`, `Group` | o identificador curto na fonte | `domain:catalog`, `system:catalog/products`, `group:catalog-team` |
 | `OrgLevel` | o nome do nível na organização | `level:tribo`, `level:time` |
 | `DomainLevel` | o nome do nível na organização | `domain-level:grupo`, `domain-level:negocio` |
+| `ComponentType` | o nome do tipo na organização | `component-type:external-service`, `component-type:bff` |
+| `Channel`, `ChannelType` | o nome do canal e o do tipo de canal na organização | `channel:app-pf`, `channel-type:atm` |
 | `Person` | o login no diretório | `person:maria.silva` |
 
 ### Estrutura organizacional
@@ -201,6 +212,31 @@ relations:
   - { type: PART_OF, from: domain:varejo/pagamentos, to: domain:varejo, evidence: domains/varejo-pagamentos }
 ```
 
+### Tipos de componente e canais
+
+O `kind` do componente é a natureza dele, que o build afirma sem opinião. O papel que a organização dá a ele (BFF, proxy de fornecedor, serviço de domínio) é o **tipo**: um `ComponentType` com o nome que a organização usa. Os tipos formam uma árvore por `PART_OF`, como os domínios: o padrão faz parte da camada (BFF e Proxy de fornecedor fazem parte de External Service). Cada componente aponta com `OF_TYPE` para um tipo só, o mais específico que se conhece, e faz parte também dos tipos acima dele: o filtro por External Service traz os BFFs.
+
+O `reach` de um tipo diz quem pode consumir os componentes dele: `external` (quem está fora: o canal, o parceiro), `domain` (outros domínios) ou `internal` (só o próprio domínio). Ele é declarado na camada e vale para os tipos abaixo, que não o repetem; a carga recusa um tipo que declare alcance diferente do tipo de que faz parte. Uma organização sem tipos não perde nada: o `kind` continua respondendo o que é cada componente.
+
+O **canal** (`Channel`) é por onde o usuário chega à organização: o app, o internet banking, o caixa eletrônico. Ele tem tipo (`OF_TYPE` para um `ChannelType`, também com o nome da organização) e dono (`OWNED_BY`, quem decide sobre a base). Os componentes o compõem com `COMPOSES`: `role: base` é a casca (o app, o host dos micro-frontends, o software do terminal), e `role: module` a funcionalidade que entra nela, com o dono dela. Só compõe o canal o que é entregue nele; os serviços por trás aparecem pelas dependências (o `channel_get` os mostra). O público do canal e como uma mudança chega ao usuário não são fatos do grafo: ficam na documentação do canal.
+
+```yaml
+nodes:
+  - { key: component-type:external-service, name: External Service, reach: external, evidence: tipos/external-service }
+  - { key: component-type:bff, name: BFF, evidence: tipos/bff }
+  - { key: component-type:vendor-proxy, name: Proxy de fornecedor, evidence: tipos/vendor-proxy }
+  - { key: channel-type:mobile, name: Aplicativo, evidence: canais/tipos/mobile }
+  - { key: channel:app-pf, name: App PF, evidence: canais/app-pf }
+relations:
+  - { type: PART_OF, from: component-type:bff, to: component-type:external-service, evidence: tipos/bff }
+  - { type: PART_OF, from: component-type:vendor-proxy, to: component-type:external-service, evidence: tipos/vendor-proxy }
+  - { type: OF_TYPE, from: component:app-pf-bff, to: component-type:bff, evidence: componentes/app-pf-bff }
+  - { type: OF_TYPE, from: channel:app-pf, to: channel-type:mobile, evidence: canais/app-pf }
+  - { type: OWNED_BY, from: channel:app-pf, to: group:canais-digitais, evidence: canais/app-pf }
+  - { type: COMPOSES, from: component:app-pf-shell, to: channel:app-pf, role: base, evidence: canais/app-pf }
+  - { type: COMPOSES, from: component:pix-module, to: channel:app-pf, role: module, evidence: canais/app-pf }
+```
+
 ### Versões de APIs e tópicos
 
 Uma API ou um tópico com duas versões que convivem (a v1 ainda servida enquanto os consumidores migram para a v2) são dois nós, cada um com `version` (`v1`, `v2`): quem consome uma versão é quem aponta para o nó dela. A versão é só a maior, no formato `v<N>`; a interface sem versão não tem `version`, e a chave é a de sempre. A release do componente (1.4.0, 2.0.0) não é versão da interface: é a versão implantada (`DEPLOYED_IN`).
@@ -222,7 +258,7 @@ Uma chave diferente para a mesma coisa vira um nó duplicado. Ele se resolve com
 | Assunto | Nós e relações | Quem publica |
 |---|---|---|
 | Organização | `Group`, `OrgLevel`, `Person`, `PART_OF` entre grupos, `AT_LEVEL` entre grupo e nível, `MEMBER_OF` | O diretório da empresa. Sem adaptador do produto: um adaptador próprio (o `example-seed` é o modelo) ou o `graph-seed` |
-| Catálogo | `Domain`, `DomainLevel`, `System`, `PART_OF`, `AT_LEVEL` entre domínio e nível, `OWNED_BY`, os componentes de infraestrutura (`kind: infra`) | O catálogo de serviços. Sem adaptador: `graph-seed` |
+| Catálogo | `Domain`, `DomainLevel`, `System`, `PART_OF`, `AT_LEVEL` entre domínio e nível, `OWNED_BY`, os componentes de infraestrutura (`kind: infra`), `ComponentType`, `Channel`, `ChannelType`, `OF_TYPE`, `COMPOSES` | O catálogo de serviços. Sem adaptador: `graph-seed` |
 | Build de cada componente | `Component`, `Repository`, `HOSTED_IN`, `BUILT_WITH`, `DEPENDS_ON`, `Api`, `Endpoint`, `PROVIDES`, `HAS_ENDPOINT`, `CONSUMES`, `CALLS`, `Topic`, `PUBLISHES`, `SUBSCRIBES`, `Contract`, `SPECIFIED_BY`, `Dataset`, `OWNS_DATA`, `READS`, `WRITES` | `graph-publish`, no CI de cada componente, a partir dos artefatos do build |
 | O que roda em cada ambiente | `Environment`, `DEPLOYED_IN` | `graph-deployments`, que lê o cluster Kubernetes |
 | Infraestrutura | `Environment`, `Resource`, `IN_ENVIRONMENT`, `RUNS`, `INSTANCE_OF`, `ROUTES`, `REACHES_VIA` | Os manifestos do cluster. Sem adaptador do produto: um adaptador próprio (o `example-seed` é o modelo) ou o `graph-seed` |
@@ -240,6 +276,10 @@ O modelo é fechado: um adaptador nunca cria um tipo de nó, de relação ou de 
 | Função serverless, worker, consumidor de fila | `Component` (`kind: service` ou `job`) |
 | Site, SPA, micro-frontend | `Component` (`kind: web`) |
 | Aplicativo | `Component` (`kind: mobile`) |
+| Software de caixa eletrônico, PDV, totem | `Component` (`kind: terminal`) |
+| BFF, proxy de fornecedor, serviço de domínio, camada de fronteira | `Component` com o `kind` da natureza (normalmente `service`) e `OF_TYPE` para o `ComponentType` com esse nome |
+| App, internet banking, caixa eletrônico, URA (o canal, e não o software) | `Channel`, com `OF_TYPE` para o `ChannelType` e `COMPOSES` dos componentes que o compõem |
+| Módulo ou micro-frontend dentro de um app | `Component` com `COMPOSES` para o canal, `role: module` |
 | Subdomínio, grupo de domínios, domínio de negócio | `Domain` com `PART_OF` para o domínio de que faz parte, no `DomainLevel` com esse nome (`AT_LEVEL`) |
 | Criticidade, importância do componente | `criticality` do `Component`, declarada por uma fonte só (o catálogo) |
 | Projeto de testes, repositório de documentação | Fora do modelo: `Component` é o que se implanta. O repositório de um componente é o `Repository` dele |
@@ -277,9 +317,9 @@ O vocabulário segue o [modelo de entidades do Backstage](https://backstage.io/d
 | 10 | `DEPLOYED_IN` e o retrato congelado por commit (`revision`) |
 | 11 | `version` em `Api` e `Topic` (um nó por versão da interface), `VERSION_OF` e `via` em `DEPENDS_ON` |
 | 12 | `OrgLevel` e `AT_LEVEL` (os níveis da estrutura organizacional como nós), propriedade numérica (`order`) e `Group` sem `kind` |
-| 13 | `kind: web` em `Component`, no lugar de `frontend`, e `kind: mobile`; `criticality` em `Component`; `Domain PART_OF Domain` (subdomínios); `DomainLevel` e `Domain AT_LEVEL DomainLevel` (os níveis de domínio como nós) |
+| 13 | `kind: web` em `Component`, no lugar de `frontend`, e `kind: mobile`; `criticality` em `Component`; `Domain PART_OF Domain` (subdomínios); `DomainLevel` e `Domain AT_LEVEL DomainLevel` (os níveis de domínio como nós); `kind: terminal`, e `bff` deixa de ser `kind` (o papel vai para o tipo); `ComponentType` com `reach`, `PART_OF` entre tipos e `OF_TYPE`; `Channel`, `ChannelType` e `COMPOSES` (com `role`) |
 
-Na versão 13, `frontend` fica obsoleto. A API converte para `web` o que já estava gravado, na subida, e continua aceitando `frontend` na carga e nos argumentos das consultas, sempre gravando e devolvendo `web`. Na carga, ele deixa de ser aceito na versão 14. Quem usa o SDK precisa da versão dele no modelo 13, porque `assertModel()` recusa uma API em outra versão.
+Na versão 13, `frontend` e `bff` ficam obsoletos. A API converte o que já estava gravado, na subida (`frontend` para `web`, `bff` para `service`), e continua aceitando os dois na carga e nos argumentos das consultas, sempre gravando e devolvendo o nome atual. Na carga, eles deixam de ser aceitos na versão 14. Quem publicava `bff` passa a mandar `kind: service` e `OF_TYPE` para o tipo BFF da organização; sem isso, a informação de que o componente é um BFF se perde. Quem usa o SDK precisa da versão dele no modelo 13, porque `assertModel()` recusa uma API em outra versão.
 
 `Module` e `CONTAINS` (banco → dataset) ainda não fazem parte, e entram como mudança versionada.
 

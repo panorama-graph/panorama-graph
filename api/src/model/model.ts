@@ -56,16 +56,20 @@ export const DATASET_STORES = ["relational", "document", "key-value", "wide-colu
 export const ENVIRONMENT_KINDS = ["development", "test", "staging", "production"] as const;
 
 /**
- * `web`: o que roda no navegador (site, SPA, micro-frontend). `mobile`: aplicativo. `infra`: infraestrutura implantável
- * do catálogo (servidor de banco, broker, cache), com instâncias por ambiente.
+ * A natureza do componente, o que uma fonte afirma sem opinião: `service`, o que roda no servidor e atende chamadas;
+ * `job`, o que roda por agendamento ou evento, sem atender chamadas; `web`, o que roda no navegador (site, SPA,
+ * micro-frontend); `mobile`, aplicativo; `terminal`, o software de um equipamento (caixa eletrônico, PDV, totem);
+ * `library`, o que não roda, entra em outro componente; `infra`, infraestrutura implantável do catálogo (servidor de
+ * banco, broker, cache), com instâncias por ambiente. O papel (BFF, proxy de fornecedor) é o tipo da organização
+ * (`ComponentType`).
  */
-export const COMPONENT_KINDS = ["service", "bff", "web", "mobile", "job", "library", "infra"] as const;
+export const COMPONENT_KINDS = ["service", "job", "web", "mobile", "terminal", "library", "infra"] as const;
 
 /**
  * Nomes antigos de `Component.kind`, aceitos na carga e nos argumentos das consultas e convertidos para o atual: o
  * grafo só guarda e só devolve o atual. Na carga, valem até a versão seguinte do modelo.
  */
-export const DEPRECATED_COMPONENT_KINDS = { frontend: "web" } as const satisfies Record<string, (typeof COMPONENT_KINDS)[number]>;
+export const DEPRECATED_COMPONENT_KINDS = { frontend: "web", bff: "service" } as const satisfies Record<string, (typeof COMPONENT_KINDS)[number]>;
 
 /** Os valores que um argumento `kind` de consulta aceita: os atuais e os obsoletos. */
 export const COMPONENT_KIND_ARGS = [
@@ -79,6 +83,15 @@ export function currentComponentKind<T>(kind: T): T | (typeof COMPONENT_KINDS)[n
     ? DEPRECATED_COMPONENT_KINDS[kind as keyof typeof DEPRECATED_COMPONENT_KINDS]
     : kind;
 }
+
+/**
+ * Alcance de um tipo de componente: quem pode consumir os componentes dele. `external`, quem está fora (o canal, o
+ * parceiro); `domain`, outros domínios; `internal`, só o próprio domínio.
+ */
+export const REACHES = ["external", "domain", "internal"] as const;
+
+/** Papel de um componente no canal: `base`, a casca (o app, o host); `module`, a funcionalidade que entra nela. */
+export const CHANNEL_ROLES = ["base", "module"] as const;
 
 /** Criticidade do componente para o negócio, da maior para a menor. */
 export const CRITICALITIES = ["critical", "high", "medium", "low"] as const;
@@ -108,6 +121,33 @@ export const NODE_TYPES = {
           "nó guarda o valor da última carga, e a discordância entre fontes não apareceria",
       },
     },
+  },
+  ComponentType: {
+    prefix: "component-type",
+    description:
+      "Tipo de componente no vocabulário da organização (External Service, BFF, Domain Service). Os tipos formam uma " +
+      "árvore por PART_OF (BFF faz parte de External Service), e cada componente diz o seu por OF_TYPE",
+    props: {
+      reach: {
+        type: "string",
+        enum: REACHES,
+        description:
+          `Quem pode consumir os componentes do tipo: ${REACHES.join(", ")}. Vale para os tipos abaixo dele, que ` +
+          "não o repetem",
+      },
+    },
+  },
+  Channel: {
+    prefix: "channel",
+    description:
+      "Canal pelo qual o usuário chega à organização (o app, o internet banking, o caixa eletrônico). Os componentes o " +
+      "compõem (COMPOSES), como base ou como módulo",
+    props: {},
+  },
+  ChannelType: {
+    prefix: "channel-type",
+    description: "Tipo de canal no vocabulário da organização (web, mobile, caixa eletrônico, URA). Cada canal diz o seu por OF_TYPE",
+    props: {},
   },
   Repository: {
     prefix: "repo",
@@ -193,14 +233,14 @@ export const RELATION_TYPES = {
   PART_OF: {
     description: "Pertence a",
     nature: "estrutura",
-    pairs: [["System", "Domain"], ["Component", "System"], ["Group", "Group"], ["Domain", "Domain"]],
+    pairs: [["System", "Domain"], ["Component", "System"], ["Group", "Group"], ["Domain", "Domain"], ["ComponentType", "ComponentType"]],
     props: {},
     identityProps: [],
   },
   OWNED_BY: {
     description: "É de responsabilidade de",
     nature: "organização",
-    pairs: [["Component", "Group"], ["System", "Group"], ["Domain", "Group"], ["Api", "Group"]],
+    pairs: [["Component", "Group"], ["System", "Group"], ["Domain", "Group"], ["Api", "Group"], ["Channel", "Group"]],
     props: {},
     identityProps: [],
   },
@@ -219,6 +259,22 @@ export const RELATION_TYPES = {
     nature: "organização",
     pairs: [["Group", "OrgLevel"], ["Domain", "DomainLevel"]],
     props: {},
+    identityProps: [],
+  },
+  OF_TYPE: {
+    description: "Componente é do tipo, o mais específico que se conhece (faz parte também dos tipos acima dele); canal é do tipo",
+    nature: "organização",
+    pairs: [["Component", "ComponentType"], ["Channel", "ChannelType"]],
+    props: {},
+    identityProps: [],
+  },
+  COMPOSES: {
+    description: "Componente compõe o canal: é a base dele ou um módulo que entra nele",
+    nature: "estrutura",
+    pairs: [["Component", "Channel"]],
+    props: {
+      role: { type: "string", enum: CHANNEL_ROLES, description: `Papel no canal: ${CHANNEL_ROLES.join(", ")}` },
+    },
     identityProps: [],
   },
   HOSTED_IN: {

@@ -70,14 +70,14 @@ export const NODE_TYPES = {
         "type": "string",
         "enum": [
           "service",
-          "bff",
+          "job",
           "web",
           "mobile",
-          "job",
+          "terminal",
           "library",
           "infra"
         ],
-        "description": "Subtipo: service, bff, web, mobile, job, library, infra"
+        "description": "Subtipo: service, job, web, mobile, terminal, library, infra"
       },
       "criticality": {
         "type": "string",
@@ -88,6 +88,57 @@ export const NODE_TYPES = {
           "low"
         ],
         "description": "Criticidade para o negócio: critical, high, medium, low. Uma fonte só a declara (o catálogo): propriedade de nó guarda o valor da última carga, e a discordância entre fontes não apareceria"
+      }
+    }
+  },
+  "ComponentType": {
+    "prefix": "component-type",
+    "description": "Tipo de componente no vocabulário da organização (External Service, BFF, Domain Service). Os tipos formam uma árvore por PART_OF (BFF faz parte de External Service), e cada componente diz o seu por OF_TYPE",
+    "props": {
+      "name": {
+        "type": "string",
+        "description": "Nome legível"
+      },
+      "description": {
+        "type": "string",
+        "description": "Descrição curta"
+      },
+      "reach": {
+        "type": "string",
+        "enum": [
+          "external",
+          "domain",
+          "internal"
+        ],
+        "description": "Quem pode consumir os componentes do tipo: external, domain, internal. Vale para os tipos abaixo dele, que não o repetem"
+      }
+    }
+  },
+  "Channel": {
+    "prefix": "channel",
+    "description": "Canal pelo qual o usuário chega à organização (o app, o internet banking, o caixa eletrônico). Os componentes o compõem (COMPOSES), como base ou como módulo",
+    "props": {
+      "name": {
+        "type": "string",
+        "description": "Nome legível"
+      },
+      "description": {
+        "type": "string",
+        "description": "Descrição curta"
+      }
+    }
+  },
+  "ChannelType": {
+    "prefix": "channel-type",
+    "description": "Tipo de canal no vocabulário da organização (web, mobile, caixa eletrônico, URA). Cada canal diz o seu por OF_TYPE",
+    "props": {
+      "name": {
+        "type": "string",
+        "description": "Nome legível"
+      },
+      "description": {
+        "type": "string",
+        "description": "Descrição curta"
       }
     }
   },
@@ -412,6 +463,10 @@ export const RELATION_TYPES = {
       {
         "from": "Domain",
         "to": "Domain"
+      },
+      {
+        "from": "ComponentType",
+        "to": "ComponentType"
       }
     ],
     "props": {},
@@ -435,6 +490,10 @@ export const RELATION_TYPES = {
       },
       {
         "from": "Api",
+        "to": "Group"
+      },
+      {
+        "from": "Channel",
         "to": "Group"
       }
     ],
@@ -476,6 +535,43 @@ export const RELATION_TYPES = {
       }
     ],
     "props": {},
+    "identityProps": []
+  },
+  "OF_TYPE": {
+    "description": "Componente é do tipo, o mais específico que se conhece (faz parte também dos tipos acima dele); canal é do tipo",
+    "nature": "organização",
+    "pairs": [
+      {
+        "from": "Component",
+        "to": "ComponentType"
+      },
+      {
+        "from": "Channel",
+        "to": "ChannelType"
+      }
+    ],
+    "props": {},
+    "identityProps": []
+  },
+  "COMPOSES": {
+    "description": "Componente compõe o canal: é a base dele ou um módulo que entra nele",
+    "nature": "estrutura",
+    "pairs": [
+      {
+        "from": "Component",
+        "to": "Channel"
+      }
+    ],
+    "props": {
+      "role": {
+        "type": "string",
+        "enum": [
+          "base",
+          "module"
+        ],
+        "description": "Papel no canal: base, module"
+      }
+    },
     "identityProps": []
   },
   "HOSTED_IN": {

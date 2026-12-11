@@ -65,9 +65,10 @@ export interface GraphReader {
   /**
    * Os componentes que chegam ao alvo e o caminho de cada um: `domain`, pelo sistema (PART_OF → PART_OF), com os subdomínios; `team`,
    * pelo dono (OWNED_BY) num grupo até `maxDepth` níveis abaixo do alvo; `technology`, pela stack (BUILT_WITH) ou pelo
-   * recurso usado, direto ou pela instância em que ele está (USES_RESOURCE → [HOSTED_ON →] RUNS).
+   * recurso usado, direto ou pela instância em que ele está (USES_RESOURCE → [HOSTED_ON →] RUNS); `type`, pelo tipo
+   * (OF_TYPE) no alvo ou num tipo até `maxDepth` níveis abaixo dele; `channel`, pela composição do canal (COMPOSES).
    */
-  componentPaths(by: "domain" | "team" | "technology", target: string, vis: Vis, maxDepth: number): Promise<PathRow[]>;
+  componentPaths(by: "domain" | "team" | "technology" | "type" | "channel", target: string, vis: Vis, maxDepth: number): Promise<PathRow[]>;
   /** Quantos componentes de um `kind` estão vivos no retrato. */
   countComponentsOfKind(kind: string, vis: Vis): Promise<number>;
   /** Os retratos da linha principal de um componente que dizem o commit, do mais recente para o mais antigo. */

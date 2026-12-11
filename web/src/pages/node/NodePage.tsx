@@ -8,10 +8,11 @@ import { TopicView } from "./TopicView";
 import { DatasetView } from "./DatasetView";
 import { LibraryView } from "./LibraryView";
 import { GroupView } from "./GroupView";
+import { ChannelView } from "./ChannelView";
 
 /**
  * Página de um nó, pela chave (`/n/<chave>`). Cada tipo com ferramenta própria usa a dela; os demais (sistema,
- * domínio, recurso, pessoa, tecnologia, repositório, contrato) usam o node_get. Um nome em vez da chave também
+ * domínio, recurso, pessoa, tecnologia, repositório, contrato, tipos de componente e de canal) usam o node_get. Um nome em vez da chave também
  * serve: a API resolve, ou devolve os candidatos.
  */
 export function NodePage() {
@@ -31,6 +32,8 @@ export function NodePage() {
       return <LibraryView nodeKey={key} />;
     case "Group":
       return <GroupView nodeKey={key} />;
+    case "Channel":
+      return <ChannelView nodeKey={key} />;
     default:
       return <Relations key={key} nodeKey={key} header />;
   }

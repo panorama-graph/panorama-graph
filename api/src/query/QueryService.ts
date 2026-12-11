@@ -2,6 +2,7 @@ import type { GraphDb } from "../db/neo4j";
 import type { NodeType, RelationType } from "../model/model";
 import { apiConsumers, contractGet } from "./handlers/apis";
 import { componentCompare } from "./handlers/compare";
+import { channelGet, componentTypes } from "./handlers/channels";
 import { componentGet, componentsList } from "./handlers/components";
 import { datasetGet } from "./handlers/datasets";
 import { domainMap } from "./handlers/domains";
@@ -35,8 +36,16 @@ export class QueryService {
     return this.read((r) => componentGet(r, ref, opts));
   }
 
-  componentsList(filters: { domain?: string; team?: string; kind?: string; technology?: string } & StaleOpt) {
+  componentsList(filters: { domain?: string; team?: string; kind?: string; technology?: string; type?: string; channel?: string } & StaleOpt) {
     return this.read((r) => componentsList(r, filters));
+  }
+
+  componentTypes(opts: StaleOpt = {}) {
+    return this.read((r) => componentTypes(r, opts));
+  }
+
+  channelGet(ref: string, opts: StaleOpt = {}) {
+    return this.read((r) => channelGet(r, ref, opts));
   }
 
   apiConsumers(ref: string, opts: { endpoint?: string; allVersions?: boolean } & StaleOpt = {}) {

@@ -2,6 +2,7 @@ import { groupEdges, mergeFacts, type Edge, type Fact, type NodeRef } from "../f
 import type { GraphReader } from "../reader";
 import { resolveRef } from "../resolveRef";
 import { resolveView, stampVersions, type Vis } from "../view";
+import { roleOf, withChains } from "./channels";
 import {
   coverage,
   dataUseOf,
@@ -20,7 +21,7 @@ import {
 export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt = {}) {
   const s = await resolveView(r, opts);
   const { key } = await resolveRef(r, ref, ["Component"]);
-  const [node, owners, systems, repositories, stack, provides, packages, reachesVia, resources, data, deployed, revision, libraries] = await Promise.all([
+  const [node, owners, systems, repositories, stack, provides, packages, reachesVia, resources, data, deployed, revision, libraries, types, channels] = await Promise.all([
     nodeView(r, key, s),
     edges(r, key, "OWNED_BY", "out", s),
     edges(r, key, "PART_OF", "out", s),
@@ -34,6 +35,8 @@ export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt =
     edges(r, key, "DEPLOYED_IN", "out", s),
     lineRevision(r, key),
     r.countRelations([key], "DEPENDS_ON", s),
+    edges(r, key, "OF_TYPE", "out", s),
+    edges(r, key, "COMPOSES", "out", s),
   ]);
   const domains = await edgesOf(r, systems.map((e) => e.node.key), "PART_OF", "out", s);
   const hosts = await edgesOf(r, resources.map((e) => e.node.key), "HOSTED_ON", "out", s);
@@ -51,6 +54,8 @@ export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt =
     deployments: await deploymentsOf(r, key, deployed, revision),
     owners,
     systems: systems.map((e) => ({ ...e, domains: domains.get(e.node.key) ?? [] })),
+    types: await withChains(r, types, s),
+    channels: channels.map((e) => ({ ...e, ...(roleOf(e) ? { role: roleOf(e) } : {}) })),
     repositories,
     stack,
     provides: provides.map((e) => ({ ...e, endpoints: endpoints.get(e.node.key) ?? [] })),
@@ -84,9 +89,12 @@ export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt =
 /**
  * Componentes filtrados, cada um com o dono. Cada filtro devolve o caminho que o satisfez, com as afirmações:
  * domínio por System→Domain, time por OWNED_BY (inclui subgrupos), tecnologia por BUILT_WITH
- * ou pelo recurso usado (USES_RESOURCE → HOSTED_ON → RUNS).
+ * ou pelo recurso usado (USES_RESOURCE → HOSTED_ON → RUNS), tipo por OF_TYPE (inclui os tipos abaixo), canal por COMPOSES.
  */
-export async function componentsList(r: GraphReader, filters: { domain?: string; team?: string; kind?: string; technology?: string } & StaleOpt) {
+export async function componentsList(
+  r: GraphReader,
+  filters: { domain?: string; team?: string; kind?: string; technology?: string; type?: string; channel?: string } & StaleOpt,
+) {
   const s = await resolveView(r, filters);
   const matches: Map<string, { filter: string; path: Hop[] }[]>[] = [];
 
@@ -94,6 +102,8 @@ export async function componentsList(r: GraphReader, filters: { domain?: string;
     ["domain", filters.domain, "Domain"],
     ["team", filters.team, "Group"],
     ["technology", filters.technology, "Technology"],
+    ["type", filters.type, "ComponentType"],
+    ["channel", filters.channel, "Channel"],
   ] as const;
   for (const [filter, ref, type] of by) {
     if (!ref) continue;
@@ -106,10 +116,19 @@ export async function componentsList(r: GraphReader, filters: { domain?: string;
       ? [...matches[0].keys()].filter((k) => matches.every((m) => m.has(k)))
       : await r.componentKeys(s, MAX_LIST + 1);
 
-  const [views, owners] = await Promise.all([nodeViews(r, keys, s), edgesOf(r, keys, "OWNED_BY", "out", s)]);
+  const [views, owners, types] = await Promise.all([
+    nodeViews(r, keys, s),
+    edgesOf(r, keys, "OWNED_BY", "out", s),
+    edgesOf(r, keys, "OF_TYPE", "out", s),
+  ]);
   const components = views
     .filter((v) => !filters.kind || v.props.kind === filters.kind)
-    .map((v) => ({ ...v, owners: owners.get(v.key) ?? [], matchedBy: matches.flatMap((m) => m.get(v.key) ?? []) }))
+    .map((v) => ({
+      ...v,
+      owners: owners.get(v.key) ?? [],
+      types: types.get(v.key) ?? [],
+      matchedBy: matches.flatMap((m) => m.get(v.key) ?? []),
+    }))
     .sort((a, b) => a.key.localeCompare(b.key));
   const noOwner = components.some((c) => c.owners.length === 0);
   return {
@@ -123,7 +142,7 @@ export async function componentsList(r: GraphReader, filters: { domain?: string;
 /** Os caminhos de um filtro, por componente, juntando as afirmações paralelas de cada passo. */
 async function paths(
   r: GraphReader,
-  filter: "domain" | "team" | "technology",
+  filter: "domain" | "team" | "technology" | "type" | "channel",
   target: string,
   s: Vis,
 ): Promise<Map<string, { filter: string; path: Hop[] }[]>> {

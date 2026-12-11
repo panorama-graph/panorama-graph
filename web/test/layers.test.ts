@@ -107,7 +107,7 @@ describe("grafo da visão geral por camadas", () => {
   });
 
   test("tipo desmarcado some, com as ligações; o centro da vizinhança fica", () => {
-    const g = overviewGraph({ ...data, center: B }, new Set(["bff", "api", "cache"]));
+    const g = overviewGraph({ ...data, center: B }, new Set(["terminal", "api", "cache"]));
     expect(keys(g.nodes)).toEqual([B]);
     const lib = overviewGraph(data, new Set(["library"]));
     expect(keys(lib.nodes)).toEqual([L]);

@@ -104,6 +104,15 @@ export const levelKey = (slug: string) => key("OrgLevel", slug);
 /** Nível da árvore de domínios pelo nome que a organização usa (ex.: `domain-level:negocio`). */
 export const domainLevelKey = (slug: string) => key("DomainLevel", slug);
 
+/** Tipo de componente no vocabulário da organização: `component-type:<nome>` (ex.: `component-type:bff`). */
+export const componentTypeKey = (slug: string) => key("ComponentType", slug);
+
+/** Canal: `channel:<nome>` (ex.: `channel:app-pf`). */
+export const channelKey = (slug: string) => key("Channel", slug);
+
+/** Tipo de canal no vocabulário da organização: `channel-type:<nome>` (ex.: `channel-type:atm`). */
+export const channelTypeKey = (slug: string) => key("ChannelType", slug);
+
 /** Pessoa pelo login no diretório (ex.: `ana.silva`). */
 export const personKey = (login: string) => key("Person", login);
 

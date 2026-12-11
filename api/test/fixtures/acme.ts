@@ -45,6 +45,11 @@ export const K = {
   sequences: "dataset:product-catalog-api/sequences",
   ana: "person:ana",
   bruno: "person:bruno",
+  typeExternal: "component-type:external-service",
+  typeBff: "component-type:bff",
+  typeDomain: "component-type:domain-service",
+  channelIb: "channel:internet-banking",
+  channelTypeWeb: "channel-type:web",
 } as const;
 
 export type Load = {
@@ -315,6 +320,30 @@ export const deployments: Load = {
   ],
 };
 
+/**
+ * Tipos de componente e canais, do catálogo: a loan-simulation-api é um BFF (dentro de External Service), a
+ * product-catalog-api um Domain Service, e o internet banking tem a loan-simulation-web como base.
+ */
+export const catalog: Load = {
+  source: "catalog",
+  evidenceBase: "https://catalog.acmebank.example/",
+  nodes: [
+    { key: K.typeExternal, type: "ComponentType", props: { name: "External Service", reach: "external" }, evidence: "tipos/external" },
+    { key: K.typeBff, type: "ComponentType", props: { name: "BFF" }, evidence: "tipos/bff" },
+    { key: K.typeDomain, type: "ComponentType", props: { name: "Domain Service", reach: "domain" }, evidence: "tipos/domain" },
+    { key: K.channelTypeWeb, type: "ChannelType", props: { name: "Web" }, evidence: "canais/tipos/web" },
+    { key: K.channelIb, type: "Channel", props: { name: "Internet Banking" }, evidence: "canais/internet-banking" },
+  ],
+  relations: [
+    { type: "PART_OF", from: K.typeBff, to: K.typeExternal, evidence: "tipos/bff" },
+    { type: "OF_TYPE", from: K.lsa, to: K.typeBff, evidence: "componentes/loan-simulation-api" },
+    { type: "OF_TYPE", from: K.pca, to: K.typeDomain, evidence: "componentes/product-catalog-api" },
+    { type: "OF_TYPE", from: K.channelIb, to: K.channelTypeWeb, evidence: "canais/internet-banking" },
+    { type: "OWNED_BY", from: K.channelIb, to: K.dept, evidence: "canais/internet-banking" },
+    { type: "COMPOSES", from: K.web, to: K.channelIb, props: { role: "base" }, evidence: "canais/internet-banking" },
+  ],
+};
+
 /** Ordem das cargas. O apelido do nome antigo entra antes do service-config. */
 export const ACME_LOADS: (Load | { alias: { key: string; alias: string } })[] = [
   gitlab,
@@ -329,6 +358,7 @@ export const ACME_LOADS: (Load | { alias: { key: string; alias: string } })[] = 
   dependencyUsage,
   dataAccess,
   deployments,
+  catalog,
 ];
 
 type Poster = (method: "POST", url: string, payload: unknown) => Promise<{ statusCode: number; body: string }>;

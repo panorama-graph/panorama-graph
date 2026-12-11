@@ -1,7 +1,9 @@
 import { z } from "zod";
 import {
   COMPONENT_KINDS,
+  CHANNEL_ROLES,
   CRITICALITIES,
+  REACHES,
   FACT_STATES,
   FACT_STATUSES,
   NODE_TYPE_NAMES,
@@ -353,6 +355,19 @@ export const deploymentSchema = z
   })
   .describe("Uma implantação do componente (DEPLOYED_IN): ambiente, versão e commit em execução");
 
+const reachField = z
+  .enum(REACHES)
+  .optional()
+  .describe("Quem pode consumir os componentes do tipo: external, domain ou internal; o do próprio tipo ou herdado do tipo acima");
+const roleField = z.enum(CHANNEL_ROLES).optional().describe("Papel no canal: base (a casca) ou module; base quando alguma fonte diz base");
+
+export const componentTypeEdgeSchema = edgeSchema
+  .extend({
+    path: z.array(nodeRefSchema).describe("Os tipos de que este faz parte (PART_OF), do pai até o topo"),
+    reach: reachField,
+  })
+  .describe("O tipo do componente na organização (OF_TYPE)");
+
 export const componentGetResult = z.object({
   environment: environmentField,
   component: nodeViewSchema,
@@ -360,6 +375,8 @@ export const componentGetResult = z.object({
   deployments: z.array(deploymentSchema).describe("Onde o componente está implantado, em ordem até a produção"),
   owners: z.array(edgeSchema),
   systems: z.array(edgeSchema.extend({ domains: z.array(edgeSchema) })),
+  types: z.array(componentTypeEdgeSchema).describe("O tipo da organização (OF_TYPE); mais de um só quando as fontes divergem"),
+  channels: z.array(edgeSchema.extend({ role: roleField })).describe("Os canais que o componente compõe (COMPOSES)"),
   repositories: z.array(edgeSchema),
   stack: z.array(edgeSchema),
   provides: z.array(edgeSchema.extend({ endpoints: z.array(edgeSchema) })),
@@ -390,10 +407,47 @@ export const componentsListResult = z.object({
   components: z.array(
     nodeViewSchema.extend({
       owners: z.array(edgeSchema),
+      types: z.array(edgeSchema).describe("O tipo da organização (OF_TYPE); os tipos acima dele: component_get ou component_types"),
       matchedBy: z.array(z.object({ filter: z.string(), path: z.array(edgeSchema) })).describe("O caminho que satisfez cada filtro"),
     }),
   ),
   coverage: z.object({ owners: coverageSchema }).optional(),
+});
+
+export const componentTypesResult = z.object({
+  types: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string().optional(),
+      description: z.string().optional(),
+      parent: z.string().optional().describe("O tipo de que este faz parte (PART_OF)"),
+      depth: z.number().describe("0 no topo da árvore"),
+      declaredReach: z.enum(REACHES).optional().describe("O alcance declarado no próprio tipo"),
+      reach: reachField,
+      components: z.number().describe("Componentes que apontam direto para o tipo (OF_TYPE)"),
+    }),
+  ).describe("Em árvore: cada tipo depois do pai, irmãos em ordem de nome"),
+  coverage: z.object({ types: coverageSchema }).optional(),
+});
+
+export const channelGetResult = z.object({
+  environment: environmentField,
+  channel: nodeViewSchema,
+  types: z.array(edgeSchema).describe("O tipo do canal na organização (OF_TYPE)"),
+  owners: z.array(edgeSchema).describe("O dono do canal: quem decide sobre a base"),
+  components: z
+    .array(edgeSchema.extend({ role: roleField, owners: z.array(edgeSchema) }))
+    .describe("Os componentes que compõem o canal (COMPOSES), a base primeiro, cada um com o dono"),
+  behind: z
+    .array(
+      nodeRefSchema.extend({
+        owners: z.array(edgeSchema),
+        usedBy: z.array(z.string()).describe("Os componentes do canal que dependem dele"),
+      }),
+    )
+    .describe("Os componentes de que os do canal dependem direto, fora do canal"),
+  dependencies: z.array(dependencyEdgeSchema).describe("As dependências dos componentes do canal para os de `behind`, com as afirmações"),
+  coverage: z.object({ components: coverageSchema }).optional(),
 });
 
 export const interfaceVersionSchema = z

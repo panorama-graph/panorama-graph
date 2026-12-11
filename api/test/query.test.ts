@@ -317,7 +317,7 @@ describe("consultas", () => {
     const res = await q.orgStructure();
     expect(res.groups.map((g) => g.key)).toEqual([K.dept]);
     const [dept] = res.groups;
-    expect(dept.owns.map((e) => e.node.key)).toEqual([K.domain]);
+    expect(dept.owns.map((e) => e.node.key)).toEqual([K.channelIb, K.domain]);
     const catalog = dept.groups.find((g) => g.key === K.teamCatalog)!;
     expect(catalog.members[0]).toMatchObject({ node: { key: K.ana }, facts: [{ source: "gitlab", props: { role: "maintainer" } }] });
     expect(catalog.owns.map((e) => e.node.key)).toEqual([K.pca]);
@@ -501,7 +501,7 @@ describe("busca, nó genérico, fontes e divergências", () => {
     expect(sbomSource.scopes[0]).toMatchObject({ scope: { component: "loan-simulation-api" } });
     expect(sbomSource.scopes[0].counts).toHaveProperty("relations");
     expect(loads[0].receivedAt >= loads[loads.length - 1].receivedAt).toBe(true);
-    expect(coverage.find((c) => c.kind === "owners")!.sources.map((s) => s.source)).toEqual(["ownership"]);
+    expect(coverage.find((c) => c.kind === "owners")!.sources.map((s) => s.source)).toEqual(["catalog", "ownership"]);
 
     const only = await q.sourcesStatus({ source: "gitlab" });
     expect(only.sources.map((s) => s.source)).toEqual(["gitlab"]);

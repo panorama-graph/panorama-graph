@@ -23,7 +23,7 @@ export const LINK_LAYERS: LayerOption[] = [
 /** Como agrupar o desenho: cada domínio vira um contorno em volta dos seus componentes. */
 export const GROUP_LAYERS: LayerOption[] = [{ id: "dominios", label: "Domínios" }];
 
-export const DEFAULT_LAYERS = ["service", "bff", "web", "mobile", "job", "api", "eventos", "dominios"];
+export const DEFAULT_LAYERS = ["service", "web", "mobile", "terminal", "job", "api", "eventos", "dominios"];
 
 /** Valor da URL para nenhuma camada marcada (sem o parâmetro, vale o padrão). */
 const NONE = "nenhuma";

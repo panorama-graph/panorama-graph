@@ -43,11 +43,20 @@ const CASES: Record<string, Args[] | (() => Promise<Args[]>)> = {
   component_get: [
     { component: K.pca },
     { component: K.lsa, detail: "summary" },
+    { component: K.lsa, detail: "full" },
     { component: K.web, includeStale: true },
     { component: K.pca, environment: "dev" },
   ],
   component_compare: [{ component: K.pca, from: "dev" }],
-  components_list: [{}, { domain: K.domain, team: K.dept, technology: "spring-boot", detail: "full" }, { kind: "web" }],
+  components_list: [
+    {},
+    { domain: K.domain, team: K.dept, technology: "spring-boot", detail: "full" },
+    { kind: "web" },
+    { type: "External Service", detail: "full" },
+    { channel: K.channelIb },
+  ],
+  component_types: [{}, { includeStale: true }],
+  channel_get: [{ channel: K.channelIb }, { channel: "Internet Banking", detail: "summary", environment: "dev" }],
   api_consumers: [
     { target: K.pca },
     { target: K.pcaApi, endpoint: "GET /products/{id}", detail: "summary" },

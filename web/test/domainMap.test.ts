@@ -129,7 +129,7 @@ describe("componentes por direção", () => {
     filters: { domain: P },
     components: [component("component:a1", P), component("component:a2", P)],
     outside: [
-      { key: "component:b1", name: "b1", kind: "bff", domains: [{ key: C, name: "Cartões" }] },
+      { key: "component:b1", name: "b1", kind: "terminal", domains: [{ key: C, name: "Cartões" }] },
       { key: "component:c1", name: "c1", domains: [{ key: F, name: "Fiscal" }] },
     ],
     dependencies: [
@@ -142,11 +142,11 @@ describe("componentes por direção", () => {
     nodes: { current: {} },
     sources: [],
   };
-  const layers = new Set(["service", "bff", "api", "dominios"]);
+  const layers = new Set(["service", "terminal", "api", "dominios"]);
 
   test("os de fora com nome e tipo, no contorno do domínio deles", () => {
     const g = overviewGraph(data, layers);
-    expect(g.nodes.find((n) => n.key === "component:b1")).toMatchObject({ name: "b1", kind: "bff", group: C });
+    expect(g.nodes.find((n) => n.key === "component:b1")).toMatchObject({ name: "b1", kind: "terminal", group: C });
     expect(g.groups?.map((x) => [x.key, x.outside ?? false])).toEqual([
       [C, true],
       [F, true],

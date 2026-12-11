@@ -137,6 +137,8 @@ export const COVERAGE = {
   environments: { what: "ambientes da infraestrutura (IN_ENVIRONMENT)", relations: ["IN_ENVIRONMENT"] },
   deployments: { what: "implantações dos componentes nos ambientes (DEPLOYED_IN)", relations: ["DEPLOYED_IN"] },
   libraries: { what: "bibliotecas dos componentes (DEPENDS_ON)", relations: ["DEPENDS_ON"] },
+  types: { what: "tipos de componente da organização (ComponentType)", nodes: ["ComponentType"], relations: ["OF_TYPE"] },
+  channels: { what: "componentes dos canais (COMPOSES)", relations: ["COMPOSES"] },
 } satisfies Record<string, { what: string; nodes?: NodeType[]; relations: RelationType[] }>;
 
 export async function coverage(r: GraphReader, which: keyof typeof COVERAGE): Promise<Coverage> {

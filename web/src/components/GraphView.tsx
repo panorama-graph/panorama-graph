@@ -26,9 +26,9 @@ import { useTo } from "@/lib/nav";
 
 const KIND_COLORS: Record<string, string> = {
   service: "#2563eb",
-  bff: "#7c3aed",
   web: "#059669",
   mobile: "#db2777",
+  terminal: "#7c3aed",
   job: "#d97706",
   library: "#64748b",
   infra: "#0f766e",

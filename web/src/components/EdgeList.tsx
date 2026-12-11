@@ -15,6 +15,7 @@ export function EdgeList({
   owner,
   showType = false,
   extra,
+  detail = true,
   empty = "Nenhuma.",
 }: {
   edges: Edge[];
@@ -23,6 +24,8 @@ export function EdgeList({
   showType?: boolean;
   /** Coluna a mais, por relação. */
   extra?: { header: string; render: (e: Edge) => ReactNode };
+  /** Coluna com a identidade e as propriedades; sai quando `extra` já mostra o que importa. */
+  detail?: boolean;
   empty?: string;
 }) {
   if (edges.length === 0) {
@@ -37,7 +40,7 @@ export function EdgeList({
       <TableHead>
         <TableRow>
           <TableCell>Nó</TableCell>
-          <TableCell>Detalhe</TableCell>
+          {detail && <TableCell>Detalhe</TableCell>}
           {extra && <TableCell>{extra.header}</TableCell>}
           <TableCell align="right">Fontes</TableCell>
         </TableRow>
@@ -56,7 +59,7 @@ export function EdgeList({
               <TableCell>
                 <NodeLink node={e.node} showType={showType} stale={stale} />
               </TableCell>
-              <TableCell sx={{ color: "text.secondary", fontSize: 13 }}>{details || "—"}</TableCell>
+              {detail && <TableCell sx={{ color: "text.secondary", fontSize: 13 }}>{details || "—"}</TableCell>}
               {extra && <TableCell>{extra.render(e)}</TableCell>}
               <TableCell align="right">
                 <FactsBadge facts={e.facts} title={`${relationLabel(e.type, e.direction)}: ${displayName(e.node)}`} subtitle={`${e.type} · ${arrow}`} />
