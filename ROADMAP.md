@@ -13,6 +13,7 @@ O que o grafo já faz e o que vem pela frente. Por que ele existe, e o que não 
 - **Plugin Gradle** e biblioteca de teste para Spring, que geram a descrição da arquitetura no build.
 - **Exemplo de adaptador próprio** (`example-seed`) e a organização de exemplo ACME Bank.
 - **Skills de agente:** a ingestão nativa, que conhece o modelo e carrega o que o agente descobre no código e nos acessos que tiver, e a carga manual dos artefatos de build pelo receptor.
+- **Agente de análise** (`panorama-graph-agent`): CLI que delega a análise de cada componente a um subagente, com as skills, o MCP do grafo, o GitLab, o contexto da organização (framework corporativo, convenções), fontes próprias e MCPs configuráveis, em qualquer provedor de LLM; propõe retratos da fonte `agent-code-analysis`, `inferred`, conferidos por dry-run, e só envia com confirmação.
 
 ## Próximos passos
 
