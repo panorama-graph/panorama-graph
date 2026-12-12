@@ -145,7 +145,9 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
       description:
         "Um componente: dono, sistema e domínio, repositório, stack (tecnologias e versões), APIs oferecidas com os endpoints, " +
         "`packages`: os pacotes que ele gera (num framework ou biblioteca interna; quem usa cada um: library_usage), " +
-        `gateways por onde sai, recursos usados até a instância e o motor (banco → servidor → tecnologia e versão), com o ` +
+        "gateways por onde sai, `infrastructure`: os bancos, brokers e caches que o código usa, pela tecnologia e sem " +
+        "ambiente (USES_TECHNOLOGY, com `access`), " +
+        `recursos usados em cada ambiente até a instância e o motor (banco → servidor → tecnologia e versão), com o ` +
         "ambiente do recurso e o da instância (`environments`), e " +
         "`types`: o tipo do componente no vocabulário da organização (OF_TYPE), com `path` (os tipos de que ele faz parte, " +
         "do pai até o topo) e `reach` (quem pode consumir: external, domain ou internal, herdado do tipo acima); " +
@@ -167,8 +169,8 @@ export function queryTools(queries: QueryService, db: GraphDb): QueryTool[] {
       name: "components_list",
       description:
         "Lista componentes com o dono e o tipo da organização de cada um, e filtros combináveis: domínio (pelo sistema, inclui " +
-        "subdomínios), time dono (inclui subgrupos), kind, tecnologia (pela stack do componente ou pelo motor do banco que ele " +
-        "usa), tipo da organização (OF_TYPE, inclui os tipos abaixo: External Service traz os BFFs) e canal (COMPOSES). " +
+        "subdomínios), time dono (inclui subgrupos), kind, tecnologia (pela stack do componente, pelo motor que o código " +
+        "usa ou pelo motor do recurso que ele usa num ambiente: quem usa o MongoDB), tipo da organização (OF_TYPE, inclui os tipos abaixo: External Service traz os BFFs) e canal (COMPOSES). " +
         "Cada componente traz `matchedBy`: " +
         "o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use " +
         `architecture_overview. ${NODE_NOTE} ${PROVENANCE_NOTE}`,

@@ -17,11 +17,14 @@ import {
   type StaleOpt,
 } from "./shared";
 
-/** Componente com dono, sistema e domínio, repositório, stack, APIs oferecidas, pacotes gerados, gateways e recursos até o motor. */
+/**
+ * Componente com dono, sistema e domínio, repositório, stack, APIs oferecidas, pacotes gerados, gateways, a infraestrutura
+ * que o código usa (pela tecnologia) e os recursos de cada ambiente até o motor.
+ */
 export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt = {}) {
   const s = await resolveView(r, opts);
   const { key } = await resolveRef(r, ref, ["Component"]);
-  const [node, owners, systems, repositories, stack, provides, packages, reachesVia, resources, data, deployed, revision, libraries, types, channels] = await Promise.all([
+  const [node, owners, systems, repositories, stack, provides, packages, reachesVia, infrastructure, resources, data, deployed, revision, libraries, types, channels] = await Promise.all([
     nodeView(r, key, s),
     edges(r, key, "OWNED_BY", "out", s),
     edges(r, key, "PART_OF", "out", s),
@@ -30,6 +33,7 @@ export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt =
     edges(r, key, "PROVIDES", "out", s),
     edges(r, key, "PRODUCES", "out", s),
     edges(r, key, "REACHES_VIA", "out", s),
+    edges(r, key, "USES_TECHNOLOGY", "out", s),
     edges(r, key, "USES_RESOURCE", "out", s),
     dataUseOf(r, [key], s),
     edges(r, key, "DEPLOYED_IN", "out", s),
@@ -61,6 +65,7 @@ export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt =
     provides: provides.map((e) => ({ ...e, endpoints: endpoints.get(e.node.key) ?? [] })),
     packages,
     reachesVia,
+    infrastructure,
     resources: resources.map((e) => ({
       ...e,
       environments: environments.get(e.node.key) ?? [],
@@ -73,11 +78,11 @@ export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt =
     })),
     data: data.get(key) ?? [],
     libraries: { count: libraries.get(key) ?? 0, detail: "use component_libraries para as bibliotecas e versões do componente" },
-    ...(owners.length === 0 || resources.length === 0 || !data.has(key) || deployed.length === 0
+    ...(owners.length === 0 || (resources.length === 0 && infrastructure.length === 0) || !data.has(key) || deployed.length === 0
       ? {
           coverage: {
             ...(owners.length === 0 ? { owners: await coverage(r, "owners") } : {}),
-            ...(resources.length === 0 ? { resources: await coverage(r, "resources") } : {}),
+            ...(resources.length === 0 && infrastructure.length === 0 ? { resources: await coverage(r, "resources") } : {}),
             ...(!data.has(key) ? { data: await coverage(r, "data") } : {}),
             ...(deployed.length === 0 ? { deployments: await coverage(r, "deployments") } : {}),
           },
@@ -88,8 +93,8 @@ export async function componentGet(r: GraphReader, ref: string, opts: StaleOpt =
 
 /**
  * Componentes filtrados, cada um com o dono. Cada filtro devolve o caminho que o satisfez, com as afirmações:
- * domínio por System→Domain, time por OWNED_BY (inclui subgrupos), tecnologia por BUILT_WITH
- * ou pelo recurso usado (USES_RESOURCE → HOSTED_ON → RUNS), tipo por OF_TYPE (inclui os tipos abaixo), canal por COMPOSES.
+ * domínio por System→Domain, time por OWNED_BY (inclui subgrupos), tecnologia por BUILT_WITH, pelo motor que o código
+ * usa (USES_TECHNOLOGY) ou pelo recurso usado num ambiente (USES_RESOURCE → HOSTED_ON → RUNS), tipo por OF_TYPE (inclui os tipos abaixo), canal por COMPOSES.
  */
 export async function componentsList(
   r: GraphReader,

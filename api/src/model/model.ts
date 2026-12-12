@@ -6,7 +6,7 @@
  * Module e CONTAINS (banco → dataset) ainda não fazem parte.
  */
 
-export const MODEL_VERSION = 13;
+export const MODEL_VERSION = 14;
 
 export type PropSpec = {
   type: "string" | "number" | "boolean" | "string[]";
@@ -208,7 +208,11 @@ export const NODE_TYPES = {
     description: "Pessoa",
     props: { email: { type: "string", description: "E-mail" } },
   },
-  Technology: { prefix: "tech", description: "Linguagem, runtime ou framework", props: {} },
+  Technology: {
+    prefix: "tech",
+    description: "Linguagem, runtime, framework ou motor de infraestrutura (banco, broker, cache), sem versão: a versão vai na relação",
+    props: {},
+  },
   Library: { prefix: "lib", description: "Pacote de dependência (coordenadas sem versão)", props: {} },
   Dataset: {
     prefix: "dataset",
@@ -346,6 +350,15 @@ export const RELATION_TYPES = {
     description: "Componente usa o recurso",
     nature: "lógica",
     pairs: [["Component", "Resource"]],
+    props: { access: { type: "string", enum: ["read", "write", "read-write"], description: "Tipo de acesso" } },
+    identityProps: [],
+  },
+  USES_TECHNOLOGY: {
+    description:
+      "Componente usa, em execução, um banco, broker ou cache da tecnologia, sem dizer qual instância: o que o código sabe " +
+      "(o driver, o binder, o esquema da URL). A instância de cada ambiente é USES_RESOURCE, e ela chega à mesma tecnologia por RUNS",
+    nature: "lógica",
+    pairs: [["Component", "Technology"]],
     props: { access: { type: "string", enum: ["read", "write", "read-write"], description: "Tipo de acesso" } },
     identityProps: [],
   },

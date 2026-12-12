@@ -131,7 +131,7 @@ export const COVERAGE = {
   owners: { what: "donos de componentes (OWNED_BY)", relations: ["OWNED_BY"] },
   org: { what: "estrutura organizacional (Group, MEMBER_OF)", nodes: ["Group"], relations: ["MEMBER_OF"] },
   systems: { what: "sistemas e domínios (PART_OF)", relations: ["PART_OF"] },
-  resources: { what: "bancos e recursos usados (USES_RESOURCE)", relations: ["USES_RESOURCE"] },
+  resources: { what: "bancos, brokers e caches usados (USES_TECHNOLOGY, e USES_RESOURCE em cada ambiente)", relations: ["USES_TECHNOLOGY", "USES_RESOURCE"] },
   routes: { what: "rotas de gateway e ingress (ROUTES)", relations: ["ROUTES"] },
   data: { what: "datasets e acessos a eles (OWNS_DATA, READS, WRITES)", relations: ["OWNS_DATA", "READS", "WRITES"] },
   environments: { what: "ambientes da infraestrutura (IN_ENVIRONMENT)", relations: ["IN_ENVIRONMENT"] },

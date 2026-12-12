@@ -305,6 +305,20 @@ export const RELATION_GUIDE: Record<RelationType, RelationGuide> = {
     evidenceBase: `${PRODUCT_AT}deploy/values-dev.yaml`,
     relations: [{ type: "USES_RESOURCE", from: PRODUCT, to: "resource:dev/postgres/catalog", props: { access: "read-write" }, evidence: "#database" }],
   },
+  USES_TECHNOLOGY: {
+    who: "Quem lê o código e a configuração versionada do componente (a análise de código, fonte `agent-code-analysis`, escopo `{component}`): o banco, o broker e o cache que ele usa em qualquer ambiente.",
+    notes: [
+      "O alvo é o motor (`tech:postgresql`, `tech:kafka`), em minúsculas, pelo que o código mostra: o driver, o binder, o esquema da URL padrão. Não diz qual instância: essa é `USES_RESOURCE`, por ambiente, e a instância chega à mesma tecnologia por `RUNS`.",
+      "`access` é `read`, `write` ou `read-write`, quando o código mostra. O que ele lê e escreve, tabela a tabela, é `READS`/`WRITES` em `Dataset`.",
+    ],
+    source: "agent-code-analysis",
+    scope: PRODUCT_SCOPE,
+    evidenceBase: `${PRODUCT_AT}src/main/resources/application.yaml`,
+    relations: [
+      { type: "USES_TECHNOLOGY", from: PRODUCT, to: "tech:postgresql", props: { access: "read-write" }, evidence: ":4" },
+      { type: "USES_TECHNOLOGY", from: PRODUCT, to: "tech:kafka", props: { access: "write" }, evidence: ":12" },
+    ],
+  },
   HOSTED_ON: {
     who: "A configuração de implantação (fonte `service-config`) ou o inventário da infraestrutura (fonte `k8s-infra`): o banco na instância e o tópico no broker.",
     notes: ["Os dois pares: `Resource → Resource` (o recurso lógico na instância) e `Topic → Resource` (o tópico no broker)."],

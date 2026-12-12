@@ -562,6 +562,30 @@ Componente usa o recurso.
 }
 ```
 
+### `USES_TECHNOLOGY`
+
+Componente usa, em execução, um banco, broker ou cache da tecnologia, sem dizer qual instância: o que o código sabe (o driver, o binder, o esquema da URL). A instância de cada ambiente é USES_RESOURCE, e ela chega à mesma tecnologia por RUNS.
+
+- **Liga:** `Component` → `Technology`.
+- **Propriedades:** `access`.
+- **Quem afirma:** Quem lê o código e a configuração versionada do componente (a análise de código, fonte `agent-code-analysis`, escopo `{component}`): o banco, o broker e o cache que ele usa em qualquer ambiente.
+- O alvo é o motor (`tech:postgresql`, `tech:kafka`), em minúsculas, pelo que o código mostra: o driver, o binder, o esquema da URL padrão. Não diz qual instância: essa é `USES_RESOURCE`, por ambiente, e a instância chega à mesma tecnologia por `RUNS`.
+- `access` é `read`, `write` ou `read-write`, quando o código mostra. O que ele lê e escreve, tabela a tabela, é `READS`/`WRITES` em `Dataset`.
+
+```json
+{
+  "source": "agent-code-analysis",
+  "scope": {"component":"product-api"},
+  "observedAt": "2026-10-01T12:00:00Z",
+  "evidenceBase": "example/catalog/product-api@4f2a9c1:src/main/resources/application.yaml",
+  "nodes": [],
+  "relations": [
+    {"type":"USES_TECHNOLOGY","from":"component:product-api","to":"tech:postgresql","props":{"access":"read-write"},"evidence":":4"},
+    {"type":"USES_TECHNOLOGY","from":"component:product-api","to":"tech:kafka","props":{"access":"write"},"evidence":":12"}
+  ]
+}
+```
+
 ### `HOSTED_ON`
 
 Recurso lógico está na instância; tópico está no broker.

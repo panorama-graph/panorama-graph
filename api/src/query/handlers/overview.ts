@@ -10,7 +10,7 @@ import { coverageGaps, dataUseOf, edgesOf, MAX_DEPTH, MAX_LIST, nodeViews, type 
 
 /**
  * Retrato da arquitetura numa chamada: componentes (dono, stack, APIs com a contagem de endpoints e os
- * contratos, recursos com o tipo e a instância em que estão, contagem de bibliotecas), dependências lógicas entre eles, tópicos com quem publica e
+ * contratos, a infraestrutura que o código usa (pela tecnologia), recursos com o tipo e a instância em que estão, contagem de bibliotecas), dependências lógicas entre eles, tópicos com quem publica e
  * quem assina, e a cobertura (que fontes já publicaram e o que ainda ninguém cobre). Bibliotecas só entram
  * como contagem: o detalhe está em library_usage. A exceção são as que um componente do grafo gera (um framework
  * ou biblioteca interna com repositório): `libraryLinks` liga quem usa ao componente, com o pacote e a versão. Com `domain` ou `team`, só os componentes do recorte e as
@@ -47,12 +47,13 @@ export async function architectureOverview(
     truncated = found.length > MAX_LIST;
   }
 
-  const [views, owners, systems, stack, provides, resources, libraries, publishes, subscribes, data] = await Promise.all([
+  const [views, owners, systems, stack, provides, infrastructure, resources, libraries, publishes, subscribes, data] = await Promise.all([
     nodeViews(r, keys, s),
     edgesOf(r, keys, "OWNED_BY", "out", s),
     edgesOf(r, keys, "PART_OF", "out", s),
     edgesOf(r, keys, "BUILT_WITH", "out", s),
     edgesOf(r, keys, "PROVIDES", "out", s),
+    edgesOf(r, keys, "USES_TECHNOLOGY", "out", s),
     edgesOf(r, keys, "USES_RESOURCE", "out", s),
     r.countRelations(keys, "DEPENDS_ON", s),
     edgesOf(r, keys, "PUBLISHES", "out", s),
@@ -181,6 +182,7 @@ export async function architectureOverview(
         contracts: (apiContracts.get(e.node.key) ?? []).map((c) => c.node.key),
         facts: e.facts,
       })),
+      infrastructure: slim(infrastructure.get(v.key)),
       resources: (resources.get(v.key) ?? [])
         .filter((e) => inEnvironment(e.node.key) || (resourceHosts.get(e.node.key) ?? []).some((h) => inEnvironment(h.node.key)))
         .map((e) => ({

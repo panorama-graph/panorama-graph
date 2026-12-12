@@ -107,6 +107,7 @@ export const RELATION_LABELS: Record<string, { out: string; in: string }> = {
   SUBSCRIBES: { out: "Assina", in: "Assinado por" },
   SPECIFIED_BY: { out: "Contrato", in: "Especifica" },
   USES_RESOURCE: { out: "Usa", in: "Usado por" },
+  USES_TECHNOLOGY: { out: "Usa (pelo código)", in: "Usada pelo código de" },
   HOSTED_ON: { out: "Hospedado em", in: "Hospeda" },
   IN_ENVIRONMENT: { out: "No ambiente", in: "Recursos do ambiente" },
   DEPLOYED_IN: { out: "Implantado em", in: "Componentes implantados" },

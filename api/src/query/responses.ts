@@ -266,6 +266,7 @@ export const architectureOverviewResult = z.object({
           facts: z.array(factSchema),
         }),
       ),
+      infrastructure: z.array(slim).describe("Bancos, brokers e caches que o código usa, pela tecnologia (USES_TECHNOLOGY)"),
       resources: z.array(
         slim.extend({
           kind: z.string().optional(),
@@ -382,6 +383,9 @@ export const componentGetResult = z.object({
   provides: z.array(edgeSchema.extend({ endpoints: z.array(edgeSchema) })),
   packages: z.array(edgeSchema).describe("Pacotes (bibliotecas) que o componente gera (PRODUCES), com a versão; quem usa cada um: library_usage"),
   reachesVia: z.array(edgeSchema),
+  infrastructure: z
+    .array(edgeSchema)
+    .describe("Bancos, brokers e caches que o código usa, pela tecnologia e sem ambiente (USES_TECHNOLOGY), com `access`"),
   resources: z.array(
     edgeSchema.extend({
       environments: z.array(edgeSchema),
@@ -842,6 +846,7 @@ export const componentCompareResult = z.object({
       owns: compareChanges.optional(),
       reads: compareChanges.optional(),
       writes: compareChanges.optional(),
+      infrastructure: compareChanges.optional(),
       resources: compareChanges.optional(),
       libraries: compareChanges.optional(),
       stack: compareChanges.optional(),

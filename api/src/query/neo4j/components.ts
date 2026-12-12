@@ -41,6 +41,9 @@ const PATHS = {
        MATCH (c:Component)-[r:BUILT_WITH]->(t:Node {key: $target}) WHERE ${live("r")}
        RETURN c, [{type: 'BUILT_WITH', node: ${nodeRef("t")}, rel: properties(r)}] AS hops
        UNION ALL
+       MATCH (c:Component)-[r:USES_TECHNOLOGY]->(t:Node {key: $target}) WHERE ${live("r")}
+       RETURN c, [{type: 'USES_TECHNOLOGY', node: ${nodeRef("t")}, rel: properties(r)}] AS hops
+       UNION ALL
        MATCH (c:Component)-[u:USES_RESOURCE]->(res:Resource)-[x:RUNS]->(t:Node {key: $target})
        WHERE ${live("u")} AND ${live("x")}
        RETURN c, [{type: 'USES_RESOURCE', node: ${nodeRef("res")}, rel: properties(u)},

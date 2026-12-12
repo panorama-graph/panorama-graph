@@ -18,6 +18,7 @@ const COMPARE_CATEGORIES = [
   "owns",
   "reads",
   "writes",
+  "infrastructure",
   "resources",
   "libraries",
   "stack",
@@ -78,6 +79,7 @@ async function compareProfile(r: GraphReader, key: string, vis: Vis): Promise<Ma
   put("owns", plain(await rel("OWNS_DATA")));
   put("reads", plain(await rel("READS")));
   put("writes", plain(await rel("WRITES")));
+  put("infrastructure", plain(await rel("USES_TECHNOLOGY")));
   put("resources", plain(await rel("USES_RESOURCE")));
   put(
     "libraries",

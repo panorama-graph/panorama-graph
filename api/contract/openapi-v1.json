@@ -253,6 +253,7 @@
               "VERSION_OF",
               "SPECIFIED_BY",
               "USES_RESOURCE",
+              "USES_TECHNOLOGY",
               "HOSTED_ON",
               "INSTANCE_OF",
               "IN_ENVIRONMENT",
@@ -913,6 +914,7 @@
                   "VERSION_OF",
                   "SPECIFIED_BY",
                   "USES_RESOURCE",
+                  "USES_TECHNOLOGY",
                   "HOSTED_ON",
                   "INSTANCE_OF",
                   "IN_ENVIRONMENT",
@@ -1037,6 +1039,7 @@
               "VERSION_OF",
               "SPECIFIED_BY",
               "USES_RESOURCE",
+              "USES_TECHNOLOGY",
               "HOSTED_ON",
               "INSTANCE_OF",
               "IN_ENVIRONMENT",
@@ -1149,6 +1152,7 @@
               "VERSION_OF",
               "SPECIFIED_BY",
               "USES_RESOURCE",
+              "USES_TECHNOLOGY",
               "HOSTED_ON",
               "INSTANCE_OF",
               "IN_ENVIRONMENT",
@@ -1713,6 +1717,34 @@
                     "additionalProperties": false
                   }
                 },
+                "infrastructure": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "identity": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Propriedades da relação segundo esta fonte (ex.: version)"
+                      },
+                      "facts": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/Fact"
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "facts"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Bancos, brokers e caches que o código usa, pela tecnologia (USES_TECHNOLOGY)"
+                },
                 "resources": {
                   "type": "array",
                   "items": {
@@ -1892,6 +1924,7 @@
                 "systems",
                 "stack",
                 "provides",
+                "infrastructure",
                 "resources",
                 "data",
                 "libraries"
@@ -2339,6 +2372,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -2417,6 +2451,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -2506,6 +2541,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -2598,6 +2634,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -2665,6 +2702,13 @@
               "$ref": "#/components/schemas/Edge"
             }
           },
+          "infrastructure": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "description": "Bancos, brokers e caches que o código usa, pela tecnologia e sem ambiente (USES_TECHNOLOGY), com `access`"
+          },
           "resources": {
             "type": "array",
             "items": {
@@ -2689,6 +2733,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -2762,6 +2807,7 @@
                           "VERSION_OF",
                           "SPECIFIED_BY",
                           "USES_RESOURCE",
+                          "USES_TECHNOLOGY",
                           "HOSTED_ON",
                           "INSTANCE_OF",
                           "IN_ENVIRONMENT",
@@ -2894,6 +2940,7 @@
           "provides",
           "packages",
           "reachesVia",
+          "infrastructure",
           "resources",
           "data",
           "libraries"
@@ -3271,6 +3318,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -3638,6 +3686,7 @@
                               "VERSION_OF",
                               "SPECIFIED_BY",
                               "USES_RESOURCE",
+                              "USES_TECHNOLOGY",
                               "HOSTED_ON",
                               "INSTANCE_OF",
                               "IN_ENVIRONMENT",
@@ -3758,6 +3807,7 @@
                         "VERSION_OF",
                         "SPECIFIED_BY",
                         "USES_RESOURCE",
+                        "USES_TECHNOLOGY",
                         "HOSTED_ON",
                         "INSTANCE_OF",
                         "IN_ENVIRONMENT",
@@ -4565,6 +4615,51 @@
                 "additionalProperties": false
               },
               "writes": {
+                "type": "object",
+                "properties": {
+                  "added": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/NodeRef"
+                    }
+                  },
+                  "removed": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/NodeRef"
+                    }
+                  },
+                  "changed": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "node": {
+                          "$ref": "#/components/schemas/NodeRef"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "node"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "Nos dois lados, com valor diferente: a versão (bibliotecas, stack) ou o contrato (endpoints, sem o conteúdo)"
+                  }
+                },
+                "required": [
+                  "added",
+                  "removed",
+                  "changed"
+                ],
+                "additionalProperties": false
+              },
+              "infrastructure": {
                 "type": "object",
                 "properties": {
                   "added": {
@@ -5692,6 +5787,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -6101,6 +6197,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -6682,6 +6779,7 @@
                         "VERSION_OF",
                         "SPECIFIED_BY",
                         "USES_RESOURCE",
+                        "USES_TECHNOLOGY",
                         "HOSTED_ON",
                         "INSTANCE_OF",
                         "IN_ENVIRONMENT",
@@ -6850,6 +6948,7 @@
               "VERSION_OF",
               "SPECIFIED_BY",
               "USES_RESOURCE",
+              "USES_TECHNOLOGY",
               "HOSTED_ON",
               "INSTANCE_OF",
               "IN_ENVIRONMENT",
@@ -6928,6 +7027,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -7398,6 +7498,7 @@
                         "VERSION_OF",
                         "SPECIFIED_BY",
                         "USES_RESOURCE",
+                        "USES_TECHNOLOGY",
                         "HOSTED_ON",
                         "INSTANCE_OF",
                         "IN_ENVIRONMENT",
@@ -7698,6 +7799,7 @@
                               "VERSION_OF",
                               "SPECIFIED_BY",
                               "USES_RESOURCE",
+                              "USES_TECHNOLOGY",
                               "HOSTED_ON",
                               "INSTANCE_OF",
                               "IN_ENVIRONMENT",
@@ -8056,6 +8158,7 @@
                   "VERSION_OF",
                   "SPECIFIED_BY",
                   "USES_RESOURCE",
+                  "USES_TECHNOLOGY",
                   "HOSTED_ON",
                   "INSTANCE_OF",
                   "IN_ENVIRONMENT",
@@ -8178,6 +8281,7 @@
                       "VERSION_OF",
                       "SPECIFIED_BY",
                       "USES_RESOURCE",
+                      "USES_TECHNOLOGY",
                       "HOSTED_ON",
                       "INSTANCE_OF",
                       "IN_ENVIRONMENT",
@@ -8361,6 +8465,7 @@
                     "VERSION_OF",
                     "SPECIFIED_BY",
                     "USES_RESOURCE",
+                    "USES_TECHNOLOGY",
                     "HOSTED_ON",
                     "INSTANCE_OF",
                     "IN_ENVIRONMENT",
@@ -9724,7 +9829,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Um componente: dono, sistema e domínio, repositório, stack (tecnologias e versões), APIs oferecidas com os endpoints, `packages`: os pacotes que ele gera (num framework ou biblioteca interna; quem usa cada um: library_usage), gateways por onde sai, recursos usados até a instância e o motor (banco → servidor → tecnologia e versão), com o ambiente do recurso e o da instância (`environments`), e `types`: o tipo do componente no vocabulário da organização (OF_TYPE), com `path` (os tipos de que ele faz parte, do pai até o topo) e `reach` (quem pode consumir: external, domain ou internal, herdado do tipo acima); `channels`: os canais que ele compõe (COMPOSES), com `role` (base ou module); `data`: os datasets (coleções, tabelas) de que ele é dono da estrutura (`owns`), que lê (`reads`) e em que escreve (`writes`), lidos do código no build. `revision`: de que commit e versão é o retrato da linha principal. `deployments`: onde o componente roda, uma implantação por ambiente e commit, com a versão, desde quando, `sameAsDefault` (é o commit da linha principal) e `frozen` (o grafo tem o retrato daquela versão); com includeStale, também as que saíram (histórico). Para ver o que mudou entre a linha principal e um ambiente, use component_compare. Sem dono, recurso, dataset ou implantação, vem `coverage` daquele tipo de fato. O contrato de cada endpoint vem pelo contract_get. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Um componente: dono, sistema e domínio, repositório, stack (tecnologias e versões), APIs oferecidas com os endpoints, `packages`: os pacotes que ele gera (num framework ou biblioteca interna; quem usa cada um: library_usage), gateways por onde sai, `infrastructure`: os bancos, brokers e caches que o código usa, pela tecnologia e sem ambiente (USES_TECHNOLOGY, com `access`), recursos usados em cada ambiente até a instância e o motor (banco → servidor → tecnologia e versão), com o ambiente do recurso e o da instância (`environments`), e `types`: o tipo do componente no vocabulário da organização (OF_TYPE), com `path` (os tipos de que ele faz parte, do pai até o topo) e `reach` (quem pode consumir: external, domain ou internal, herdado do tipo acima); `channels`: os canais que ele compõe (COMPOSES), com `role` (base ou module); `data`: os datasets (coleções, tabelas) de que ele é dono da estrutura (`owns`), que lê (`reads`) e em que escreve (`writes`), lidos do código no build. `revision`: de que commit e versão é o retrato da linha principal. `deployments`: onde o componente roda, uma implantação por ambiente e commit, com a versão, desde quando, `sameAsDefault` (é o commit da linha principal) e `frozen` (o grafo tem o retrato daquela versão); com includeStale, também as que saíram (histórico). Para ver o que mudou entre a linha principal e um ambiente, use component_compare. Sem dono, recurso, dataset ou implantação, vem `coverage` daquele tipo de fato. O contrato de cada endpoint vem pelo contract_get. Sem `environment`, a resposta é o retrato da linha principal (o código mais recente publicado, que pode ainda não estar em execução). Com `environment`, cada componente implantado naquele ambiente aparece na versão em execução (`version` na ponta do componente), com o que essa versão oferece e usa; use-o para perguntas sobre o que roda num ambiente (ex.: impacto em produção). Componente sem implantação conhecida no ambiente segue a linha principal. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -9775,7 +9880,7 @@
         "tags": [
           "consulta"
         ],
-        "description": "Lista componentes com o dono e o tipo da organização de cada um, e filtros combináveis: domínio (pelo sistema, inclui subdomínios), time dono (inclui subgrupos), kind, tecnologia (pela stack do componente ou pelo motor do banco que ele usa), tipo da organização (OF_TYPE, inclui os tipos abaixo: External Service traz os BFFs) e canal (COMPOSES). Cada componente traz `matchedBy`: o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use architecture_overview. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
+        "description": "Lista componentes com o dono e o tipo da organização de cada um, e filtros combináveis: domínio (pelo sistema, inclui subdomínios), time dono (inclui subgrupos), kind, tecnologia (pela stack do componente, pelo motor que o código usa ou pelo motor do recurso que ele usa num ambiente: quem usa o MongoDB), tipo da organização (OF_TYPE, inclui os tipos abaixo: External Service traz os BFFs) e canal (COMPOSES). Cada componente traz `matchedBy`: o caminho que satisfez cada filtro, com as afirmações. Só os nós: para as relações entre eles, use architecture_overview. Nós trazem `status`: current enquanto alguma fonte afirma o nó ou uma relação current chega nele, stale quando todas deixaram de afirmar (ex.: nome antigo de um serviço renomeado). `referenced: true` quer dizer que nenhuma fonte declarou o nó: ele existe só como ponta de uma relação (ex.: biblioteca citada no SBOM). Cada relação vem com `facts`: uma afirmação por fonte, com source, scope, state (observed, inferred, confirmed), status (current, stale), evidence e observedAt. Cite a fonte ao responder. Fontes que discordam aparecem lado a lado. Um fato inferred é contexto, não obrigação; confirmed é de uma pessoa (source curadoria, com `curation`: quem e por quê). A relação vista de um nó traz `direction`: out (do nó para `node`) ou in (de `node` para o nó); cite-a nesse sentido.",
         "requestBody": {
           "content": {
             "application/json": {

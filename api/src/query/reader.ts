@@ -64,8 +64,9 @@ export interface GraphReader {
   componentKeys(vis: Vis, limit: number): Promise<string[]>;
   /**
    * Os componentes que chegam ao alvo e o caminho de cada um: `domain`, pelo sistema (PART_OF → PART_OF), com os subdomínios; `team`,
-   * pelo dono (OWNED_BY) num grupo até `maxDepth` níveis abaixo do alvo; `technology`, pela stack (BUILT_WITH) ou pelo
-   * recurso usado, direto ou pela instância em que ele está (USES_RESOURCE → [HOSTED_ON →] RUNS); `type`, pelo tipo
+   * pelo dono (OWNED_BY) num grupo até `maxDepth` níveis abaixo do alvo; `technology`, pela stack (BUILT_WITH), pelo
+   * motor que o código usa (USES_TECHNOLOGY) ou pelo recurso usado num ambiente, direto ou pela instância em que ele está
+   * (USES_RESOURCE → [HOSTED_ON →] RUNS); `type`, pelo tipo
    * (OF_TYPE) no alvo ou num tipo até `maxDepth` níveis abaixo dele; `channel`, pela composição do canal (COMPOSES).
    */
   componentPaths(by: "domain" | "team" | "technology" | "type" | "channel", target: string, vis: Vis, maxDepth: number): Promise<PathRow[]>;

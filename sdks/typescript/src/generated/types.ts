@@ -79,7 +79,7 @@ export type components = {
         /** @description Relação lógica vista de um nó, com uma afirmação por fonte e escopo */
         Edge: {
             /** @enum {string} */
-            type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+            type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
             node: components["schemas"]["NodeRef"];
             /**
              * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -262,7 +262,7 @@ export type components = {
             /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
             relation?: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 from: string;
                 to: string;
                 identity?: {
@@ -298,7 +298,7 @@ export type components = {
         /** @description Uso de uma biblioteca por um componente (DEPENDS_ON), com o resumo das afirmações */
         LibraryUse: {
             /** @enum {string} */
-            type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+            type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
             node: components["schemas"]["NodeRef"];
             /**
              * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -333,7 +333,7 @@ export type components = {
         /** @description Relação de um tópico; juntando as versões, diz de qual versão é */
         TopicEdge: {
             /** @enum {string} */
-            type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+            type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
             node: components["schemas"]["NodeRef"];
             /**
              * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -510,6 +510,15 @@ export type components = {
                     contracts: string[];
                     facts: components["schemas"]["Fact"][];
                 }[];
+                /** @description Bancos, brokers e caches que o código usa, pela tecnologia (USES_TECHNOLOGY) */
+                infrastructure: {
+                    key: string;
+                    /** @description Propriedades da relação segundo esta fonte (ex.: version) */
+                    identity?: {
+                        [key: string]: unknown;
+                    };
+                    facts: components["schemas"]["Fact"][];
+                }[];
                 resources: {
                     key: string;
                     /** @description Propriedades da relação segundo esta fonte (ex.: version) */
@@ -661,7 +670,7 @@ export type components = {
             owners: components["schemas"]["Edge"][];
             systems: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 node: components["schemas"]["NodeRef"];
                 /**
                  * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -678,7 +687,7 @@ export type components = {
             /** @description O tipo da organização (OF_TYPE); mais de um só quando as fontes divergem */
             types: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 node: components["schemas"]["NodeRef"];
                 /**
                  * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -701,7 +710,7 @@ export type components = {
             /** @description Os canais que o componente compõe (COMPOSES) */
             channels: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 node: components["schemas"]["NodeRef"];
                 /**
                  * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -723,7 +732,7 @@ export type components = {
             stack: components["schemas"]["Edge"][];
             provides: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 node: components["schemas"]["NodeRef"];
                 /**
                  * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -740,9 +749,11 @@ export type components = {
             /** @description Pacotes (bibliotecas) que o componente gera (PRODUCES), com a versão; quem usa cada um: library_usage */
             packages: components["schemas"]["Edge"][];
             reachesVia: components["schemas"]["Edge"][];
+            /** @description Bancos, brokers e caches que o código usa, pela tecnologia e sem ambiente (USES_TECHNOLOGY), com `access` */
+            infrastructure: components["schemas"]["Edge"][];
             resources: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 node: components["schemas"]["NodeRef"];
                 /**
                  * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -758,7 +769,7 @@ export type components = {
                 runs: components["schemas"]["Edge"][];
                 hostedOn: {
                     /** @enum {string} */
-                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                     node: components["schemas"]["NodeRef"];
                     /**
                      * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -906,7 +917,7 @@ export type components = {
             /** @description Os componentes que compõem o canal (COMPOSES), a base primeiro, cada um com o dono */
             components: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 node: components["schemas"]["NodeRef"];
                 /**
                  * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -1009,7 +1020,7 @@ export type components = {
                 contracts: components["schemas"]["Edge"][];
                 endpoints: {
                     /** @enum {string} */
-                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                     node: components["schemas"]["NodeRef"];
                     /**
                      * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -1036,7 +1047,7 @@ export type components = {
             endpoint: components["schemas"]["NodeView"];
             apis: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 node: components["schemas"]["NodeRef"];
                 /**
                  * @description Visto do nó dono: out (dono → node) ou in (node → dono)
@@ -1246,6 +1257,16 @@ export type components = {
                     }[];
                 };
                 writes?: {
+                    added: components["schemas"]["NodeRef"][];
+                    removed: components["schemas"]["NodeRef"][];
+                    /** @description Nos dois lados, com valor diferente: a versão (bibliotecas, stack) ou o contrato (endpoints, sem o conteúdo) */
+                    changed: {
+                        node: components["schemas"]["NodeRef"];
+                        from?: string;
+                        to?: string;
+                    }[];
+                };
+                infrastructure?: {
                     added: components["schemas"]["NodeRef"][];
                     removed: components["schemas"]["NodeRef"][];
                     /** @description Nos dois lados, com valor diferente: a versão (bibliotecas, stack) ou o contrato (endpoints, sem o conteúdo) */
@@ -1565,7 +1586,7 @@ export type components = {
             node: components["schemas"]["NodeView"];
             relations: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 /** @enum {string} */
                 direction: "out" | "in";
                 description: string;
@@ -1663,7 +1684,7 @@ export type components = {
                  * @description A relação de posse que faz do nó uma parte
                  * @enum {string}
                  */
-                via: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                via: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 /** @description O dono: o nó consultado ou outra parte dele */
                 of: string;
             }[];
@@ -1822,7 +1843,7 @@ export type components = {
                 /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
                 relation?: {
                     /** @enum {string} */
-                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                     from: string;
                     to: string;
                     identity?: {
@@ -1870,7 +1891,7 @@ export type components = {
              * @description Só este tipo de relação
              * @enum {string}
              */
-            relationType?: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+            relationType?: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
             /** @description Só as relações que saem deste nó ou chegam nele: chave, apelido, nome ou último segmento da chave */
             node?: string;
             /** @description Máximo de itens (padrão 200) */
@@ -1888,7 +1909,7 @@ export type components = {
                 /** @enum {string} */
                 kind: "props" | "targets";
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 from: components["schemas"]["NodeRef"];
                 /** @description Em props: as propriedades em disputa */
                 props?: string[];
@@ -2017,7 +2038,7 @@ export type components = {
                 /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
                 relation?: {
                     /** @enum {string} */
-                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                     from: string;
                     to: string;
                     identity?: {
@@ -2106,7 +2127,7 @@ export type components = {
                     /** @description A afirmação de uma relação, com as propriedades de identidade quando o tipo tem */
                     relation?: {
                         /** @enum {string} */
-                        type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                        type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                         from: string;
                         to: string;
                         identity?: {
@@ -2202,7 +2223,7 @@ export type components = {
             /** @description A relação lógica sobre a qual se decide */
             relation?: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 /** @description Chave (ou apelido) do nó de origem */
                 from: string;
                 /** @description Chave (ou apelido) do nó de destino */
@@ -2229,7 +2250,7 @@ export type components = {
             target: {
                 relation?: {
                     /** @enum {string} */
-                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                    type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                     from: string;
                     to: string;
                     identity?: {
@@ -2265,7 +2286,7 @@ export type components = {
             }[];
             relationTypes: {
                 /** @enum {string} */
-                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
+                type: "PART_OF" | "OWNED_BY" | "MEMBER_OF" | "AT_LEVEL" | "OF_TYPE" | "COMPOSES" | "HOSTED_IN" | "PROVIDES" | "HAS_ENDPOINT" | "CONSUMES" | "CALLS" | "PUBLISHES" | "SUBSCRIBES" | "VERSION_OF" | "SPECIFIED_BY" | "USES_RESOURCE" | "USES_TECHNOLOGY" | "HOSTED_ON" | "INSTANCE_OF" | "IN_ENVIRONMENT" | "DEPLOYED_IN" | "RUNS" | "ROUTES" | "REACHES_VIA" | "BUILT_WITH" | "DEPENDS_ON" | "PRODUCES" | "OWNS_DATA" | "READS" | "WRITES";
                 description: string;
                 nature: string;
                 pairs: {

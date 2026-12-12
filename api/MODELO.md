@@ -17,7 +17,7 @@ Um valor que duas fontes podem afirmar diferente (o dono, a versão do framework
 ## Nós, relações e valores fixos
 
 <!-- modelo:inicio -->
-Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
+Modelo versão **14**. Formato da chave: `<prefixo>:<identificador>`.
 
 ### Nós
 
@@ -39,7 +39,7 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 | `Group` | `group:` | Time ou unidade organizacional | `name`, `description` |
 | `OrgLevel` | `level:` | Nível da estrutura organizacional, no vocabulário da organização (diretoria, tribo, time). Cada grupo diz o seu nível por AT_LEVEL | `name`, `description`, `order`, `team` |
 | `Person` | `person:` | Pessoa | `name`, `description`, `email` |
-| `Technology` | `tech:` | Linguagem, runtime ou framework | `name`, `description` |
+| `Technology` | `tech:` | Linguagem, runtime, framework ou motor de infraestrutura (banco, broker, cache), sem versão: a versão vai na relação | `name`, `description` |
 | `Library` | `lib:` | Pacote de dependência (coordenadas sem versão) | `name`, `description` |
 | `Dataset` | `dataset:` | Estrutura de dados (coleção, tabela, visão), identificada pelo componente que a mapeia | `name`, `description`, `kind`, `store` |
 | `Environment` | `env:` | Ambiente em que a infraestrutura e os componentes estão implantados (desenvolvimento, homologação, produção) | `name`, `description`, `kind` |
@@ -64,6 +64,7 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 | `VERSION_OF` | Api → Api | API versionada na infraestrutura (o serviço exposto com a versão no nome, servico-xpto-v2) é a API do código implantada sob esse nome: os endpoints são os da API do código | física | — |
 | `SPECIFIED_BY` | Api → Contract<br>Topic → Contract | Especificado pelo contrato | contrato | — |
 | `USES_RESOURCE` | Component → Resource | Componente usa o recurso | lógica | `access` |
+| `USES_TECHNOLOGY` | Component → Technology | Componente usa, em execução, um banco, broker ou cache da tecnologia, sem dizer qual instância: o que o código sabe (o driver, o binder, o esquema da URL). A instância de cada ambiente é USES_RESOURCE, e ela chega à mesma tecnologia por RUNS | lógica | `access` |
 | `HOSTED_ON` | Resource → Resource<br>Topic → Resource | Recurso lógico está na instância; tópico está no broker | física | — |
 | `INSTANCE_OF` | Resource → Component | Instância é a implantação, num ambiente, do componente de infraestrutura | física | — |
 | `IN_ENVIRONMENT` | Resource → Environment | Recurso está no ambiente: a instância, ou o recurso lógico quando a fonte o afirma direto | física | — |
@@ -84,6 +85,7 @@ Modelo versão **13**. Formato da chave: `<prefixo>:<identificador>`.
 | `MEMBER_OF.lead` | Lidera o grupo (boolean) |
 | `COMPOSES.role` | Papel no canal: base, module (string) |
 | `USES_RESOURCE.access` | Tipo de acesso (string) |
+| `USES_TECHNOLOGY.access` | Tipo de acesso (string) |
 | `DEPLOYED_IN.version` | Versão do artefato em execução (rótulo, ex.: 1.4.0 ou 1.5.0-RC.2) (string) |
 | `DEPLOYED_IN.commit` | Commit de que o artefato em execução foi construído (string) |
 | `DEPLOYED_IN.image` | Imagem em execução (string) |
@@ -119,6 +121,7 @@ Uma propriedade de **identidade** distingue duas afirmações da mesma fonte ent
 | `Environment.kind` | `development`, `test`, `staging`, `production` |
 | `COMPOSES.role` | `base`, `module` |
 | `USES_RESOURCE.access` | `read`, `write`, `read-write` |
+| `USES_TECHNOLOGY.access` | `read`, `write`, `read-write` |
 | `state` de uma afirmação | `observed`, `inferred`, `confirmed` |
 | `status` de uma afirmação | `current`, `stale` |
 <!-- modelo:fim -->
@@ -262,6 +265,7 @@ Uma chave diferente para a mesma coisa vira um nó duplicado. Ele se resolve com
 | Build de cada componente | `Component`, `Repository`, `HOSTED_IN`, `BUILT_WITH`, `DEPENDS_ON`, `Api`, `Endpoint`, `PROVIDES`, `HAS_ENDPOINT`, `CONSUMES`, `CALLS`, `Topic`, `PUBLISHES`, `SUBSCRIBES`, `Contract`, `SPECIFIED_BY`, `Dataset`, `OWNS_DATA`, `READS`, `WRITES` | `graph-publish`, no CI de cada componente, a partir dos artefatos do build |
 | O que roda em cada ambiente | `Environment`, `DEPLOYED_IN` | `graph-deployments`, que lê o cluster Kubernetes |
 | Infraestrutura | `Environment`, `Resource`, `IN_ENVIRONMENT`, `RUNS`, `INSTANCE_OF`, `ROUTES`, `REACHES_VIA` | Os manifestos do cluster. Sem adaptador do produto: um adaptador próprio (o `example-seed` é o modelo) ou o `graph-seed` |
+| Infraestrutura que o código usa | `USES_TECHNOLOGY` (o motor do banco, do broker e do cache, sem ambiente) | Quem lê o código de cada componente: o agente de análise de código (`panorama-graph-agent`) ou a skill `panorama-graph-ingestao` |
 | Configuração de cada serviço | `USES_RESOURCE`, `HOSTED_ON` (banco no servidor, tópico no broker) | A configuração de implantação. Sem adaptador: `graph-seed` |
 
 O uso de cada adaptador está no [README dos adaptadores](https://github.com/panorama-graph/panorama-graph-adapters#readme). Uma fonte que nenhum adaptador lê entra por um adaptador próprio da organização (o [example-seed](https://github.com/panorama-graph/panorama-graph-adapters/tree/main/example-seed) é o ponto de partida: lê os exports, traduz com as receitas do SDK e publica), pelo `graph-seed` (YAML) ou direto pelo `POST /v1/ingest` (veja o [ADAPTADOR.md](ADAPTADOR.md), com um exemplo de carga para cada relação).
@@ -286,6 +290,7 @@ O modelo é fechado: um adaptador nunca cria um tipo de nó, de relação ou de 
 | API gateway, service mesh, load balancer | `Resource` (`kind: gateway` ou `ingress`), com `ROUTES` |
 | Fila (SQS, RabbitMQ) | `Topic` (`kind: queue`), com `HOSTED_ON` para o broker |
 | Bucket, blob storage | `Resource` (`kind: bucket`) |
+| O banco, broker ou cache que o serviço usa, pelo código (sem saber a instância de cada ambiente) | `USES_TECHNOLOGY` para a tecnologia (`tech:mongodb`). A instância de cada ambiente, quando uma fonte a afirma, é `USES_RESOURCE`, e chega à mesma tecnologia por `RUNS`: "quem usa o MongoDB" junta os dois caminhos (`components_list` com `technology`) |
 | Schema de banco ou de mensagem | `Dataset` (`kind: table` ou `collection`) ou `Contract` (`kind: schema`) |
 | Homologação, sandbox, pré-produção | `Environment` com o nome que for e o `kind` mais próximo (`test`, `staging`) |
 
@@ -318,8 +323,9 @@ O vocabulário segue o [modelo de entidades do Backstage](https://backstage.io/d
 | 11 | `version` em `Api` e `Topic` (um nó por versão da interface), `VERSION_OF` e `via` em `DEPENDS_ON` |
 | 12 | `OrgLevel` e `AT_LEVEL` (os níveis da estrutura organizacional como nós), propriedade numérica (`order`) e `Group` sem `kind` |
 | 13 | `kind: web` em `Component`, no lugar de `frontend`, e `kind: mobile`; `criticality` em `Component`; `Domain PART_OF Domain` (subdomínios); `DomainLevel` e `Domain AT_LEVEL DomainLevel` (os níveis de domínio como nós); `kind: terminal`, e `bff` deixa de ser `kind` (o papel vai para o tipo); `ComponentType` com `reach`, `PART_OF` entre tipos e `OF_TYPE`; `Channel`, `ChannelType` e `COMPOSES` (com `role`) |
+| 14 | `USES_TECHNOLOGY` (o banco, o broker e o cache que o código usa, pela tecnologia e sem ambiente) e `Technology` passa a incluir os motores de infraestrutura |
 
-Na versão 13, `frontend` e `bff` ficam obsoletos. A API converte o que já estava gravado, na subida (`frontend` para `web`, `bff` para `service`), e continua aceitando os dois na carga e nos argumentos das consultas, sempre gravando e devolvendo o nome atual. Na carga, eles deixam de ser aceitos na versão 14. Quem publicava `bff` passa a mandar `kind: service` e `OF_TYPE` para o tipo BFF da organização; sem isso, a informação de que o componente é um BFF se perde. Quem usa o SDK precisa da versão dele no modelo 13, porque `assertModel()` recusa uma API em outra versão.
+Na versão 13, `frontend` e `bff` ficam obsoletos. A API converte o que já estava gravado, na subida (`frontend` para `web`, `bff` para `service`), e continua aceitando os dois na carga e nos argumentos das consultas, sempre gravando e devolvendo o nome atual. Na carga, eles deixam de ser aceitos na versão 15. Quem publicava `bff` passa a mandar `kind: service` e `OF_TYPE` para o tipo BFF da organização; sem isso, a informação de que o componente é um BFF se perde. Quem usa o SDK precisa da versão dele no modelo 13, porque `assertModel()` recusa uma API em outra versão.
 
 `Module` e `CONTAINS` (banco → dataset) ainda não fazem parte, e entram como mudança versionada.
 

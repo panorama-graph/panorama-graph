@@ -1,7 +1,7 @@
 // Gerado por `pnpm run sdk:generate` no panorama-graph-api, a partir de src/model (o mesmo documento do GET /v1/schema). Não edite à mão.
 
 /** Versão do modelo do grafo: tipos de nó, de relação e propriedades que a API aceita na carga. */
-export const MODEL_VERSION = 13;
+export const MODEL_VERSION = 14;
 
 /** Formato das chaves: o prefixo determina o tipo do nó. */
 export const KEY_FORMAT = "<prefixo>:<identificador>";
@@ -353,7 +353,7 @@ export const NODE_TYPES = {
   },
   "Technology": {
     "prefix": "tech",
-    "description": "Linguagem, runtime ou framework",
+    "description": "Linguagem, runtime, framework ou motor de infraestrutura (banco, broker, cache), sem versão: a versão vai na relação",
     "props": {
       "name": {
         "type": "string",
@@ -693,6 +693,28 @@ export const RELATION_TYPES = {
       {
         "from": "Component",
         "to": "Resource"
+      }
+    ],
+    "props": {
+      "access": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write",
+          "read-write"
+        ],
+        "description": "Tipo de acesso"
+      }
+    },
+    "identityProps": []
+  },
+  "USES_TECHNOLOGY": {
+    "description": "Componente usa, em execução, um banco, broker ou cache da tecnologia, sem dizer qual instância: o que o código sabe (o driver, o binder, o esquema da URL). A instância de cada ambiente é USES_RESOURCE, e ela chega à mesma tecnologia por RUNS",
+    "nature": "lógica",
+    "pairs": [
+      {
+        "from": "Component",
+        "to": "Technology"
       }
     ],
     "props": {
