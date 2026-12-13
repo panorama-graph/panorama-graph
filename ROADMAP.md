@@ -12,7 +12,7 @@ O que o grafo já faz e o que vem pela frente. Por que ele existe, e o que não 
 - **Adaptadores:** `graph-publish` (a arquitetura do build), `graph-receiver` (recebe os pacotes do plugin Gradle), `graph-deployments` (o que roda em cada ambiente, lido do cluster) e `graph-seed` (carga à mão em YAML); todos mandam o token da API (`GRAPH_TOKEN`, client credentials renovadas ou o OIDC do GitHub Actions), e o receptor grava com a credencial dele.
 - **Plugin Gradle** e biblioteca de teste para Spring, que geram a descrição da arquitetura no build.
 - **Exemplo de adaptador próprio** (`example-seed`) e a organização de exemplo ACME Bank.
-- **Skills de agente:** a ingestão nativa, que conhece o modelo e carrega o que o agente descobre no código e nos acessos que tiver, e a carga manual dos artefatos de build pelo receptor.
+- **Skills de agente:** a ingestão nativa, que conhece o modelo e carrega o que o agente descobre no repositório de um componente, sem ambiente; a carga manual dos artefatos de build pelo receptor; a de modelo, que ajuda a decidir como representar a organização no grafo; a de adaptador, que ajuda a escrever o adaptador de uma fonte da organização; e a do agente, que ajuda a usar e estender o `panorama-graph-agent`.
 - **Agente de análise** (`panorama-graph-agent`): CLI que delega a análise de cada componente a um subagente, com as skills, o MCP do grafo, o GitLab, o contexto da organização (framework corporativo, convenções), fontes próprias e MCPs configuráveis, em qualquer provedor de LLM; propõe retratos da fonte `agent-code-analysis`, `inferred`, conferidos por dry-run, e só envia com confirmação.
 
 ## Próximos passos
@@ -40,3 +40,19 @@ Quem pode curar: até a autorização, qualquer pessoa com sessão (que já escr
 ## Perguntas em aberto
 
 1. **Autorização:** que papéis existem e de quais grupos do provedor cada um vem; e se a regra "cada adaptador só escreve a própria `source`" vale também para o OIDC do CI (o projeto do token como a fonte).
+2. **Repositórios que não são componentes implantáveis** (testes e2e, mocks, exemplos, documentação): se e como o modelo os representa. É uma possível evolução, ainda sem decisão nem implementação ([análise](#repositórios-que-não-são-componentes-implantáveis)).
+
+### Repositórios que não são componentes implantáveis
+
+Uma organização de exemplo tem quatro tipos de repositório que o modelo (versão 14) não representa: testes e2e (`test`), mocks implantados que simulam outras APIs (`mock`), exemplos que não são implantados (`sample`) e repositórios só de documentação (`doc`). Hoje, o [MODELO.md](api/MODELO.md#quando-algo-não-cabe-no-modelo) deixa projetos de teste e repositórios de documentação fora do modelo, porque `Component` é o que se implanta.
+
+| Tipo | Proposta | Muda o modelo? |
+|---|---|---|
+| `doc` | Fica fora. Documentação não é fato do grafo; o conteúdo fica na wiki ou na base de conhecimento, e nenhuma pergunta de arquitetura precisa dele | Não |
+| `sample` | Fica fora. Não é implantado nem consumido, e como componente poluiria o `library_usage` ("quem usa o framework F" contaria os exemplos) e o `api_consumers`. "Como usar o framework F" é golden path, não nó | Não |
+| `mock` | Já cabe: `Component` com `kind: service` (a natureza), `DEPLOYED_IN` só nos ambientes não produtivos e `OF_TYPE` para um `ComponentType` da organização (Mock). Falta dizer que API ele simula: uma relação `SIMULATES` (Component → Api, para a versão da API real) responde "se o contrato da API X mudar, que mocks precisam mudar?". O mock não deve afirmar `PROVIDES` da API real, ou "quem oferece X" e o `api_consumers` ficam ambíguos | Sim, uma relação nova (só amplia) |
+| `test` | A evolução de mais valor: "que testes e2e exercitam a API ou o endpoint que vou mudar?". A fonte é o código do teste (os clientes e as URLs que ele chama). Proposta: um nó novo `TestSuite` (`test-suite:<nome>`), com `OWNED_BY` (Group), `HOSTED_IN` (Repository), `EXERCISES` (Api, Endpoint, Topic) e, quando uma fonte afirmar, `RUNS_AGAINST` (Environment), e uma consulta de cobertura (ex.: `test_coverage` de uma API ou endpoint) | Sim, um nó e relações novos |
+
+Para `test`, a alternativa seria `Component` com `kind: test`, reaproveitando `OWNED_BY`, `HOSTED_IN`, `CONSUMES` e `CALLS`. Ela foi preterida porque quebra a definição de componente (o que se implanta) e obrigaria toda consulta de arquitetura (`api_consumers`, `architecture_overview`, `component_dependencies`, `library_usage`) a filtrar os testes para eles não aparecerem como consumidores reais. Com um nó próprio, essas consultas continuam certas sem filtro.
+
+Antes de decidir: confirmar que as perguntas de cobertura e de mocks são de fato feitas pelas organizações, e qual fonte afirmaria `EXERCISES` e `SIMULATES` (adaptador, plugin de build ou agente, como `inferred`).

@@ -44,7 +44,7 @@ Os erros têm sempre o formato `{ "error", "code", "status", "details" }`. Uma r
 
 | Campo | O que é |
 |---|---|
-| `source` | O nome da fonte: minúsculas, dígitos e hífen, começando por letra. É o sistema que viu os fatos (`directory`, `cmdb`), e não o programa que os leu |
+| `source` | O nome da fonte: minúsculas, dígitos e hífen, começando por letra. É quem importou os fatos: num adaptador, o sistema que ele lê (`directory`, `cmdb`); numa carga feita por agente, o nome de quem importa (`agent-code-analysis`). Veja [Fonte e escopo](#fonte-e-escopo) |
 | `scope` | O recorte que a fonte leu, como objeto de textos (`{ "tenant": "example" }`, `{ "cluster": "prd", "namespace": "catalog" }`). Veja [Fonte e escopo](#fonte-e-escopo) |
 | `observedAt` | Quando a fonte foi lida, em ISO 8601 com fuso. Retratos de um escopo precisam chegar em ordem: um mais antigo que o último é recusado (`409`) |
 | `evidenceBase` | Opcional. Prefixo comum das evidências: a evidência de cada fato é a sua `evidence` concatenada a ele, ou só uma das duas |
@@ -77,7 +77,7 @@ Com `commit` também no escopo (o mesmo do `revision.commit`), o retrato fica **
 
 ## Fonte e escopo
 
-**A fonte** é o sistema que viu o fato, e o nome que aparece nas consultas ao lado de cada afirmação. Duas fontes que afirmam a mesma relação geram duas afirmações, lado a lado, e a divergência entre elas fica visível. Use um nome por sistema, estável: trocar o nome é começar outra fonte, e os fatos da antiga só saem quando ela mandar um retrato vazio.
+**A fonte** é quem importou o fato, e o nome que aparece nas consultas ao lado de cada afirmação. Num adaptador, quem importa e o sistema lido coincidem: a fonte leva o nome do sistema (`directory`, `cmdb`), e não o do programa. Numa carga feita por agente ou pela ingestão de um componente, a fonte é o nome de quem importou (`agent-code-analysis`), e não o assunto nem a fonte de um adaptador: o que ela afirma fica lado a lado com o que os adaptadores afirmam. Duas fontes que afirmam a mesma relação geram duas afirmações, lado a lado, e a divergência entre elas fica visível. Use um nome por sistema, estável: trocar o nome é começar outra fonte, e os fatos da antiga só saem quando ela mandar um retrato vazio.
 
 **O escopo** é o recorte que um retrato cobre por inteiro. Cada envio substitui o retrato anterior da mesma fonte e escopo, e só dele. Escolha o escopo pelo que a fonte lê de uma vez:
 
@@ -94,7 +94,7 @@ O escopo é livre, mas os pares fonte e escopo dos adaptadores do produto já t�
 
 Outros nomes que a organização de exemplo usa, e que um adaptador próprio pode adotar, estão no [README dos adaptadores](https://github.com/panorama-graph/panorama-graph-adapters#readme): `directory` (`{ tenant }`), `service-catalog` (`{ catalog }`), `service-config` (`{ component, environment }`), `k8s-infra` e `k8s-routes` (`{ cluster, namespace }`).
 
-**Do manual para o adaptador.** Um adaptador que passa a cobrir um assunto carregado à mão substitui o retrato manual se usar a mesma fonte e o mesmo escopo. Com outra fonte ou outro escopo, envie o retrato manual uma última vez, vazio, para os fatos manuais virarem `stale`.
+**Do manual para o adaptador.** Uma carga à mão em YAML (`graph-seed`) pode usar desde já a fonte e o escopo do adaptador que vai substituí-la. Um adaptador que passa a cobrir um assunto carregado assim substitui o retrato manual se usar a mesma fonte e o mesmo escopo. Com outra fonte ou outro escopo, envie o retrato manual uma última vez, vazio, para os fatos manuais virarem `stale`.
 
 ## Receitas de chave
 

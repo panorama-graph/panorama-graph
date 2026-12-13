@@ -17,13 +17,13 @@ Todos gravam pelo `POST /v1/ingest` da API, um retrato por fonte e escopo. Cada 
 ## Experimentar antes de adotar
 
 Para ver o grafo com os próprios repositórios antes de mexer em pipeline ou cluster, um agente de IA pode fazer a carga. A skill [panorama-graph-ingestao](https://github.com/panorama-graph/panorama-graph-skills#readme):
-- explora o código e os acessos que o agente tiver (cluster, catálogo, diretório), sem modificar nada;
-- monta os retratos com as mesmas fontes e escopos dos adaptadores;
-- envia os retratos pela ingestão nativa, depois do dry-run e da confirmação de uma pessoa.
+- lê o repositório de um componente, sem modificar nada: identidade, stack, dependências, API, chamadas, eventos, dados, contratos e a infraestrutura que ele usa (o motor do banco e do broker, sem ambiente);
+- monta um retrato no escopo do componente, com a fonte de quem fez a importação, combinada com a pessoa;
+- envia o retrato pela ingestão nativa, depois do dry-run e da confirmação de uma pessoa.
 
-O que ela não encontra (dono, domínio, tópico que só existe no deploy) fica numa lista de lacunas, e não é deduzido. Para projetos Gradle, a skill `panorama-graph-carga-manual` faz o mesmo pelo receptor, com a tradução do plugin.
+O que o código não mostra fica numa lista de lacunas, e não é deduzido. A organização e os ambientes (times, donos, domínios, servidores, rotas, o que roda em cada ambiente) não são do componente: vêm de outras fontes, como os adaptadores abaixo. Para projetos Gradle, a skill `panorama-graph-carga-manual` gera os artefatos de build e os importa pelo receptor, com a tradução do plugin. O [panorama-graph-agent](https://github.com/panorama-graph/panorama-graph-agent) faz a ingestão de vários componentes de uma vez, com a fonte `agent-code-analysis`.
 
-A carga é um retrato do commit lido. Como usa as fontes e os escopos dos adaptadores, a implantação abaixo a substitui sem limpeza.
+A carga é um retrato do commit lido. Os adaptadores, implantados como abaixo, publicam com as próprias fontes, ao lado dela: as afirmações ficam lado a lado. Uma nova rodada da ingestão substitui a anterior; para tirar a carga do grafo, envie o retrato dela uma última vez, vazio. A carga manual usa as fontes e os escopos do `graph-publish`, e o primeiro envio do plugin a substitui sem limpeza.
 
 ## 1. Combinar as convenções
 
@@ -36,7 +36,7 @@ Fatos de fontes diferentes só se encontram quando chegam à mesma chave. Antes 
 | **Branch da linha principal** | Uma branch só por componente publica, a que representa o estado vigente | Duas branches no mesmo escopo trocam os retratos uma da outra a cada build |
 | **Ambientes** | O nome de cada ambiente (livre: `dev`, `hml`, `prd`) e o estágio (fixo: `development`, `test`, `staging`, `production`) | O mesmo nome nas implantações, na infraestrutura e nas rotas (`env:<nome>`) |
 | **Identificadores de grupos e pessoas** | O identificador curto da fonte (`group:<id>`, `person:<login>`) | Os donos do catálogo (`OWNED_BY`) apontam para os grupos do diretório |
-| **Fonte de cada assunto** | O sistema de onde o fato vem (`directory`, `service-catalog`), e não quem o carrega | Quem consulta vê a fonte de cada fato. A carga à mão usa desde já a fonte do adaptador que vai substituí-la |
+| **Fonte de cada assunto** | Quem importa o fato. Num adaptador, o nome do sistema que ele lê (`directory`, `service-catalog`), e não o do programa; numa carga por agente, o nome de quem importa (`agent-code-analysis`) | Quem consulta vê a fonte de cada fato. A carga à mão em YAML usa desde já a fonte do adaptador que vai substituí-la |
 
 As receitas de todas as chaves estão no [MODELO.md](api/MODELO.md#receitas-de-chave). Um adaptador próprio as obtém do SDK (`@panorama-graph/sdk`), e não as monta à mão; sem o SDK, segue as regras do [ADAPTADOR.md](api/ADAPTADOR.md#receitas-de-chave).
 
